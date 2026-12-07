@@ -434,13 +434,13 @@ class Apply(unittest.TestCase):
         self.assertEqual(chars(broken)['lucia']['itemsProblem'], 'inventory_damaged')
 
     def test_item_limit(self):
-        saved = items.ITEM_MAX
+        saved = items.ITEM_MAX, items.ITEM_HEADROOM
         try:
-            items.ITEM_MAX = chars(self.b)['jason']['items']                     # Jason's inventory full: room for no new row
+            items.ITEM_MAX, items.ITEM_HEADROOM = chars(self.b)['jason']['items'], 0   # Jason's inventory full: room for no new row
             self.assertEqual(code(lambda: O.apply(self.b, {'jason': [by('jason', 'Diver')['id']]})), 'item_limit')
             self.assertEqual(O.apply(self.b, {'jason': [by('jason', 'SWAT')['id']]})[1][0]['to'], 1)   # nothing to own: fits
         finally:
-            items.ITEM_MAX = saved
+            items.ITEM_MAX, items.ITEM_HEADROOM = saved
 
     def test_refusals(self):
         b = self.b

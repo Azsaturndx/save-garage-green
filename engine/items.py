@@ -58,8 +58,10 @@ NO STANDARD KIT (1.52.1; corepanic, 100ip, muzzylord and 0_cbz on Discord, 6 Dec
   edit (the page does that for a gun the save holds) fits the parts as before.
 
 SIZE
-  Items may go up to money.ITEM_MAX (5,328: the game wrote 4,850, and 5,328 loaded on a PS5; see money.py); past
-  money.ITEM_LIMIT (4,095) the page warns. The Autosave's size is checked for every edit in app.py (savedit.AUTOSAVE_MAX).
+  Items may go up to money.item_cap: money.ITEM_HEADROOM (300) past money.ITEM_MAX (5,492, the most the game itself
+  has written for one character, so the most known to load on a PS5; see money.py), or what the character has now
+  when that is more, so a save is never refused for the items it has already. Past ITEM_MAX the page marks the edit Experimental;
+  past money.ITEM_LIMIT (4,095) it warns. The Autosave's size is checked for every edit in app.py (savedit.AUTOSAVE_MAX).
 
 CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   inventory_damaged (guns._view's rules), items_layout (guns._view's layout checks, the wardrobe list's columns, or a
@@ -100,7 +102,17 @@ WHO_CODE = {'lucia': 'L', 'jason': 'J'}
 OWNED, UNOWNED, AMMO_SLOT = guns.OWNED_SLOT, guns.UNOWNED_SLOT, guns.AMMO_SLOT
 WARDROBE, WARDROBE_SLOT = J('wardrobe'), J('slotid_wardrobe')
 PHONE, PHONE_SLOT = J('phone_mod_container'), J('slotid_phone_mods')
-ITEM_LIMIT, ITEM_MAX = money.ITEM_LIMIT, money.ITEM_MAX
+ITEM_LIMIT, ITEM_MAX, ITEM_HEADROOM = money.ITEM_LIMIT, money.ITEM_MAX, money.ITEM_HEADROOM
+
+
+def item_over(n, add):
+    """money.item_over with this module's ITEM_MAX and ITEM_HEADROOM (barber.py and tattoos.py use these too)."""
+    return money.item_over(n, add, ITEM_MAX, ITEM_HEADROOM)
+
+
+def item_limit(who, n, add):
+    """FeatureError('item_limit') saying who has how many, how many the edit adds and the most it may leave."""
+    return fl.FeatureError('item_limit', money.item_detail(who, n, add, ITEM_MAX, ITEM_HEADROOM))
 
 ITEMS = {int(e['id'], 16): e for e in itemcatalog.ITEMS}
 GUNS = {int(w, 16): g for w, g in itemcatalog.GUNS.items()}
@@ -204,7 +216,7 @@ def catalog():
     ONLY_IN, the families' pieces no wardrobe item exists for, and the game outfits they come with (display only)."""
     return {'tags': itemcatalog.TAGS, 'types': itemcatalog.TYPES, 'guns': itemcatalog.GUNS, 'items': SHOWN_ITEMS,
             'labels': garmentnames.LABELS, 'families': FAMILIES_PAGE, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX,
-            'tryOn': TRY_ON, 'onlyIn': ONLY_IN}
+            'itemSeen': money.ITEM_SEEN, 'itemHeadroom': ITEM_HEADROOM, 'tryOn': TRY_ON, 'onlyIn': ONLY_IN}
 
 
 def clothing_ids(who, story=True, watches=True):
@@ -680,8 +692,8 @@ def apply(b, choice):
     for who, nth in sorted(((w, NTH[w]) for w in plans), key=lambda x: x[1]):      # Lucia's GUIDs first, then Jason's
         p = plans[who]
         n_items = len(_column(invs[nth][money.K_ITEMS]))
-        if n_items + len(p.rows) > ITEM_MAX:
-            raise fl.FeatureError('item_limit')
+        if item_over(n_items, len(p.rows)):
+            raise item_limit(who, n_items, len(p.rows))
         laid[who] = _layout(p, invs[nth], next_guid)
     t2 = t
     for who in sorted(plans, key=lambda w: -NTH[w]):            # Jason's inventory comes later in the text: it goes first
@@ -781,8 +793,8 @@ def add_pocket_rows(b, who, ids, qty=1):
         view = guns._view(invs[nth], who)
     except fl.FeatureError as e:
         raise fl.FeatureError('items_layout' if str(e) == 'guns_layout' else str(e)) from e
-    if len(view['items']) + len(ids) > ITEM_MAX:
-        raise fl.FeatureError('item_limit')
+    if item_over(len(view['items']), len(ids)):
+        raise item_limit(who, len(view['items']), len(ids))
     high, used, low = _console(invs)
     at = [low]
 
@@ -1530,4 +1542,5 @@ def read(b):
                                          ('root', st.view['root']))}
         chars.append(c)
     return {'feature': FEATURE, 'characters': chars, 'guidDigits': guid_digits, 'itemLimit': ITEM_LIMIT, 'itemMax': ITEM_MAX,
+            'itemSeen': money.ITEM_SEEN, 'itemHeadroom': ITEM_HEADROOM,
             'size': len(b), 'risk': 'experimental'}

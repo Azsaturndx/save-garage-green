@@ -85,8 +85,8 @@ TIERS = ('standard', 'silver', 'gold', 'black')         # the highest own box th
 # no game-written save seen so far has a second row under the box, and Save Garage's stacks were never tested on a PS5:
 # a player on 1.30.0 with about $2,000,000 in the bank couldn't make a phone payment with them (GitHub issue #8). So they
 # may not be spendable: scan's 'max' is the own boxes, and patch only goes past them, up to 'maxStacks', for a change
-# that asks with 'stacks': True. Every new row needs an Items entry, and an inventory's Items array holds at most 4,095,
-# so ITEM_RESERVE entries are always left free for items the game adds later. BANK_CEILING keeps the signed 32-bit
+# that asks with 'stacks': True. Every new row needs an Items entry; the extra stacks keep the inventory under 4,095
+# (ITEM_LIMIT, once taken for the Items array's size), with ITEM_RESERVE entries left free for items the game adds later. BANK_CEILING keeps the signed 32-bit
 # ledger and stats far from overflowing. Rows emptied by a lower balance stay in place (at 0) and are filled again first.
 STACK_BOX, STACK_SLOT, STACK_MAX = 0x33894998, 0x81cc2559, 85000
 # At most STACK_CAP extra stacks count toward the limit. A player who filled the bank to $273,630,000 (its own $100,000
@@ -96,15 +96,65 @@ STACK_BOX, STACK_SLOT, STACK_MAX = 0x33894998, 0x81cc2559, 85000
 # and the rows it no longer needs are emptied.
 STACK_CAP = 100
 ITEM_LIMIT, ITEM_RESERVE = 4095, 300
-# The most Items entries guns.py, items.py and garage.py fill one character's inventory to (pull request #89, xrb936):
-# the game itself wrote 4,850 for Lucia (a PS5 manual save and Autosave after in-game weapon purchases, in a playthrough
-# edited before; the game read and wrote them again), and a save the editor filled to 5,328 with the missing weapon
-# equipment loaded and played on that player's PS5. Before 1.45.0 this was 4,422, the most then seen in a game-written
-# save. A second player's PS5 agrees (pull request #103, Flailes, superseded by #89): a save filled to 5,198 Items
-# entries for Lucia and 4,927 for Jason with every catalogue garment was loaded, played and written by the game twice,
-# keeping every garment (5,198 / 4,929, then 5,198 / 4,931). Past ITEM_LIMIT an inventory is over the usual size, not damaged; the Wardrobe's "Unlock all clothing" still stops
-# at ITEM_LIMIT, and the extra bank stacks keep to ITEM_LIMIT less ITEM_RESERVE.
-ITEM_MAX = 5328
+# What the item budget rests on (pull request #89, xrb936): the game itself wrote 4,850 for Lucia (a PS5 manual save and
+# Autosave after in-game weapon purchases, in a playthrough edited before; the game read and wrote them again), and a
+# save the editor filled to 5,328 with the missing weapon equipment loaded and played on that player's PS5. Before
+# 1.45.0 the budget was 4,422, the most then seen in a game-written save. A second player's PS5 agrees (pull request
+# #103, Flailes, superseded by #89): a save filled to 5,198 Items entries for Lucia and 4,927 for Jason with every
+# catalogue garment was loaded, played and written by the game twice, keeping every garment (5,198 / 4,929, then
+# 5,198 / 4,931). Past ITEM_LIMIT an inventory is over the usual size, not damaged; the Wardrobe's "Unlock all clothing"
+# still stops at ITEM_LIMIT, and the extra bank stacks keep to ITEM_LIMIT less ITEM_RESERVE.
+# ITEM_SEEN: the most the game itself is known to have written for one character: 5,492 for Lucia in a fresh PS5 save
+# nobody had edited (Discord, heraizen, 7 Dec 2026). 1.55.0 refused every edit of that save that touched her inventory
+# (5,492 + 0 > 5,328, even for a bank amount): a save is never refused for the items it already has.
+# ITEM_MAX: the most shown to load on a PS5. A save the game wrote is one it loads, so it is ITEM_SEEN now.
+# ITEM_HEADROOM: how far past ITEM_MAX an edit may fill an inventory (item_cap). Past ITEM_MAX, or past what the
+# character has when that is more, is past anything a PS5 is known to have loaded, so the page marks it Experimental and
+# the edit's log says so (savedit.item_note). 300 is what the editor always kept free for the game's own items, and less
+# than the 478-entry step past the game's own count (4,850 to 5,328) that loaded on a PS5 in #89. The cap is fixed, not
+# 300 past whatever a save has, so edits made one after another without the game loading the save in between can't
+# keep raising it; a save past it (the game's own, or another editor's) keeps what it has and every edit that adds
+# nothing, and adds go through again once there is room. Nothing so far points at a hard limit in the game: Items
+# entries are (row << 4) | 1, and 5,492 is already past the 4,095 a 16-bit entry would hold; the GUIDs are checked on
+# their own (guid_overflow).
+ITEM_SEEN = 5492
+ITEM_MAX = ITEM_SEEN
+ITEM_HEADROOM = 300
+
+
+def item_cap(n, most=None, headroom=None):
+    """The most Items entries an edit may leave a character's inventory with when it has n now: ITEM_MAX plus
+    ITEM_HEADROOM, or n when that is more, so a save is never refused for what it has already (most and headroom: a
+    module's own copies, which the tests lower)."""
+    most = ITEM_MAX if most is None else most
+    return max(most + (ITEM_HEADROOM if headroom is None else headroom), n)
+
+
+def item_over(n, add, most=None, headroom=None):
+    """True when adding `add` Items entries to an inventory of n passes item_cap. Adding none never does."""
+    return add > 0 and n + add > item_cap(n, most, headroom)
+
+
+def item_detail(who, n, add, most=None, headroom=None):
+    """item_limit's detail, for the page (app.js problemOf) and a report: 'lucia: 5492 in use, 400 to add, at most 5792'."""
+    return '%s: %d in use, %d to add, at most %d' % (who, n, add, item_cap(n, most, headroom))
+
+
+def _item_limit(nth, n, add):
+    """SaveError('item_limit') with item_detail's detail, for the inventory nth (0 Lucia, 1 Jason)."""
+    e = SaveError('item_limit')
+    e.detail = item_detail(('lucia', 'jason')[nth] if nth in (0, 1) else 'inventory %d' % nth, n, add)
+    return e
+
+
+def item_counts(b):
+    """{nth: Items entries} of each character inventory of save bytes b; {} when the inventory section can't be read."""
+    try:
+        ents, secs, _, _, _ = _load(b)
+        invs = json.loads(secs[_sec(ents, SEC_INV)])['$0x7a47cb05']['$0xd3f59a5e']['$0x789bdd41']
+        return {i: len(_data(inv.get(K_ITEMS))) for i, inv in enumerate(invs) if isinstance(inv, dict)}
+    except Exception:                                   # a part that can't read the save refuses it on its own
+        return {}
 BANK_CEILING = 999999999
 # Family Savings' boxes. Under checking (where only earlier versions of this editor put them) the game does not spend from them.
 SAVINGS_BOXES = {0xcfefdcf1, 0xb84a2da6} | {box for box, _, _ in BIG_BOXES}
@@ -738,8 +788,8 @@ def _set_account(txt, nth, kind, target):
         cur = next((x for x in boxes if x['box'] == box), None)
         if amount and (cur is None or cur['money_row'] is None):
             need += 1 if cur else 2
-    if v['items_n'] + need > ITEM_MAX:
-        raise SaveError('item_limit')
+    if item_over(v['items_n'], need):
+        raise _item_limit(nth, v['items_n'], need)
     if own is not None:         # only a box's first row is spent: extra rows under an own box (not the 85,000 box's stacks) are emptied
         zero.update({r: (v['qty'][r], 0) for x in boxes if x['box'] in own and x['box'] != STACK_BOX
                      for r in x['rows'][1:] if v['qty'][r]})
@@ -791,8 +841,8 @@ def _set_stash(txt, nth, target):
         amount = min(x['cap'], rem); rem -= amount
         if amount and x['money_row'] is None:
             need += 1
-    if v['items_n'] + need > ITEM_MAX:
-        raise SaveError('item_limit')
+    if item_over(v['items_n'], need):
+        raise _item_limit(nth, v['items_n'], need)
     zero = {r: (v['qty'][r], 0) for x in boxes for r in x['rows'][1:] if v['qty'][r]}
     if zero:
         txt = _set_many(txt, _qty_span(txt, nth), zero)
@@ -833,8 +883,8 @@ def _set_pending(txt, nth, target):
         return txt
     if not target:
         return txt
-    if v['items_n'] + 1 > ITEM_MAX:
-        raise SaveError('item_limit')
+    if item_over(v['items_n'], 1):
+        raise _item_limit(nth, v['items_n'], 1)
     txt, root_idx = _parent_index(txt, nth, v['guid'][pend['root_row']])
     txt, _, _ = _add_row(txt, nth, _inventory(txt, nth), root_idx, MONEY_CAT, PENDING_SLOT, target)
     return txt

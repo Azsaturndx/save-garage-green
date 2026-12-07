@@ -305,9 +305,9 @@ class BedStash(unittest.TestCase):
 
     def test_item_limit_refusal(self):
         b = money_save(tier=2, bank_money={}, stash_boxes=[(h, None) for h in STASH_BOXES])
-        old_max = M.ITEM_MAX
+        old_max = M.ITEM_MAX, M.ITEM_HEADROOM
         try:
-            M.ITEM_MAX = len(M._inventory(synth.sections(b)[M.SEC_INV], 0)['item'])
+            M.ITEM_MAX, M.ITEM_HEADROOM = len(M._inventory(synth.sections(b)[M.SEC_INV], 0)['item']), 0
             with self.assertRaises(M.SaveError) as e1:
                 M.patch(b, [{'inv': 0, 'idx': by_kind(b, 'bank')[0]['idx'], 'value': 0, 'newValue': 1000}])
             self.assertEqual(str(e1.exception), 'item_limit')
@@ -315,7 +315,7 @@ class BedStash(unittest.TestCase):
                 M.patch(b, [{'inv': 0, 'idx': by_kind(b, 'stash')[0]['idx'], 'value': 0, 'newValue': 1000}])
             self.assertEqual(str(e2.exception), 'item_limit')
         finally:
-            M.ITEM_MAX = old_max
+            M.ITEM_MAX, M.ITEM_HEADROOM = old_max
 
 
 class MissingAmmo(unittest.TestCase):
@@ -388,12 +388,12 @@ class MissingAmmo(unittest.TestCase):
         self.assertEqual(code(lambda: A.apply(wrong_parent, {'lucia': 'all'})), 'ammo_layout')
         zero = ammo_save({J('ammo_pistol'): 0}, {})
         self.assertEqual(code(lambda: A.apply(zero, {'lucia': 'all'})), 'ammo_layout')
-        saved_max = A.ITEM_MAX
+        saved_max = A.ITEM_MAX, A.ITEM_HEADROOM
         try:
-            A.ITEM_MAX = A.read(b)['characters'][0]['items']
+            A.ITEM_MAX, A.ITEM_HEADROOM = A.read(b)['characters'][0]['items'], 0
             self.assertEqual(code(lambda: A.apply(b, {'lucia': [fl.hexid(J('ammo_rifle'))]})), 'item_limit')
         finally:
-            A.ITEM_MAX = saved_max
+            A.ITEM_MAX, A.ITEM_HEADROOM = saved_max
         s = fl.Save(b)
         t = s.text(M.SEC_INV)
         i = t.index(b'"$data":[1,', t.index(b'"%s":' % M.K_ITEMS.encode()))

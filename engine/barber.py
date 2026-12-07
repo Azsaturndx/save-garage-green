@@ -639,8 +639,9 @@ def _write_rows(it, invs, row_picks):
         high, used, low = items._console(invs2)
         for who in sorted(plans, key=lambda w: guns.NTH[w]):
             nth = guns.NTH[who]
-            if len(items._column(invs2[nth][money.K_ITEMS])) + len(plans[who].rows) > items.ITEM_MAX:
-                raise fl.FeatureError('item_limit')
+            n_items = len(items._column(invs2[nth][money.K_ITEMS]))
+            if items.item_over(n_items, len(plans[who].rows)):
+                raise items.item_limit(who, n_items, len(plans[who].rows))
             laid[who] = items._layout(plans[who], invs2[nth], next_guid)
         t2 = t
         for who in sorted(plans, key=lambda w: -guns.NTH[w]):

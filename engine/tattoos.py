@@ -572,8 +572,9 @@ def _add(b, adds):
                             'from': '', 'to': 1, 'character': who, 'item': o['id'], 'row': row,
                             'looks': ['%08x' % k for k in add_to], 'way': o['way'], 'experimental': True})
         if new_rows:
-            if len(items._column(invs[guns.NTH[who]][money.K_ITEMS])) + len(new_rows) > items.ITEM_MAX:
-                raise fl.FeatureError('item_limit')
+            n_items = len(items._column(invs[guns.NTH[who]][money.K_ITEMS]))
+            if items.item_over(n_items, len(new_rows)):
+                raise items.item_limit(who, n_items, len(new_rows))
             new[who] = [(h, h == new_rows[-1]) for h in new_rows]   # the last new row takes the flag
             flags[who] = _flag_plan(st, rows, None)                  # from the row that had it
             states[who] = st

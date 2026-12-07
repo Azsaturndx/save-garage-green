@@ -404,6 +404,7 @@ def apply(b, edits):
     as bad_request otherwise). A bad_request names
     the part and the field it was about (named)."""
     fix_log = []
+    items0 = money.item_counts(b)                    # each inventory's Items entries before: item_note
     if edits.get('fixInventory'):                    # first: a character's inventory repaired (invrepair.py, experimental), so the
         import invrepair                             # parts below that refuse a damaged inventory can work on the repaired one
         b, fix_log = _step('fixInventory', invrepair.apply, b, edits['fixInventory'])
@@ -545,7 +546,22 @@ def apply(b, edits):
                         'skippedPicks': names})
     if not edits.get('raw'):                         # Save data edits change values by hand: the owner's own choice
         guns.check_kept(held, guns.held_weapons(b), strict=False)
+    if log:
+        log += item_note(items0, money.item_counts(b))
     return b, log
+
+
+def item_note(before, after):
+    """A log line per character whose inventory the edit took past money.ITEM_MAX and past what it had before: more
+    Items entries than any save known to load on a PS5, so experimental (money.ITEM_HEADROOM; the page warns first)."""
+    out = []
+    for nth, (who, name) in enumerate((('lucia', 'Lucia'), ('jason', 'Jason'))):
+        n0, n1 = before.get(nth), after.get(nth)
+        if n0 is not None and n1 is not None and n1 > max(n0, money.ITEM_MAX):
+            out.append({'what': 'items', 'step': 'item_headroom', 'character': who, 'from': n0, 'to': n1, 'experimental': True,
+                        'label': 'Inventory slots (%s), past the %s a PS5 save is known to have loaded (experimental)'
+                                 % (name, format(max(n0, money.ITEM_MAX), ','))})
+    return out
 
 
 def _apply_core(b, edits):
