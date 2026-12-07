@@ -221,7 +221,7 @@ class Standout(unittest.TestCase):
             'Turn on Experimental at the top of this tab.',
             'No free spot in a garage you own.',
             'Search standout vehicles',
-            'No garage with a free spot',
+            'No standard garage with a free spot',
             'No free spot',
             'No photo yet',
             'That standout vehicle isn’t in Save Garage’s catalogue.',

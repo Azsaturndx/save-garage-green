@@ -6405,5 +6405,16 @@
 "Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Completar operaciones de banda ya encontradas puede completarlo en su lugar, con Experimental activado: su reloj se marca como recogido.",
 "The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "Lo mismo vale para un escondite cuyo reloj ya está marcado como coleccionable encontrado, porque entonces recogerlo no cuenta.",
 "That watch isn’t added to your wardrobe.": "Ese reloj no se añade a tu vestuario.",
-"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Ya estaba marcado como coleccionable encontrado, así que el reloj no se añade al vestuario."
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Ya estaba marcado como coleccionable encontrado, así que el reloj no se añade al vestuario.",
+"{0} has a free spot, but it’s an edition garage.": "{0} tiene una plaza libre, pero es un garaje de edición.",
+"{0} has {1} free spots, but it’s an edition garage.": "{0} tiene {1} plazas libres, pero es un garaje de edición.",
+"{0} has a free spot, but it’s a story safehouse.": "{0} tiene una plaza libre, pero es un piso franco de la historia.",
+"{0} has {1} free spots, but it’s a story safehouse.": "{0} tiene {1} plazas libres, pero es un piso franco de la historia.",
+"{0} has a free spot, but it’s in the parking outside, not inside the garage.": "{0} tiene una plaza libre, pero está en el aparcamiento de fuera, no dentro del garaje.",
+"{0} has {1} free spots, but they’re in the parking outside, not inside the garage.": "{0} tiene {1} plazas libres, pero están en el aparcamiento de fuera, no dentro del garaje.",
+"{0} has a free spot, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0} tiene una plaza libre, pero se da en esta edición, y un vehículo destacado solo va en un garaje que la partida ya tiene.",
+"{0} has {1} free spots, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0} tiene {1} plazas libres, pero se da en esta edición, y un vehículo destacado solo va en un garaje que la partida ya tiene.",
+"{0} has a free spot, but it isn’t a standard garage.": "{0} tiene una plaza libre, pero no es un garaje normal.",
+"{0} has {1} free spots, but it isn’t a standard garage.": "{0} tiene {1} plazas libres, pero no es un garaje normal.",
+"No standard garage with a free spot": "Ningún garaje normal con plaza libre"
 }

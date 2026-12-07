@@ -3864,6 +3864,7 @@ button.ga3-free-btn:disabled { opacity: .5; cursor: not-allowed; }
 .ga3-problem-what { margin: 0; font-weight: 600; line-height: 1.45; }
 .ga3-problem-fix { margin: 0; color: var(--sg-text-2); line-height: 1.45; }
 .ga3-problem-fix b { color: var(--sg-text-1); }
+.ga3-problem-why { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .15rem; line-height: 1.45; }
 .ga3-problem-act { grid-column: 2; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
 .ga3-fix-line { font-size: var(--sg-text-small); }
 .ga-ed-act .ga3-problem { grid-column: 1 / -1; }

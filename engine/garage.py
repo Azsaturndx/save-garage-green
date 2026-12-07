@@ -2371,6 +2371,25 @@ def _move_why(v, r, main_garage, recs, rec_by_id):
     return None
 
 
+# GitHub #186 (PMTEA42, 1.55.0): the page said only "no free spot in a standard garage", and the free spot the player saw
+# was Port Gellhorn Station Garage, the Vintage Vice City Pack's edition garage. A standout's bad_spot now names the
+# garage and why it can't take one, as the refusal's detail (the page says the same for each garage with room)
+STANDOUT_SPOT_WHY = {'edition': "it's an edition garage", 'safehouse': "it's a story safehouse",
+                     'unavailable': "it's a garage the game never sells", 'story': "it's a story property"}
+
+
+def _standout_spot_why(pid, ambient=False, given=False):
+    """bad_spot's detail for a standout (STANDOUT VEHICLES): the garage's name and why that spot can't take one."""
+    p = PROPERTIES.get(pid)
+    name = property_label(pid)
+    if p and p['kind'] == 'edition':
+        name = name.split(' (', 1)[0]                   # "Crosstown Garage (GTA+: ...)": the name the page shows
+    why = ("it's a spot in the parking outside, not inside the garage" if ambient
+           else "it's given in this edit, and a standout goes only in a garage the save already owns" if given
+           else STANDOUT_SPOT_WHY.get(p['kind'] if p else None, "it isn't a standard garage"))
+    return "%s can't take a standout: %s. A standout goes only in an indoor spot of a standard garage you own." % (name, why)
+
+
 def _move_spot_ok(r, g):
     """A standout look goes in an indoor spot of a standard garage only, as an add of one does (STANDOUT VEHICLES)."""
     return (r['cols'][V_PRESET] & M32) not in standout.BY_PRESET or (g['kind'] == 'garage' and not g['ambient'])
@@ -2432,7 +2451,7 @@ def _plan_moves(req, v, recs):
             raise fl.FeatureError('spot_taken')         # an edition car's spot
         other = at.get(to)
         if not _move_spot_ok(r, g):
-            raise fl.FeatureError('bad_spot')
+            raise fl.FeatureError('bad_spot', _standout_spot_why(pid, ambient=ambient))
         if other is not None:                           # a swap: the car there takes the moved car's spot
             if _move_why(v, other, main_garage, recs, rec_by_id) is not None:
                 raise fl.FeatureError('spot_taken')
@@ -3326,8 +3345,10 @@ def _choice(choice):
                 raise fl.FeatureError('experimental_only')
             if edition or police or variant is not None or record == 'none' or trunk is not None:
                 raise fl.FeatureError('bad_request')
-            if spot is None or spot[1] or spot[2] is None:
-                raise fl.FeatureError('bad_spot')
+            if spot is None or spot[2] is None:
+                raise fl.FeatureError('bad_spot', 'a standout needs a spot named as "<property>:<n>"')
+            if spot[1]:
+                raise fl.FeatureError('bad_spot', _standout_spot_why(spot[0], ambient=True))
             preset = _hexid(a['standout'], 'bad_request')
             recipe = standout.recipe(mh, preset)
             if recipe is None:
@@ -3873,7 +3894,7 @@ def _plan(req, v, ctx):
                 raise fl.FeatureError('bad_spot')
             g = gs[0]
             if a.get('standout') and (g['kind'] != 'garage' or g['row'] is None):
-                raise fl.FeatureError('bad_spot')
+                raise fl.FeatureError('bad_spot', _standout_spot_why(pid, given=g['kind'] == 'garage'))
             if k is None:
                 if not sh and not a.get('slot_model') and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and r['item'] == MODELS[a['model']]['item']
                                                 for r in v['vehicles']):

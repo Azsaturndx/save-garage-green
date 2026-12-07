@@ -6405,5 +6405,16 @@
 "Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Completa le operazioni delle gang già trovate può completarlo al suo posto, con Sperimentale attivo: il suo orologio viene segnato come raccolto.",
 "The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "Lo stesso vale per un covo il cui orologio è già segnato come collezionabile trovato, perché allora raccoglierlo non conta.",
 "That watch isn’t added to your wardrobe.": "Quell’orologio non viene aggiunto al tuo guardaroba.",
-"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Era già segnato come collezionabile trovato, quindi l’orologio non viene aggiunto al guardaroba."
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Era già segnato come collezionabile trovato, quindi l’orologio non viene aggiunto al guardaroba.",
+"{0} has a free spot, but it’s an edition garage.": "{0} ha un posto libero, ma è un garage di un’edizione.",
+"{0} has {1} free spots, but it’s an edition garage.": "{0} ha {1} posti liberi, ma è un garage di un’edizione.",
+"{0} has a free spot, but it’s a story safehouse.": "{0} ha un posto libero, ma è un rifugio della storia.",
+"{0} has {1} free spots, but it’s a story safehouse.": "{0} ha {1} posti liberi, ma è un rifugio della storia.",
+"{0} has a free spot, but it’s in the parking outside, not inside the garage.": "{0} ha un posto libero, ma è nel parcheggio fuori, non dentro il garage.",
+"{0} has {1} free spots, but they’re in the parking outside, not inside the garage.": "{0} ha {1} posti liberi, ma sono nel parcheggio fuori, non dentro il garage.",
+"{0} has a free spot, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0} ha un posto libero, ma viene dato solo in questa modifica, e uno standout va solo in un garage che il salvataggio ha già.",
+"{0} has {1} free spots, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0} ha {1} posti liberi, ma viene dato solo in questa modifica, e uno standout va solo in un garage che il salvataggio ha già.",
+"{0} has a free spot, but it isn’t a standard garage.": "{0} ha un posto libero, ma non è un garage normale.",
+"{0} has {1} free spots, but it isn’t a standard garage.": "{0} ha {1} posti liberi, ma non è un garage normale.",
+"No standard garage with a free spot": "Nessun garage normale con un posto libero"
 }

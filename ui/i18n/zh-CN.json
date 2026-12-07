@@ -6408,5 +6408,16 @@
 "Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "可以改用“清除已发现的帮派据点”来清除它（需开启“实验性”）：它的手表会被记为已拾取。",
 "The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "手表已被标记为已找到的收集品的据点也一样，因为这时捡起它不会被计入。",
 "That watch isn’t added to your wardrobe.": "这块手表不会加入你的衣柜。",
-"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "它已被标记为已找到的收集品，所以手表不会加入衣柜。"
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "它已被标记为已找到的收集品，所以手表不会加入衣柜。",
+"{0} has a free spot, but it’s an edition garage.": "{0}有一个空车位，但它是版本车库。",
+"{0} has {1} free spots, but it’s an edition garage.": "{0}有{1}个空车位，但它是版本车库。",
+"{0} has a free spot, but it’s a story safehouse.": "{0}有一个空车位，但它是剧情安全屋。",
+"{0} has {1} free spots, but it’s a story safehouse.": "{0}有{1}个空车位，但它是剧情安全屋。",
+"{0} has a free spot, but it’s in the parking outside, not inside the garage.": "{0}有一个空车位，但它在外面的停车场，不在车库里。",
+"{0} has {1} free spots, but they’re in the parking outside, not inside the garage.": "{0}有{1}个空车位，但它们在外面的停车场，不在车库里。",
+"{0} has a free spot, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0}有一个空车位，但它是本次编辑中才赠送的，而特色车辆只能放进存档已拥有的车库。",
+"{0} has {1} free spots, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0}有{1}个空车位，但它是本次编辑中才赠送的，而特色车辆只能放进存档已拥有的车库。",
+"{0} has a free spot, but it isn’t a standard garage.": "{0}有一个空车位，但它不是普通车库。",
+"{0} has {1} free spots, but it isn’t a standard garage.": "{0}有{1}个空车位，但它不是普通车库。",
+"No standard garage with a free spot": "没有带空位的普通车库"
 }

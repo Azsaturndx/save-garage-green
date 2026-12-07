@@ -6405,5 +6405,16 @@
 "Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Вместо этого его может зачистить «Зачистить уже найденные операции банд» при включённом «Экспериментально»: его часы отмечаются как подобранные.",
 "The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "То же касается укрытия, чьи часы уже отмечены как найденный коллекционный предмет, потому что тогда их подбор не засчитывается.",
 "That watch isn’t added to your wardrobe.": "Эти часы не добавляются в твой гардероб.",
-"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Они уже были отмечены как найденный коллекционный предмет, поэтому часы не добавляются в гардероб."
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Они уже были отмечены как найденный коллекционный предмет, поэтому часы не добавляются в гардероб.",
+"{0} has a free spot, but it’s an edition garage.": "В {0} есть свободное место, но это гараж из издания.",
+"{0} has {1} free spots, but it’s an edition garage.": "В {0} есть свободные места ({1}), но это гараж из издания.",
+"{0} has a free spot, but it’s a story safehouse.": "В {0} есть свободное место, но это сюжетное убежище.",
+"{0} has {1} free spots, but it’s a story safehouse.": "В {0} есть свободные места ({1}), но это сюжетное убежище.",
+"{0} has a free spot, but it’s in the parking outside, not inside the garage.": "В {0} есть свободное место, но оно на парковке снаружи, а не в гараже.",
+"{0} has {1} free spots, but they’re in the parking outside, not inside the garage.": "В {0} есть свободные места ({1}), но они на парковке снаружи, а не в гараже.",
+"{0} has a free spot, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "В {0} есть свободное место, но этот гараж выдаётся только в этой правке, а особая машина ставится только в гараж, который в сохранении уже есть.",
+"{0} has {1} free spots, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "В {0} есть свободные места ({1}), но этот гараж выдаётся только в этой правке, а особая машина ставится только в гараж, который в сохранении уже есть.",
+"{0} has a free spot, but it isn’t a standard garage.": "В {0} есть свободное место, но это не обычный гараж.",
+"{0} has {1} free spots, but it isn’t a standard garage.": "В {0} есть свободные места ({1}), но это не обычный гараж.",
+"No standard garage with a free spot": "Нет обычного гаража со свободным местом"
 }

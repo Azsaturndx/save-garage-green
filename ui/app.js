@@ -9535,8 +9535,8 @@
   // TODO(pb-problem-card): when rd3-errors' shared problem card (pb-) is merged, render ga3Problem through it (what is
   // wrong, how to fix it, the action button) and drop the ga3-problem CSS. gaBlockNote writes the same markup inline,
   // because tests/test_garage_add_block.py runs it on its own under Node: change it there too.
-  const ga3Problem = (what, fix = '', act = '', id = '') => `<div class="ga3-problem"${id ? ` id="${id}"` : ''}>${ic('info')}<div class="ga3-problem-txt">`
-    + `<p class="ga3-problem-what">${what}</p>${fix ? `<p class="ga3-problem-fix"><b>How to fix it:</b> <span>${fix}</span></p>` : ''}</div>${act ? `<div class="ga3-problem-act">${act}</div>` : ''}</div>`;
+  const ga3Problem = (what, fix = '', act = '', id = '', more = '') => `<div class="ga3-problem"${id ? ` id="${id}"` : ''}>${ic('info')}<div class="ga3-problem-txt">`
+    + `<p class="ga3-problem-what">${what}</p>${more}${fix ? `<p class="ga3-problem-fix"><b>How to fix it:</b> <span>${fix}</span></p>` : ''}</div>${act ? `<div class="ga3-problem-act">${act}</div>` : ''}</div>`;
   const ga3ExpBtn = () => `<button type="button" class="btn small" data-act="ga-exp-goto">${ic('arrow-right', true)}Go to the Experimental switch</button>`;
   // the numbered steps of a sub-tab; cur: the step the player is on (it gets aria-current), -1 for none
   const ga3Steps = (steps, cur = -1) => `<ol class="ga3-steps">${steps.map((t, i) => `<li class="${i < cur ? 'is-done' : i === cur ? 'is-now' : ''}"${i === cur ? ' aria-current="step"' : ''}><span class="ga3-step-n" aria-hidden="true">${i < cur ? ic('check') : i + 1}</span><span class="ga3-step-t">${t}</span></li>`).join('')}</ol>`;
@@ -9759,9 +9759,11 @@
         const wait = grp.allSpots.filter(o => ga3SpotWaiting(s.file, o)).length;
         const sub = grp.head.kind === 'impound' ? `<span>${esc(`${nf.format(used)} cars`)}</span>`
           : !tot ? '<span>No spots</span>' : free ? `<span>${esc(`${nf.format(free)} of ${nf.format(tot)} free`)}</span>` : '<span>Full</span>';
+        // #186: which garage is a standard one (only those take a standout) shows on the card, as under Garages and properties
+        const kind = GA_KIND[grp.head.kind] && grp.head.kind !== 'impound' ? `<span> · </span><span>${GA_KIND[grp.head.kind]}</span>` : '';
         const pct = tot ? Math.round(100 * used / tot) : 0;
         const meter = tot && grp.head.kind !== 'impound' ? `<span class="ga-bar ga3-gcard-bar" aria-hidden="true"><span class="${free ? 'is-cool' : 'is-warn'}" style="width:${pct}%"></span></span>` : '';
-        return gcard(grp.pid, `${gaPropIn(grp.head.prop)}${!grp.main ? '<span> · </span><span>Parking</span>' : ''}`, sub, thumb(first), meter + waitTag(wait) + (grp.planned ? '<span class="ga3-wait">Will be given</span>' : ''), grp.planned ? ' is-new' : '');
+        return gcard(grp.pid, `${gaPropIn(grp.head.prop)}${!grp.main ? '<span> · </span><span>Parking</span>' : ''}`, sub + kind, thumb(first), meter + waitTag(wait) + (grp.planned ? '<span class="ga3-wait">Will be given</span>' : ''), grp.planned ? ' is-new' : '');
       }),
       looseCount ? gcard('__loose', '<span>Not in a garage</span>', `<span>${esc(`${nf.format(looseCount)} vehicles`)}</span>`, ic('phone'),
         waitTag(loose.filter(v => g.remove[gaLooseId(v)]).length + edLoose.length)) : '',
@@ -10485,6 +10487,25 @@
     delete g.add[r.key]; a.spot = r.to; gaPut(g, a); gaTidy(file);
     return a;
   }
+  // GitHub #186 (PMTEA42, 1.55.0): the standard garages were full and the free spot the player saw was in Port Gellhorn
+  // Station Garage, the Vintage Vice City Pack's edition garage, which no card called one. Each garage with room a
+  // standout can't use, by name, and why (garage.py _standout_spot_why says the same as bad_spot's detail). One text a
+  // line, the garage's name in it, so a translation can put the name where its language wants it
+  const GA_SO_WHY = {
+    edition: ['{0} has a free spot, but it’s an edition garage.', '{0} has {1} free spots, but it’s an edition garage.'],
+    safehouse: ['{0} has a free spot, but it’s a story safehouse.', '{0} has {1} free spots, but it’s a story safehouse.'],
+    parking: ['{0} has a free spot, but it’s in the parking outside, not inside the garage.', '{0} has {1} free spots, but they’re in the parking outside, not inside the garage.'],
+    given: ['{0} has a free spot, but it’s given in this edit, and a standout goes only in a garage the save already owns.', '{0} has {1} free spots, but it’s given in this edit, and a standout goes only in a garage the save already owns.'],
+    other: ['{0} has a free spot, but it isn’t a standard garage.', '{0} has {1} free spots, but it isn’t a standard garage.']};
+  function gaStandoutWhy(plan) {
+    const lines = plan.garages.filter(x => !gaStandoutGarage(x) && x.kind !== 'impound').map(x => {
+      const n = x.spots.filter(o => !o.car).length;
+      if (!n) return '';
+      const why = GA_SO_WHY[x.ambient ? 'parking' : x.kind === 'garage' ? 'given' : x.kind] || GA_SO_WHY.other;   // a standard garage here is one given in this edit
+      return `<li>${esc((n === 1 ? why[0] : why[1]).replace('{0}', gaPropText(x.prop)).replace('{1}', nf.format(n)))}</li>`;
+    }).filter(Boolean);
+    return lines.length ? `<ul class="ga3-problem-why">${lines.join('')}</ul>` : '';
+  }
   function gaStandouts(s, plan) {
     const G = S.garage[s.file], X = gaIndex(G), W = S.ga, g = gaDraft(s.file);
     if (!X.standouts.size) return '';
@@ -10499,7 +10520,7 @@
         'Press Move a picked car: the car you picked last goes to another free spot, and its spot is free for a standout.',
         `<button type="button" class="btn small" data-act="ga-standout-room">${ic('arrow-right', true)}Move a picked car</button>`, 'so-room-note')
       : elsewhere ? ga3Problem('No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.',
-        'Give a garage under Garages and properties, or remove a car under Your garages.', props)
+        'Give a garage under Garages and properties, or remove a car under Your garages.', props, 'so-why-note', gaStandoutWhy(plan))
       : ga3Problem('No free spot in a garage you own.', 'Give a garage under Garages and properties, or remove a car under Your garages.', props);
     const garage = garages.find(x => x.key === W.standoutGarage) || garages[0];
     const spots = (garage?.spots || []).filter(o => !o.car).sort((p, q) => p.index - q.index);
@@ -10514,7 +10535,7 @@
       ${gaPickList(s, plan, picks, 'so')}
       <div class="finder wd-tools so-tools"><span class="search">${ic('search')}<input type="search" id="ga-standout-query" data-ga-standout-query aria-label="Search standout vehicles" placeholder="Search standout vehicles" value="${esc(query)}"></span>
         <label class="ga-sel"><span>Garage</span><select id="ga-standout-garage" ${exp && garage ? '' : 'disabled'}>
-          ${garages.map(x => `<option value="${esc(x.key)}" ${x === garage ? 'selected' : ''}>${esc(gaPropText(x.prop))}</option>`).join('') || `<option value="">${esc(T('No garage with a free spot'))}</option>`}</select></label>
+          ${garages.map(x => `<option value="${esc(x.key)}" ${x === garage ? 'selected' : ''}>${esc(gaPropText(x.prop))}</option>`).join('') || `<option value="">${esc(T('No standard garage with a free spot'))}</option>`}</select></label>
         <label class="ga-sel"><span>Spot</span><select id="ga-standout-spot" ${exp && spots.length ? '' : 'disabled'}>
           ${spots.map(o => `<option value="${esc(o.id)}" ${o === spot ? 'selected' : ''}>${esc(T(`Spot ${o.index + 1}`))}</option>`).join('') || `<option value="">${esc(T('No free spot'))}</option>`}</select></label></div>
       <div id="ga-standout-cards">${gaStandoutCards(s, plan, query, !!(exp && room && spot))}</div>
