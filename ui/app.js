@@ -10,9 +10,14 @@
   // the script runs (document.currentScript is null later); null from an engine that doesn't add it. See onState.
   const PAGE_VERSION = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || null; } catch { return null; } })();
   const nf = new Intl.NumberFormat('en-US');
-  // the most Items entries the game itself is known to have written for one character (pull request #89: a PS5 save
-  // with 4,850 after in-game weapon purchases); itemMax (5,328) is what a contributor's PS5 loaded
-  const ITEM_SEEN = 4850;
+  // the most Items entries (inventory slots) the game itself is known to have written for one character: 5,492 for Lucia
+  // in a fresh PS5 save nobody had edited (Discord, heraizen, 7 Dec 2026; before that 4,850, pull request #89). A save the
+  // game wrote is one it loads, so the engine's itemMax is the same. An edit may go ITEM_HEADROOM past itemMax (engine
+  // money.item_cap), marked Experimental past itemMax or past what the character has when that is more; a save is never
+  // refused for the items it has already.
+  const ITEM_SEEN = 5492, ITEM_HEADROOM = 300;
+  const itemTested = (n, max) => Math.max(max ?? ITEM_SEEN, n || 0);          // the most known to load, for this character
+  const itemCap = (n, max, headroom) => Math.max((max ?? ITEM_SEEN) + (headroom ?? ITEM_HEADROOM), n || 0);   // the most Save Garage writes
   const nf2 = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
   const main = $('#main'), routeEl = $('#route'), statusEl = $('#status'), pendingEl = $('#pending'), toastEl = $('#toast');
   // an icon from the sprite in index.html (Lucide, plus the gun, ammo and road signs drawn for Save Garage); flip: mirrored right to left
@@ -209,7 +214,7 @@
     save_inventory_damaged: 'This character’s inventory already breaks a rule the game keeps, such as an item listed twice, so it is left alone to keep it safe.',
     save_not_repairable: 'This character’s inventory breaks a rule that can’t be repaired safely, so it is left as it is.',
     save_inventory_ok: 'This character’s inventory already keeps the game’s rules, so there is nothing to fix.',
-    save_item_limit: 'There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to 5,328 slots, the most a save has been tested with on a PS5. Pick fewer.',
+    save_item_limit: 'There isn’t room in the character’s inventory for all of these items. To make room, remove owned clothing the character doesn’t use (Wardrobe and gear, Tools & hair), or pick fewer items.',
     save_not_offered: 'That item can’t be added to this character. Reload the page and try again.',
     save_standout_character: 'This save doesn’t say which character it was made as, so standout weapons can’t be added to it. Try a save the game wrote itself.',
     save_weapons_lost: 'Nothing was written: the edit would have lost or changed a weapon, finish or part the save already has. Please report it.',
@@ -593,6 +598,8 @@
       fix: {go: {tab: 'wardrobe', wd: 'weapons'}, label: 'Open Weapons & gear'}},
     save_gun_not_owned: {tone: 'warn', title: 'A gun part needs its gun', why: 'A part or kit is for a gun this character doesn’t have.', steps: ['Open Weapons & gear.', 'Pick the gun too, or take the part out.', 'Save again.'],
       fix: {go: {tab: 'wardrobe', wd: 'weapons'}, label: 'Open Weapons & gear'}},
+    save_item_limit: {tone: 'warn', title: 'There isn’t room in the inventory', why: null, steps: [PB_SAFE, 'Remove owned clothing the character doesn’t use, or pick fewer items.', 'Save again.'],
+      fix: {go: {tab: 'wardrobe', wd: 'tools'}, label: 'Open Tools & hair'}},
     save_weapons_lost: {title: 'Save Garage stopped to keep your guns', why: null, steps: [PB_SAFE, 'Undo the gun edits, then save again.', PB_SUPPORT]},
     save_garment_worn: {tone: 'warn', title: 'A watch to remove is being worn', why: null, steps: ['In the game, take the watch off at a wardrobe.', 'Save in the game, then download again.', 'Try again.']},
     // sending back
@@ -702,6 +709,9 @@
       if (left > 1) { p.why = `GarlicSaves is limiting requests from your sign-in for about ${left} minutes. Try again after that. Nothing is wrong with your PS5 or Save Garage.`; p.steps = ['Wait until then.', 'Try again.']; }
     }
     if (raw === 'save_bad_request' && e.part) p.why = badRequestMessage(e.part, e.field);
+    // item_limit: who has how many, what the edit adds and the most Save Garage writes (engine money.item_detail)
+    const il = raw === 'save_item_limit' && itemLimitDetail(e.detail);
+    if (il) p.why = itemFullText(il.who, il.have, il.add, il.cap, true);
     // how far off this computer's clock is, when the backup service's answer had a Date (relayworker.describe_skew)
     const skew = code === 'backup_clock' && /clock is about (\d+) (minutes|hours|days) (ahead|behind)/.exec(e.detail || '');
     if (skew) p.why += ` This computer’s clock is about ${skew[1]} ${skew[2]} ${skew[3]}.`;
@@ -804,6 +814,20 @@
   window.SGProblem = Object.freeze({of: problemOf, card: problemCard, show: problemShow, near: problemNear, clear: problemClear, reveal: pbReveal});
   // ================================================================ end of problem cards
 
+  // (in the problem cards' part of the page, which tests/test_problem_cards.py runs under Node: numbers as nf formats them)
+  const itemNum = n => Number(n).toLocaleString('en-US');
+  // what a refusal or the HUD says when an edit doesn't fit: who has how many, what it adds, the most, how to make room
+  // (Remove owned clothing, Wardrobe and gear > Tools & hair). save: the engine's refusal (This edit), else picks.
+  const itemFullText = (who, have, add, cap, save = false) => [
+    who === 'jason' ? `Jason has ${itemNum(have)} items.` : `Lucia has ${itemNum(have)} items.`,
+    `${save ? 'This edit adds' : 'These picks add'} ${itemNum(add)}, and Save Garage writes at most ${itemNum(cap)} for ${who === 'jason' ? 'him' : 'her'}.`,
+    who === 'jason' ? 'To make room, remove owned clothing he doesn’t use (Wardrobe and gear, Tools & hair), or pick fewer items.'
+      : 'To make room, remove owned clothing she doesn’t use (Wardrobe and gear, Tools & hair), or pick fewer items.'].join(' ');
+  const itemExpText = (who, slots, tested) => [
+    `With these picks ${who === 'jason' ? 'Jason' : 'Lucia'} would have ${itemNum(slots)} items, more than the ${itemNum(tested)} any save is known to have loaded on a PS5.`,
+    'If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.'].join(' ');
+  // the engine's item_limit detail (money.item_detail): 'lucia: 5492 in use, 400 to add, at most 5792'
+  const itemLimitDetail = d => { const m = /\b(lucia|jason): (\d+) in use, (\d+) to add, at most (\d+)/.exec(String(d || '')); return m ? {who: m[1], have: +m[2], add: +m[3], cap: +m[4]} : null; };
   const IPV4_KEY = 'save-garage-ipv4-send';     // IPv4 send-back (issue #48), on or off, kept across starts
   const GLOBAL_IPV6_KEY = 'save-garage-global-ipv6';   // global IPv6 send-back (issue #56), on or off, kept across starts
   // the panels opened or closed by hand (<details data-keep>: advanced and experimental options, More help), kept across starts
@@ -3473,7 +3497,7 @@
     const open = (M?.characters || []).filter(c => !c.problem).flatMap(c => c.missing.map(x => [c.key, x.id]));
     const left = open.filter(([who, id]) => !(picks[who] || []).includes(id)).length;
     const head = `<div class="group consumables" id="missing-ammo"><div class="section-head">
-        <p>Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to ${nf.format(M?.itemMax ?? 5328)} in all. Grenades, sticky bombs, Molotovs and Flash Grenades come with their weapons under Add guns, so they aren’t listed here.</p>
+        <p>Adds ordinary ammo types a character isn’t carrying yet, at a full load. Each type takes one inventory slot, up to ${nf.format((M?.itemMax ?? ITEM_SEEN) + (M?.itemHeadroom ?? ITEM_HEADROOM))} in all. Grenades, sticky bombs, Molotovs and Flash Grenades come with their weapons under Add guns, so they aren’t listed here.</p>
         <p class="note">New in this version, not tested on a PS5 yet: grenade launcher, flare gun, RPG and speargun ammo and the Coil Shocker charge. Their full load isn’t known, so they come with as many as a game save holds.</p></div>`;
     if (!M) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
     const acts = `<div class="row cons-acts"><button class="btn small" data-act="mammo-all" ${left ? '' : 'disabled'}>Add all missing</button>
@@ -3640,7 +3664,7 @@
     const head = `<div class="group guns"><div class="section-head"><h2>Add guns</h2>${riskTag('experimental')}
         <p class="mg3-lead">Give Lucia or Jason guns they don’t have yet. Tick the ones you want.</p></div>
         <details class="mg3-about" data-keep="mg3AboutGuns" ${S.keep.mg3AboutGuns ? 'open' : ''}><summary>${ic('chevron-down')}<span>How adding guns works</span></summary><div class="mg3-about-body">
-        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: a Duke 1922 added this way was in the car’s trunk, and Jason took it and carried it. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 5328)} in all.</p>
+        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: a Duke 1922 added this way was in the car’s trunk, and Jason took it and carried it. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format((G?.itemMax ?? ITEM_SEEN) + (G?.itemHeadroom ?? ITEM_HEADROOM))} in all.</p>
         <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div>`;
     if (!G) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
     // 1.53.0: on a PS5 no added gun showed up in the weapon wheel, so adding a gun row is behind this switch (kept in this browser)
@@ -3661,7 +3685,10 @@
       if (c.left?.length) pb += mg3Problem('guns-left', `<span>${c.left.length === 1 ? '1 gun is left out: the character has its ammo but not the gun, and no save has shown that yet.' : `${nf.format(c.left.length)} guns are left out: the character has their ammo but not the guns, and no save has shown that yet.`}</span>
           <span class="mg3-names" data-no-i18n>${esc(c.left.map(g => g.label).filter(Boolean).join(', '))}</span>`,
         'Get the gun in the game (buy it or pick it up), save, and download again. Nothing else here changes.');
-      if (c.items > (G.itemLimit ?? 4095)) pb += mg3Problem('guns-slots', `More than the ${nf.format(G.itemLimit ?? 4095)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character, and a ${nf.format(G.itemMax ?? 5328)}-slot save loaded on a PS5 in a contributor’s test.`,
+      const gunsTested = itemTested(c.items, G.itemMax), gunsAdd = gunTotalSlots(c, picks);
+      if (c.items + gunsAdd > gunsTested && gunsAdd) pb += mg3Problem('guns-exp', `${riskTag('experimental')} <span>${esc(itemExpText(c.key, c.items + gunsAdd, gunsTested))}</span>`,
+        'Pick fewer guns to stay within what a PS5 is known to load.');
+      else if (c.items > (G.itemLimit ?? 4095)) pb += mg3Problem('guns-slots', `More than the ${nf.format(G.itemLimit ?? 4095)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character in a save nobody had edited, so this many loads.`,
         'Nothing has to be done. If the game has trouble loading the save, add fewer guns or finishes.');   // a long Items array: over the usual size, not damaged
       return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}${help ? `<span class="help">${help}</span>` : ''}</div><div class="inputs">${pb}${ctl}</div></div>`;
     }).join('');
@@ -5687,7 +5714,7 @@
       || num(a, 3) - num(b, 3) || a.sub.localeCompare(b.sub) || a.id.localeCompare(b.id));
     byCat.npc?.sort((a, b) => (a.wb ? 0 : 1) - (b.wb ? 0 : 1) || (a.wb || a.wm)[0].localeCompare((b.wb || b.wm)[0]) || a.name.localeCompare(b.name));
     for (const l of Object.values(fits)) l.sort((a, b) => rank(a) - rank(b) || anon(a) - anon(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-    return (WDX = {byId, byCat, fits, guns: C.guns, max: C.itemMax, limit: C.itemLimit});
+    return (WDX = {byId, byCat, fits, guns: C.guns, max: C.itemMax, limit: C.itemLimit, headroom: C.itemHeadroom});
   }
   // what a character has (GET /api/items), with sets for the lookups
   function wdChar(file, who) {
@@ -5884,7 +5911,7 @@
         <span class="wd-who-inner">
           <img class="wd-who-av" src="art/${k}-avatar-256.webp" alt="" width="48" height="48" decoding="async">
           <span class="wd-who-txt"><span class="wd-who-nm" data-no-i18n>${whoName(k)}</span>
-            ${slots != null ? `<span class="wd-who-sub" title="${esc(T('Inventory slots'))}" data-no-i18n>${nf.format(slots)} / ${nf.format(X.max)}</span>` : ''}</span>
+            ${slots != null ? `<span class="wd-who-sub" title="${esc(T('Inventory slots'))}" data-no-i18n>${nf.format(slots)} / ${nf.format(itemCap(ck.items, X.max, X.headroom))}</span>` : ''}</span>
           ${n ? `<span class="m fig" data-no-i18n>${nf.format(n)}</span>` : ''}
           ${who === k ? `<span class="wd3-who-on" aria-hidden="true">${ic('check')}</span>` : ''}
         </span></button>`;
@@ -6587,6 +6614,8 @@
     // the whole save's size and Lucia's slots count the Garage's picks too: they go in her inventory, and in the same file
     const e = wdEstimate(s.file, who), z = editSize(s.file), n = wdPickCount(s.file, who);
     const slots = who === 'lucia' ? luciaSlots(s.file) : c.items + e.rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason');
+    // the most Save Garage writes for this character, and the most known to load: never less than what it has now
+    const tested = itemTested(c.items, X.max), cap = itemCap(c.items, X.max, X.headroom);
     const oc = ofChar(s.file, who), lim = ofLimit(s.file), projFree = oc && !oc.problem ? Math.max(0, Math.min(lim, ofLeft(s.file, who))) : null;
     const usedOutfits = projFree != null ? Math.max(0, lim - projFree) : null;
     const bar = (val, lim2, cls = '', soft = null) => {
@@ -6596,7 +6625,7 @@
     };
     const tiles = [
       `<span class="ga-stat${n ? ' is-active' : ''}"><span class="ga-stat-top"><span class="lbl">Picked</span><b class="fig" data-no-i18n>${nf.format(n)}</b></span>${bar(n ? 1 : 0, 1, 'is-gold')}<small>${z.add ? esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`) : n ? esc(n === 1 ? '1 change not saved yet' : `${nf.format(n)} changes not saved yet`) : 'No changes yet'}</small></span>`,
-      `<span class="ga-stat${slots > X.max ? ' is-over' : slots > X.limit ? ' is-active' : ''}"><span class="ga-stat-top"><span class="lbl">Inventory slots</span><b class="fig">${esc(`${nf.format(slots)} of ${nf.format(X.max)}`)}</b></span>${bar(slots, X.max, 'is-cool', X.limit)}<small>${esc(`${nf.format(Math.max(0, X.max - slots))} free`)}</small></span>`,
+      `<span class="ga-stat${slots > cap ? ' is-over' : slots > X.limit ? ' is-active' : ''}"><span class="ga-stat-top"><span class="lbl">Inventory slots</span><b class="fig">${esc(`${nf.format(slots)} of ${nf.format(cap)}`)}</b></span>${bar(slots, cap, 'is-cool', Math.min(X.limit, tested))}<small>${esc(`${nf.format(Math.max(0, cap - slots))} free`)}</small></span>`,
       projFree != null ? `<span class="ga-stat"><span class="ga-stat-top"><span class="lbl">Outfit slots left</span><b class="fig">${esc(`${nf.format(projFree)} of ${nf.format(lim)}`)}</b></span>${bar(usedOutfits, lim, 'is-cool')}<small>${esc(`${nf.format(usedOutfits)} of ${nf.format(lim)} used`)}</small></span>` : '',
       z.limit
         ? `<span class="ga-stat${z.size > z.limit ? ' is-over' : n ? ' is-active' : ''}"><span class="ga-stat-top"><span class="lbl">Size</span><b class="fig">${esc(`${mb(z.size)} / ${mb(z.limit)} MB`)}</b></span>${bar(z.size, z.limit)}<small>${z.add ? esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`) : n ? esc(`${nf.format(n)} picked`) : esc(`The Autosave can hold at most ${mb(z.limit)} MB.`)}</small></span>`
@@ -6604,8 +6633,9 @@
     ].filter(Boolean);
     const warn = [];
     if (z.limit && z.add && z.size > z.limit) warn.push(`<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer items, or add them to a manual save instead.`)}</div>${autosaveNote(s.file)}`);
-    if (slots > X.max) warn.push(`<div class="callout danger">${esc(`More than Save Garage adds: at most ${nf.format(X.max)} slots. Pick fewer items.`)}</div>`);
-    else if (slots > X.limit) warn.push(`<div class="callout">${esc(`More than the ${nf.format(X.limit)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character, and a ${nf.format(X.max)}-slot save loaded on a PS5 in a contributor’s test.`)}</div>`);
+    if (slots > cap) warn.push(`<div class="callout danger">${esc(itemFullText(who, c.items, slots - c.items, cap))}</div>`);
+    else if (slots > tested && slots > c.items) warn.push(`<div class="callout">${riskTag('experimental')} <span>${esc(itemExpText(who, slots, tested))}</span></div>`);
+    else if (slots > X.limit) warn.push(`<div class="callout">${esc(`More than the ${nf.format(X.limit)} slots most saves stay under. The game itself has saved ${nf.format(ITEM_SEEN)} for one character in a save nobody had edited, so this many loads.`)}</div>`);
     return warnOnly ? warn.join('') : `<div class="wd-stats ga-hud">${tiles.join('')}</div>`;
   }
 
@@ -6937,7 +6967,7 @@
         const sub = inner?.querySelector('.wd-who-sub'), ck = wdChar(s.file, k);
         if (sub && ck && !ck.problem && WDX) {
           const sl = k === 'lucia' ? luciaSlots(s.file) : ck.items + wdEstimate(s.file, k).rows + consRows(s.file, 'jason') + missingAmmoRows(s.file, 'jason') + ofRows(s.file, 'jason');
-          sub.textContent = `${nf.format(sl)} / ${nf.format(WDX.max)}`;
+          sub.textContent = `${nf.format(sl)} / ${nf.format(itemCap(ck.items, WDX.max, WDX.headroom))}`;
         }
       }
       const tabsEl = $('.wd-tabs');
@@ -9495,7 +9525,9 @@
   // live capacity HUD: vehicles, free spots, inventory slots, and size / picked edits with limits
   function gaSummary(s, plan) {
     const G = S.garage[s.file], g = gaDraft(s.file), n = gaCount(g), z = editSize(s.file), slots = luciaSlots(s.file);
-    const cars = gaVehicles(s.file, plan), max = G.maxVehicles || 40, itemMax = G.itemMax || 5328;
+    const cars = gaVehicles(s.file, plan), max = G.maxVehicles || 40, have = G.items ?? 0;
+    // Lucia's inventory: the most known to load and the most Save Garage writes, never less than what she has now
+    const tested = itemTested(have, G.itemMax), itemMax = itemCap(have, G.itemMax, G.itemHeadroom);
     const adds = Object.keys(g.add || {}).length, rems = Object.keys(g.remove || {}).length;
     const totalSpots = [...plan.spots.values()].filter(o => !o.garage.ambient && o.garage.kind !== 'impound').length;
     const usedSpots = Math.max(0, totalSpots - plan.free);
@@ -9518,7 +9550,8 @@
     const warn = [];
     if (z.limit && z.add && z.size > z.limit) warn.push(`<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer cars and garages, or add them to a manual save instead.`)}</div>${autosaveNote(s.file)}`);
     if (cars > max) warn.push(`<div class="callout danger">${esc(`More than the ${nf.format(max)} vehicles the phone lists. Pick fewer cars.`)}</div>`);
-    if (slots != null && slots > itemMax) warn.push(`<div class="callout danger">${esc(`There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to ${nf.format(itemMax)} slots, the most a save has been tested with on a PS5. Pick fewer.`)}</div>`);
+    if (slots != null && slots > itemMax) warn.push(`<div class="callout danger">${esc(itemFullText('lucia', have, slots - have, itemMax))}</div>`);
+    else if (slots != null && slots > tested && slots > have) warn.push(`<div class="callout">${riskTag('experimental')} <span>${esc(itemExpText('lucia', slots, tested))}</span></div>`);
     return `<div class="wd-stats ga-hud">${tiles.join('')}</div>${warn.join('')}`;
   }
 
@@ -12489,7 +12522,8 @@
 
   // the warning's HTML, or '' when there is nothing to say (the preview request itself failed)
   function previewFailureCallout(failed, detail, d) {
-    const code = previewFailureCode(detail), why = code && ERR['save_' + code] || '';
+    const code = previewFailureCode(detail), il = code === 'item_limit' && itemLimitDetail(detail);
+    const why = il ? itemFullText(il.who, il.have, il.add, il.cap, true) : code && ERR['save_' + code] || '';
     if (!failed.length && !why) return '';
     const parts = failed.length ? `<span>Saving would fail because of the edits in:</span> ${failed.map(p => `<span>${esc(previewFailureLabel(p))}</span>`).join(', ')}.`
       : '<span>Each of these edits works on its own, but saving them all together would fail.</span>';
