@@ -273,7 +273,7 @@ class LocalIPv6Tests(unittest.TestCase):
         repo = Path(__file__).resolve().parents[1]
         js = (repo / 'ui' / 'app.js').read_text(encoding='utf-8')
         text = re.search(r"\n    upload_unconfirmed: '([^']+)',", js)[1]
-        self.assertIn('Every file reached the PS5', text)
+        self.assertIn('Save Garage sent every file', text)
         self.assertNotIn('—', text)
         files = sorted((repo / 'ui' / 'i18n').glob('*.json'))
         self.assertEqual(len(files), 12)
