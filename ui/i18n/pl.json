@@ -6405,5 +6405,16 @@
 "Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Zalicz znalezione już operacje gangów może ją zamiast tego zaliczyć, przy włączonym Eksperymentalne: jej zegarek zostaje oznaczony jako podniesiony.",
 "The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "To samo dotyczy kryjówki, której zegarek jest już oznaczony jako znaleziona znajdźka, bo wtedy jego podniesienie się nie liczy.",
 "That watch isn’t added to your wardrobe.": "Ten zegarek nie trafia do twojej garderoby.",
-"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Był już oznaczony jako znaleziona znajdźka, więc zegarek nie trafia do garderoby."
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Był już oznaczony jako znaleziona znajdźka, więc zegarek nie trafia do garderoby.",
+"{0} has a free spot, but it’s an edition garage.": "{0} ma wolne miejsce, ale to garaż z edycji.",
+"{0} has {1} free spots, but it’s an edition garage.": "{0} ma wolne miejsca ({1}), ale to garaż z edycji.",
+"{0} has a free spot, but it’s a story safehouse.": "{0} ma wolne miejsce, ale to kryjówka fabularna.",
+"{0} has {1} free spots, but it’s a story safehouse.": "{0} ma wolne miejsca ({1}), ale to kryjówka fabularna.",
+"{0} has a free spot, but it’s in the parking outside, not inside the garage.": "{0} ma wolne miejsce, ale na parkingu na zewnątrz, nie w garażu.",
+"{0} has {1} free spots, but they’re in the parking outside, not inside the garage.": "{0} ma wolne miejsca ({1}), ale na parkingu na zewnątrz, nie w garażu.",
+"{0} has a free spot, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0} ma wolne miejsce, ale jest dawany dopiero w tej edycji, a pojazd standout trafia tylko do garażu, który zapis już ma.",
+"{0} has {1} free spots, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0} ma wolne miejsca ({1}), ale jest dawany dopiero w tej edycji, a pojazd standout trafia tylko do garażu, który zapis już ma.",
+"{0} has a free spot, but it isn’t a standard garage.": "{0} ma wolne miejsce, ale to nie jest zwykły garaż.",
+"{0} has {1} free spots, but it isn’t a standard garage.": "{0} ma wolne miejsca ({1}), ale to nie jest zwykły garaż.",
+"No standard garage with a free spot": "Brak zwykłego garażu z wolnym miejscem"
 }

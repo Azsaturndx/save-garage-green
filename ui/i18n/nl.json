@@ -6405,5 +6405,16 @@
 "Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "Al gevonden bendeoperaties afronden kan hem in plaats daarvan afronden, met Experimenteel aan: het horloge wordt als opgepakt gemarkeerd.",
 "The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "Hetzelfde geldt voor een schuilplaats waarvan het horloge al als gevonden verzamelobject staat, want oppakken telt dan niet.",
 "That watch isn’t added to your wardrobe.": "Dat horloge wordt niet aan je garderobe toegevoegd.",
-"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Het stond al als gevonden verzamelobject, dus het horloge wordt niet aan de garderobe toegevoegd."
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "Het stond al als gevonden verzamelobject, dus het horloge wordt niet aan de garderobe toegevoegd.",
+"{0} has a free spot, but it’s an edition garage.": "{0} heeft een vrije plek, maar dat is een editiegarage.",
+"{0} has {1} free spots, but it’s an edition garage.": "{0} heeft {1} vrije plekken, maar dat is een editiegarage.",
+"{0} has a free spot, but it’s a story safehouse.": "{0} heeft een vrije plek, maar dat is een schuilplaats uit het verhaal.",
+"{0} has {1} free spots, but it’s a story safehouse.": "{0} heeft {1} vrije plekken, maar dat is een schuilplaats uit het verhaal.",
+"{0} has a free spot, but it’s in the parking outside, not inside the garage.": "{0} heeft een vrije plek, maar die is op de parkeerplaats buiten, niet in de garage.",
+"{0} has {1} free spots, but they’re in the parking outside, not inside the garage.": "{0} heeft {1} vrije plekken, maar die zijn op de parkeerplaats buiten, niet in de garage.",
+"{0} has a free spot, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0} heeft een vrije plek, maar wordt pas in deze bewerking gegeven, en een standout kan alleen in een garage die de save al heeft.",
+"{0} has {1} free spots, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0} heeft {1} vrije plekken, maar wordt pas in deze bewerking gegeven, en een standout kan alleen in een garage die de save al heeft.",
+"{0} has a free spot, but it isn’t a standard garage.": "{0} heeft een vrije plek, maar is geen gewone garage.",
+"{0} has {1} free spots, but it isn’t a standard garage.": "{0} heeft {1} vrije plekken, maar is geen gewone garage.",
+"No standard garage with a free spot": "Geen gewone garage met een vrije plek"
 }

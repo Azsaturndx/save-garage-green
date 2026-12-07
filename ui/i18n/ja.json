@@ -6405,5 +6405,16 @@
 "Clear gang operations already found, with Experimental on, can clear it instead: its watch is marked as picked up.": "代わりに「発見済みのギャング拠点を制圧済みにする」で制圧できます（「実験的」をオンにしてください）。時計は拾ったものとして記録されます。",
 "The same goes for a hideout whose watch is already marked found as a collectible, because picking it up then doesn’t count.": "時計がすでにコレクタブルとして発見済みになっている隠れ家も同じです。その場合、拾ってもカウントされないためです。",
 "That watch isn’t added to your wardrobe.": "その時計は衣装棚には追加されません。",
-"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "コレクタブルとしてすでに発見済みだったため、時計は衣装棚には追加されません。"
+"It was already marked found as a collectible, so the watch isn’t added to the wardrobe.": "コレクタブルとしてすでに発見済みだったため、時計は衣装棚には追加されません。",
+"{0} has a free spot, but it’s an edition garage.": "{0}には空きスペースがありますが、エディションのガレージです。",
+"{0} has {1} free spots, but it’s an edition garage.": "{0}には空きスペースが{1}つありますが、エディションのガレージです。",
+"{0} has a free spot, but it’s a story safehouse.": "{0}には空きスペースがありますが、ストーリーのセーフハウスです。",
+"{0} has {1} free spots, but it’s a story safehouse.": "{0}には空きスペースが{1}つありますが、ストーリーのセーフハウスです。",
+"{0} has a free spot, but it’s in the parking outside, not inside the garage.": "{0}には空きスペースがありますが、ガレージの中ではなく外の駐車場です。",
+"{0} has {1} free spots, but they’re in the parking outside, not inside the garage.": "{0}には空きスペースが{1}つありますが、ガレージの中ではなく外の駐車場です。",
+"{0} has a free spot, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0}には空きスペースがありますが、この編集で付与されるガレージです。スタンドアウト車両はセーブがすでに所有しているガレージにしか置けません。",
+"{0} has {1} free spots, but it’s given in this edit, and a standout goes only in a garage the save already owns.": "{0}には空きスペースが{1}つありますが、この編集で付与されるガレージです。スタンドアウト車両はセーブがすでに所有しているガレージにしか置けません。",
+"{0} has a free spot, but it isn’t a standard garage.": "{0}には空きスペースがありますが、通常のガレージではありません。",
+"{0} has {1} free spots, but it isn’t a standard garage.": "{0}には空きスペースが{1}つありますが、通常のガレージではありません。",
+"No standard garage with a free spot": "空きスペースのある通常のガレージがありません"
 }
