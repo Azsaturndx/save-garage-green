@@ -3744,6 +3744,13 @@ def registry_note(line):
 
 
 UPLOAD_RECEIPT_WAIT = 120
+# The stall watchdog (GitHub #189, 1.56.0): once the PS5 has started on the data connection (the transfer catalogue, the
+# Echo), the send-back stops with upload_stalled when nothing more comes from it for this long. #189 sat 297 minutes
+# after "echo done": the PS5 never asked for the save, and Save Garage waited. Before the first file it leaves room for a
+# player who reads the PS5's Start Transfer screen (the catalogue and the Echo come before it, the files after); while
+# files stream it allows for 14.40's slowest send-backs (#126: about 10 KB/s, a chunk line every 2 MiB).
+UPLOAD_STALL = 900
+UPLOAD_STALL_FILES = 1800
 # dt_source's lines for the data channel's 0x92 (Echo), which the PS5 on system software 14.40 asks for with 4,000,000
 # bytes and then sends nothing (issue #126): what was asked and how far it got go in the details as they are (sizes,
 # flags and timings only). Each record's own line ("echo record") stays out.
@@ -3776,6 +3783,13 @@ def receipts_short(files, total, missing):
         return '%d of %d files arrived; the PS5 didn\'t finish the transfer' % (files, total)
     more = ' and %d more' % (len(names) - 4) if len(names) > 4 else ''
     return '%d of %d files arrived; missing %s%s' % (files, total, ', '.join(names[:4]), more)
+
+
+def stall_detail(minutes, files, total, echo_done, catalogue):
+    """upload_stalled's detail (GitHub #189): how long nothing came from the PS5, after what, and the files so far."""
+    after = ('file %d of %d' % (files, total) if files else 'the speed check (echo done)' if echo_done
+             else 'the transfer catalogue' if catalogue else 'the data connection opened')
+    return 'nothing from the PS5 for %d min after %s; %d of %d files arrived' % (minutes, after, files, total)
 
 
 def upload_lines(stream, deadline):
@@ -3944,6 +3958,19 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
     files = 0; finished = False
     closed = False
     drain_until = None
+    # the stall watchdog (#189): when the PS5 last sent anything on the data connection; None until it starts there, and
+    # again after it closed without a file (the page then waits for the player, with the steps that hint gives)
+    progress_at = None
+    streaming = False               # a file of this attempt has started: the longer limit
+    echo_done = got_catalogue = False
+    pending_94 = False
+
+    def stall_at():
+        return None if progress_at is None else progress_at + (UPLOAD_STALL_FILES if streaming else UPLOAD_STALL)
+
+    def deadline():
+        times = [t for t in (drain_until, stall_at()) if t is not None]
+        return min(times) if times else None
     waiting_for_data = False
     data_seen = False
     unsupported = False
@@ -3953,15 +3980,31 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
     catalogue_sent = False
     stat_seen = False
     transfer_logged = False
-    for line in upload_lines(p.stdout, lambda: drain_until):
+    for line in upload_lines(p.stdout, deadline):
         line = line.rstrip(); low = line.lower()
+        # anything the PS5 sends or asks for on the data connection is progress; its close isn't (after a close before
+        # any file the watchdog stays off, below)
+        if (low.startswith('[data] ') and not low.startswith(('[data] session ended', '[data] connection ended'))
+                or 'gfp5 file complete' in low):
+            progress_at = time.monotonic()
+            if low.startswith('[data] echo done'):
+                echo_done = True
+        if low.startswith('[cmd] 0x94 '):
+            pending_94 = True
+        elif pending_94 and low.startswith('[cmd] body: '):
+            # the PS5's end of the session: 0100000000000000 after a send-back that worked, 0000000000000000 after one
+            # that failed in the one pair of logs seen so far (#126). Logged for reports, not acted on.
+            pending_94 = False
+            log('The PS5 ended the transfer session (0x94, body %s).' % line[len('[cmd] body: '):].strip()[:32])
+        elif low.startswith('[cmd] '):
+            pending_94 = False
         if low.startswith('[data] cmd='):
             pending_b2 = low.startswith('[data] cmd=0xb2 ')
         elif pending_b2 and low.startswith('[data] body ('):
             pending_b2 = False
             ftype = b2_request_type(line)
             if ftype == 1 and not catalogue_sent:
-                catalogue_sent = True
+                catalogue_sent = got_catalogue = True
                 log('The PS5 downloaded the transfer catalogue.')
             elif ftype == 3 and not stat_seen:
                 stat_seen = True
@@ -4014,6 +4057,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             if (files or finished or closed) and not (finished and files == total):
                 completed.clear()
                 files, finished, closed = 0, False, False
+                streaming = False
                 with LOCK:
                     JOB['progress'] = {'files': 0, 'total': total}
             pending_b2 = False
@@ -4033,6 +4077,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
                     transfer_logged = True
                     log('The PS5 accepted the catalogue and started transferring save files.')
                 unsupported = False
+                streaming = True
                 stage('transferring', hint=None, keyBusy=False)
         elif drain_until is not None and '[data] gfp5 chunk' in low:
             drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
@@ -4046,6 +4091,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             if key not in completed:
                 completed.add(key)
                 files = len(completed)
+                streaming = True
                 if closed and not (finished and files == total):
                     if drain_until is None:     # the first file since a close with none: that close's hint goes
                         stage('waiting_receipts', hint=None)
@@ -4086,12 +4132,19 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
                         log('Control session ended before the first file completed (0 of %d).' % total)
                     stage('waiting_console', hint=hint_code)
                 unsupported = False             # it was this close's: a later attempt starts without it
+                progress_at = None              # the PS5 closed: the page waits for the player, not for the PS5
         elif 'address already in use' in low or 'winerror 10048' in low:
             raise Fail('port_in_use', line)
         elif 'traceback' in low or 'error' in low:
             log(line)
         if closed and finished and files == total:
             break
+    if drain_until is None and stall_at() is not None and time.monotonic() >= stall_at() and files != total:
+        # GitHub #189: the PS5 went quiet on the data connection and never asked for (the rest of) the save
+        limit = UPLOAD_STALL_FILES if streaming else UPLOAD_STALL
+        detail = stall_detail(limit // 60, files, total, echo_done, got_catalogue)
+        log('Stopped waiting: %s.' % detail)
+        raise Fail('upload_stalled', detail)
     if files and (files != total or not finished or not closed):
         # Every file arrived whole (each receipt is checked against the manifest) but the PS5 never sent its finish or
         # close: GitHub issue #125's save was in the game with every edit. Say that, not "only part of the save".
