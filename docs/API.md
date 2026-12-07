@@ -1029,6 +1029,18 @@ request is a control or data request the transfer code doesn't support, or a use
 PS5's running number for its requests) and the size, for `0xB5` the key and type too, never a payload or the PS5
 user's ID.
 
+A send-back ends well (stage `uploaded`, then status `done`) only when every file of the upload's manifest went out
+whole from this computer (the `GFP5 file complete` count and sizes above: what Save Garage finished sending, not a
+receipt per file) and the PS5 sent its transfer finish (`0xB3`) and its close (`0x94`) on the command connection.
+The catalogue, the Echo, a finish or close without every file, or files of another save never end it well. `job.log`
+has the body of the PS5's `0x94` (8 bytes, `0100000000000000` after a send-back that worked in the logs seen so far),
+for reports only. Since 1.56.0 a stall watchdog (GitHub #189) ends the send with `upload_stalled` when nothing comes
+from the PS5 on the data connection for 15 minutes once it started there (the catalogue, the Echo), or for 30 minutes
+once a file is under way; its `detail` says after what (`the speed check (echo done)`, `the transfer catalogue`,
+`file 2 of 4`) and how many files arrived. It isn't armed before the first data connection, nor after a close before
+any file (the hints above, which wait for the player). The page's card suggests Send over IPv4 (its button sends
+again with it on) and the phone hotspot test.
+
 `/api/upload` takes `{"to": "<user ID>"}` (one of `state.users`) to send the session's saves to another account on the same
 PS5. Every file of the save is re-signed for that account's PSN account ID (from the PS5's transfer data) with
 GarlicSaves' `resign` job, one job a file (stage `resigning`, with `progress`), and one copy is decrypted again to
