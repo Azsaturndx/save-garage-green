@@ -211,14 +211,14 @@ class Finishes(unittest.TestCase):
 
     def test_item_limit(self):
         n = guns.read(self.b)['characters'][0]['items']
-        old = guns.ITEM_MAX
+        old = guns.ITEM_MAX, guns.ITEM_HEADROOM
         try:
-            guns.ITEM_MAX = n + 3
+            guns.ITEM_MAX, guns.ITEM_HEADROOM = n + 3, 0
             with self.assertRaises(fl.FeatureError) as e:
                 guns.apply(self.b, {'variants': {'lucia': 'all'}})
             self.assertEqual(str(e.exception), 'item_limit')
         finally:
-            guns.ITEM_MAX = old
+            guns.ITEM_MAX, guns.ITEM_HEADROOM = old
 
     def test_wrong_row_is_refused(self):
         real = M.RowBatch.add_row                       # 1.53.0: the rows go in through money.RowBatch

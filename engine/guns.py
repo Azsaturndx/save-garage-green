@@ -47,9 +47,10 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   inventory_damaged: the save already breaks a rule the game keeps (a Guid used twice, Items not listing every row
     exactly once, a parent index that dangles, a ParentGuids entry with no child): the "Slam Dunk" case. An inventory
     with more Items entries than money.ITEM_LIMIT (4,095) isn't damaged, only over the usual size: the game itself
-    wrote 4,850 for one character. invrepair.py repairs the cases that are safe to undo (a row written twice exactly
+    wrote 5,492 for one character (money.ITEM_SEEN). invrepair.py repairs the cases that are safe to undo (a row written twice exactly
     alike, an Items entry listed twice) and names the rest.
-  item_limit: Items would pass money.ITEM_MAX (5,328: the game wrote 4,850, and 5,328 loaded on a PS5; see money.py).
+  item_limit: Items would pass money.item_cap: 300 past money.ITEM_MAX (5,492, the most the game itself has written
+    for one character), or what the character has now when that is more; adding nothing is never refused (money.py).
   not_offered: a gun that can't be added to that character. bad_request: a choice that isn't understood.
   verify_failed: the result isn't the old inventory plus exactly the new rows.
   weapons_lost: after the whole edit (guns, finishes, parts, legendary kits, discovery and the unlock lists), a row a
@@ -225,7 +226,14 @@ THROWN_COLUMNS = {J(sp): v for sp, v in gundata.THROWN_COLUMNS.items()}
 # 1.55.0: the guns and thrown weapons new in this version, marked new and not tested on a PS5 (NEW IN 1.55.0)
 NEW_155 = frozenset(gamekits.NEW_155) | frozenset(gundata.THROWN_155)
 _ITEMS_BY_HASH = {J(n): n for n in itemnames.ITEM_NAMES}
-ITEM_LIMIT, ITEM_RESERVE, ITEM_MAX = money.ITEM_LIMIT, money.ITEM_RESERVE, money.ITEM_MAX
+ITEM_LIMIT, ITEM_RESERVE, ITEM_MAX, ITEM_HEADROOM = money.ITEM_LIMIT, money.ITEM_RESERVE, money.ITEM_MAX, money.ITEM_HEADROOM
+
+
+def _item_check(who, n, add):
+    """Refuses with item_limit (its detail saying who has how many) when adding `add` Items entries to n passes
+    money.item_cap, with this module's ITEM_MAX and ITEM_HEADROOM."""
+    if money.item_over(n, add, ITEM_MAX, ITEM_HEADROOM):
+        raise fl.FeatureError('item_limit', money.item_detail(who, n, add, ITEM_MAX, ITEM_HEADROOM))
 _HEX = re.compile(r'(?:0x)?([0-9a-fA-F]{8})')
 _HIST = re.compile(r'0x[0-9a-f]{8}')
 
@@ -659,7 +667,7 @@ def read(b):
             continue
         view = views[who]
         c['items'] = len(view['items'])
-        c['itemsFree'] = max(0, ITEM_MAX - len(view['items']))
+        c['itemsFree'] = money.item_cap(len(view['items']), ITEM_MAX, ITEM_HEADROOM) - len(view['items'])
         full = _ext_plan(view, who, 'all', 'all', True)             # what finishes and parts could still go under the guns it has
         plain = _ext_plan(view, who, 'all', 'all', False)
         c['finishes'] = {'guns': len(plain['guns']), 'variants': len(plain['seen']), 'named': len(full['named']),
@@ -705,6 +713,7 @@ def read(b):
     disc = None if found is None else {'missing': sum(1 for h, g in cands.items() if g == 'seen' and h not in found),
                                        'missingNamedFinishes': sum(1 for h, g in cands.items() if g == 'named-finish' and h not in found)}
     return {'feature': FEATURE, 'characters': chars, 'discover': disc, 'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_MAX,
+            'itemSeen': money.ITEM_SEEN, 'itemHeadroom': ITEM_HEADROOM,
             'notOffered': {who: [dict(zip(('label', 'kind'), _label(sp)), id=fl.hexid(J(sp))) for sp in gundata.NOT_OFFERED[who]]
                            for who, _, _ in CHARACTERS},
             'legendaryWorking': LEGENDARY_WORKING, 'addWorking': ADD_WORKING, 'addedTo': ADDED_TO, 'risk': 'experimental',
@@ -966,8 +975,7 @@ def _write_kits(t, invs, views, plans):
     award ids appended to AwardIds with a count of 1, then checks that nothing else changed. (new text, {who: {guid of
     an unequipped kit}})."""
     for who, p in plans.items():
-        if len(views[who]['items']) + len(p['rows']) > ITEM_MAX:
-            raise fl.FeatureError('item_limit')
+        _item_check(who, len(views[who]['items']), len(p['rows']))
     t2 = t
     unequipped = {}
     for who, p in plans.items():
@@ -1364,8 +1372,7 @@ def _add_guns(b, want):
                         any_experimental = True
         if not add:
             continue
-        if len(view['items']) + sum(wp['rows'] for wp in add) > ITEM_MAX:
-            raise fl.FeatureError('item_limit')
+        _item_check(who, len(view['items']), sum(wp['rows'] for wp in add))
         plan[who] = (view, add)
     if not plan:
         return b, [], [], False
@@ -1549,8 +1556,7 @@ def _extend(b, extra):
         plan = _ext_plan(view, who, extra['variants'].get(who), extra['mods'].get(who), extra['named'], extra['legendary'].get(who))
         if not plan['rows']:
             continue
-        if len(view['items']) + len(plan['rows']) > ITEM_MAX:
-            raise fl.FeatureError('item_limit')
+        _item_check(who, len(view['items']), len(plan['rows']))
         plans[who] = (view, plan)
     if not plans:
         return b, [], [], []

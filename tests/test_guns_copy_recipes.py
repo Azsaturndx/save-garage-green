@@ -323,14 +323,14 @@ class CopyBetweenCharacters(unittest.TestCase):
             guns.apply(self.b, {'bogus': {}})
         self.assertEqual(str(e3.exception), 'bad_request')
         # ITEM_MAX refusal
-        saved_max = guns.ITEM_MAX
+        saved_max = guns.ITEM_MAX, guns.ITEM_HEADROOM
         try:
-            guns.ITEM_MAX = guns.read(self.b)['characters'][1]['items'] + 1
+            guns.ITEM_MAX, guns.ITEM_HEADROOM = guns.read(self.b)['characters'][1]['items'] + 1, 0
             with self.assertRaises(fl.FeatureError) as e4:
                 guns.apply(self.b, {'copy': {'jason': [fl.hexid(self.rifle)]}})
             self.assertEqual(str(e4.exception), 'item_limit')
         finally:
-            guns.ITEM_MAX = saved_max
+            guns.ITEM_MAX, guns.ITEM_HEADROOM = saved_max
         # copyedits translates verified + experimental + copy cleanly between saves
         dst = make_save(lucia_w=[], jason_w=[], comp_weapons=[self.rifle, self.combatmg, self.shotgun, self.grenade])
         edits = {'guns': {

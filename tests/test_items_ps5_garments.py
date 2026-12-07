@@ -100,12 +100,12 @@ class Apply(unittest.TestCase):
     def test_budget_still_holds(self):
         """A character with no room left: adding a PS5-kept garment is refused with item_limit, nothing written."""
         b = T.save()
-        saved = items.ITEM_MAX
+        saved = items.ITEM_MAX, items.ITEM_HEADROOM
         try:
-            items.ITEM_MAX = T.chars(b)['lucia']['items']
+            items.ITEM_MAX, items.ITEM_HEADROOM = T.chars(b)['lucia']['items'], 0
             self.assertEqual(T.code(lambda: items.apply(b, {'add': [{'owner': 'lucia', 'item': KEPT['lucia'][0]}]})), 'item_limit')
         finally:
-            items.ITEM_MAX = saved
+            items.ITEM_MAX, items.ITEM_HEADROOM = saved
 
 
 if __name__ == '__main__':

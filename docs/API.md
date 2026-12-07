@@ -198,10 +198,14 @@ kits and parts; each entry adds `parts`, `from`, `fromName` and `experimental: t
 `{"id": "5ea6e528", "name": "weaponspec_smg_heavy_default", "label": "BZI Vatra", "kind": "Heavy SMG", "rows": 11,
 "thrown": false, "ammo": null, "discovered": true}`: `rows` is the inventory entries it takes, `ammo` the grenades or
 sticky bombs that come with a thrown weapon, `discovered` whether the compendium lists it already. `notOffered` names,
-per character, the guns seen in game saves that can't be added yet. `itemMax` (5,328) is the most Items entries Save
-Garage fills one character's inventory to: the game itself wrote 4,850 for Lucia (a PS5 save after in-game weapon
-purchases, in a playthrough edited before), and a save the editor filled to 5,328 loaded and played on a PS5 (xrb936,
-pull request #89). `itemsFree` is what is left under it. `itemLimit` (4,095) is the size most saves stay under: an
+per character, the guns seen in game saves that can't be added yet. `itemMax` (5,492, the same as `itemSeen`) is the
+most Items entries known to load on a PS5: the game itself wrote 5,492 for Lucia in a fresh PS5 save nobody had edited
+(Discord, heraizen, 7 Dec 2026). Before that the game had written 4,850 (a PS5 save after in-game weapon purchases) and
+a save the editor filled to 5,328 loaded and played on a PS5 (xrb936, pull request #89). An edit may fill a
+character's inventory up to `itemHeadroom` (300) past `itemMax`, or to what the character has now when that is more
+(`money.item_cap`): a save is never refused for the items it has already, and past `itemMax` (or past what the
+character had, when that is more) the page marks the edit Experimental and the edit's log gets a line saying so (`step` `item_headroom`, `experimental`). `itemsFree` is what is
+left under that cap. `itemLimit` (4,095) is the size most saves stay under: an
 inventory past it is over the usual size, not damaged, and the page says so. `itemReserve` (300) is kept for compatibility; only the bank's
 extra stacks still keep it free.
 
@@ -276,7 +280,7 @@ state). Otherwise nothing is written and the edit is refused with `weapons_lost`
 
 `consumables` lists each character's consumables (`null`, with the reason in `errors.consumables`, when the save can't
 show them): `characters`, one per character (`key`, `name`), with `problem` (a refusal code, below, while nothing can
-be changed), `items` and `itemsFree` (the inventory's Items entries, and those left under 5,328), and `consumables`,
+be changed), `items` and `itemsFree` (the inventory's Items entries, and those left under `money.item_cap`), and `consumables`,
 always the same four in the same order:
 `{"id": "11b52f05", "key": "adrenaline", "name": "consumable_pocket_bullshark_001", "label": "Adrenaline", "value": 1,
 "max": 3, "state": "raise"}`. `value` is how many the character carries (0 without one), `max` the most a character
@@ -286,7 +290,7 @@ or `over` (above it, which no game-written save holds: left as it is).
 `missingAmmo` lists the ordinary ammo types each character doesn't carry yet (`null`, with the reason in
 `errors.missingAmmo`, when the save can't show them): `characters`, one per character (`key`, `name`), with `problem`
 (a refusal code, below, while nothing can be added), `items` and `itemsFree` (the inventory's Items entries, and those
-left under 5,328), and `missing`, each entry
+left under `money.item_cap`), and `missing`, each entry
 `{"id": "0fbfda6f", "type": "sporting", "name": "ammo_sporting", "label": "Small game rifle ammo", "full": 200}`.
 Only the ten ordinary ammo types with known full loads are offered (`pistol`, `revolver`, `smg`, `rifle`, `shotgun`,
 `sniper`, `marksman`, `mg`, `minigun`, `sporting`). Experimental, not tested on a PS5 yet.
@@ -470,7 +474,7 @@ values. The same for every save, so the page reads it once.
   "guns": {"298d4e30": {"kit": "ca5732be", "ks": "57d30765", "keq": 1, "p": [["39c3a142", "8b1087b1"], …], "src": "game"}, …},
   "items": [{"id": "324ecb8c", "k": "clothing", "l": 4, "c": "L", "s": "106d71ba", "cat": "tops", "tg": ["edited"],
              "n": "garment_s01_sweatshirtcrewneck_fr1_004_027"}, …],
-  "itemLimit": 4095, "itemMax": 5328
+  "itemLimit": 4095, "itemMax": 5492, "itemSeen": 5492, "itemHeadroom": 300
 }
 ```
 
@@ -502,7 +506,7 @@ What each character of this save has of the catalogue, for the Wardrobe and gear
                   "guns": {"298d4e30": {"base": true, "kitInUse": true, "kits": ["ca5732be"], "parts": ["0c05c5c7", …]}},
                   "ammoOnly": [], "containers": {"wardrobe": true, "phone": true},
                   "indexDigits": {"wardrobe": 1, "phone": 2, "container": 1, "root": 1}}, …],
-  "guidDigits": 20, "itemLimit": 4095, "itemMax": 5328, "size": 1303232, "sizeLimit": 2080000 | null, "risk": "experimental"
+  "guidDigits": 20, "itemLimit": 4095, "itemMax": 5492, "itemSeen": 5492, "itemHeadroom": 300, "size": 1303232, "sizeLimit": 2080000 | null, "risk": "experimental"
 }
 ```
 
@@ -529,7 +533,7 @@ or `null` with the reason in `errors.outfits` when this save can't show them:
                   "outfits": [{"id": "l-563e915a", "name": "Dirt Bike", "number": 1, "label": "c0d82033", "slot": "563e915a",
                                "src": "both", "state": "add",
                                "garments": [{"id": "dbde4a3f", "state": "9c783318", "catalog": false, "owned": false, "n": null}, …]}, …]}, …],
-  "types": {"backpacktank": "Backpack tank", …}, "slots": 11, "itemLimit": 4095, "itemMax": 5328, "risk": "experimental"
+  "types": {"backpacktank": "Backpack tank", …}, "slots": 11, "itemLimit": 4095, "itemMax": 5492, "itemSeen": 5492, "itemHeadroom": 300, "risk": "experimental"
 },
 "errors": {}
 ```
@@ -1164,10 +1168,11 @@ they are.
 Refused, with nothing written: `guns_layout` (the inventory isn't shaped as the game writes it: InventoryId, list
 columns, one character root with one weapon container, a sorted OwnedWeaponsHistory), `inventory_damaged` (a Guid used
 twice, Items not listing every row exactly once, a parent index that dangles or a ParentGuids entry without a child),
-`item_limit` (Items would pass `itemMax`, 5,328), `not_offered` (a
+`item_limit` (Items would pass `money.item_cap`: 300 past `itemMax`, 5,492, or what the character has now when that is
+more; adding nothing is never refused, and the error's detail reads `lucia: 5492 in use, 400 to add, at most 5792`), `not_offered` (a
 gun that can't be added to that character), `bad_request`, `verify_failed` (the result isn't the old inventory plus
 exactly the new rows), `weapons_lost` (a weapon, kit or part the save held would be gone or changed). An inventory with more than 4,095 Items entries is not `inventory_damaged`: the game itself wrote
-4,850 for one character.
+5,492 for one character.
 
 ### Items to add (Wardrobe and gear)
 
@@ -1225,7 +1230,7 @@ loads again, aren't tested yet.
 
 Refused, with nothing written: `inventory_damaged` (as for the guns), `items_layout` (the inventory isn't shaped as the
 guns need it, or the wardrobe list's columns, or a container an item goes under, aren't as the game writes them), `item_limit` (an inventory would pass
-5,328 Items entries), `not_offered` (not in the catalogue, not for that character, or not for that gun), `gun_not_owned`
+`money.item_cap`), `not_offered` (not in the catalogue, not for that character, or not for that gun), `gun_not_owned`
 (a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `guid_overflow`
 (no GUID left in the console's range), `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
 
@@ -1264,7 +1269,7 @@ Adrenaline and Zombix; Jason's consumables, and Lucia's Cigarettes and Macizo Ci
 
 Refused, with nothing written: `inventory_damaged` (as for the guns), `consumables_layout` (the inventory isn't shaped
 as the guns need it, or a consumable's pocket row isn't one main-list row under the character's row holding at least
-1), `item_limit` (an inventory would pass 5,328 Items entries), `not_offered` (not one of the four), `guid_overflow`,
+1), `item_limit` (an inventory would pass `money.item_cap`), `not_offered` (not one of the four), `guid_overflow`,
 `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
 
 ### Missing ordinary ammo to add (Ammo tab, experimental)
@@ -1289,7 +1294,7 @@ yet.
 
 Refused, with nothing written: `inventory_damaged` (as for the guns), `ammo_layout` (the inventory isn't shaped as the
 guns need it, or a standard ammo row isn't one main-list row under the character's row holding at least 1), `item_limit`
-(an inventory would pass 5,328 Items entries), `not_offered` (not one of the ten standard types), `guid_overflow`,
+(an inventory would pass `money.item_cap`), `not_offered` (not one of the ten standard types), `guid_overflow`,
 `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
 
 ### Saved outfits (Wardrobe and gear, experimental)
@@ -1331,7 +1336,7 @@ player's own everyday outfit, is not offered.
 What it changes:
 
 - First, the chosen outfits' garments that are catalogue clothing for that character and that it lacks are added to
-  its wardrobe the way the Wardrobe adds them ([Items to add](#items-to-add-wardrobe-and-gear), within 5,328 Items
+  its wardrobe the way the Wardrobe adds them ([Items to add](#items-to-add-wardrobe-and-gear), within `money.item_cap` Items
   entries). Most of the garments are costume pieces that no save holds as an item, the two source saves included: they
   can't be owned, and the outfit holds them as the source save does.
 - Then each chosen outfit is written into the slot it has in the source save, and only when that slot holds the empty
@@ -1804,7 +1809,7 @@ save always writes the same bytes. Whatever is added is checked after: the inven
 the planned rows (each list's columns, Items, ParentGuids), every other inventory and section as it was, the records'
 checksums right.
 
-**Budgets.** Items may grow up to `money.ITEM_MAX` as for guns and items (4,095 less the 300 kept free where money.py
+**Budgets.** Items may grow up to `money.item_cap` as for guns and items (4,095 less the 300 kept free where money.py
 has no `ITEM_MAX`): `item_limit`. At most 40 vehicles, as the phone lists (`vehicle_limit`): every vehicle row counts, impounded, stored
 and undelivered edition cars too, so it can refuse with spots free. With no free garage spot left but a story
 safehouse's parking free, an add without `"experimental": true` is `parking_only` (1.51.0; it was `no_free_spot`). app.py refuses every
@@ -1849,7 +1854,7 @@ its record names the model's own spec with the patrol car's police parts), `trac
 aircraft or other not-garageable vehicle with a record) and `slotCar` (Aircraft called with ScooterBrothers above)), `slotDefault`, `editionCars`
 (each with `experimental`: added only with `experimental`, the GTA+ Elegy; and `garageOnly`: its one-spot edition
 garage holds only that car, the Dominator Buggy and the '55 Stanier), `tracker` (Tracker removal above), `propertiesOwned` (`value`, the game's `rule` and whether they agree), `items`, `itemsFree`,
-`itemLimit`, `itemReserve`, `itemMax`, `maxVehicles`, `size`, `autosaveMax`, `upgrades` and `trunks` (`supported` and
+`itemLimit`, `itemReserve`, `itemMax`, `itemSeen`, `itemHeadroom`, `maxVehicles`, `size`, `autosaveMax`, `upgrades` and `trunks` (`supported` and
 `why`), `tags` and `problem` (a refusal code when the save can't be edited).
 
 ## Xbox saves (experimental, not tested on an Xbox yet)

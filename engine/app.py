@@ -1552,7 +1552,8 @@ def completion_preview(slot, body):
                 savedit.apply(b, {'stats': edits['stats']})
             except Exception:
                 failed.append('stats')
-        return {'ok': False, 'failed': failed, 'detail': repr(e)[:200]}
+        # its repr, then its detail when it has one (item_limit's says who has how many: money.item_detail)
+        return {'ok': False, 'failed': failed, 'detail': (repr(e)[:200] + (' %s' % e.detail if getattr(e, 'detail', None) else ''))[:300]}
     r = checklist.read(nb, items=False)
     return {'ok': True, 'overall': r['overall'],
             'lines': [{'key': l['key'], 'value': l.get('value'), 'of': l.get('of'), 'percent': l.get('percent'), 'done': l.get('done')} for l in r['lines']]}
