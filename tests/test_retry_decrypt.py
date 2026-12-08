@@ -190,9 +190,10 @@ class RetryDecryptTest(unittest.TestCase):
             with patch.object(app, 'DATA', root), patch.dict(app.STATE, state), \
                     patch.object(app.G, 'reachable', return_value=True), \
                     patch.object(app.G, 'decrypt', side_effect=fake_decrypt), patch.object(app, 'W', app.G):
-                # 1.56.0: a download with a save decrypted opens as it is (its other saves are decrypted on demand), so
-                # it isn't waiting to be decrypted
-                self.assertEqual(request('GET', '/api/pending-decrypt'), (200, {'pending': None}))
+                # GitHub #213: a download that is not open and only partly decrypted (one of its two saves) is still
+                # offered, so the Decrypt action can finish the save that is still encrypted
+                self.assertEqual(request('GET', '/api/pending-decrypt'),
+                                 (200, {'pending': {'date': now_name, 'user': 'PlayerOne', 'slotCount': 2, 'decryptedCount': 1}}))
                 p = app._session_download_entry(sess)
                 imgs = app.transfer_files(sess / 'lib' / 'Saves' / '22222222' / 'PPSA01547')
                 with patch.object(app, 'request_decrypt') as later:
