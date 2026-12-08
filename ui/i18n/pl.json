@@ -6799,5 +6799,10 @@
 "Amount in pounds": "Kwota w funtach",
 "Tip": "Napiwek",
 "Enter an amount between £{0} and £{1}.": "Wpisz kwotę od £{0} do £{1}.",
-"Dismiss": "Zamknij"
+"Dismiss": "Zamknij",
+"Choosing a replacement for": "Wybieranie zamiennika dla",
+"pick a configuration below to put in its spot.": "wybierz poniżej konfigurację, która trafi na to miejsce.",
+"A configuration can only replace a car parked inside a standard garage.": "Konfiguracja może zastąpić tylko samochód zaparkowany w zwykłym garażu.",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "Anuluj tę zamianę i wybierz samochód w zwykłym garażu albo zamiast tego dodaj tę konfigurację na wolne miejsce.",
+"Or replace it with a game configuration look": "Albo zastąp go konfiguracją z gry"
 }

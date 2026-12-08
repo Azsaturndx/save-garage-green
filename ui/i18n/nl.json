@@ -6799,5 +6799,10 @@
 "Amount in pounds": "Bedrag in pond",
 "Tip": "Fooi",
 "Enter an amount between £{0} and £{1}.": "Voer een bedrag tussen £{0} en £{1} in.",
-"Dismiss": "Sluiten"
+"Dismiss": "Sluiten",
+"Choosing a replacement for": "Vervanging kiezen voor",
+"pick a configuration below to put in its spot.": "kies hieronder een configuratie om op die plek te zetten.",
+"A configuration can only replace a car parked inside a standard garage.": "Een configuratie kan alleen een auto vervangen die in een gewone garage staat.",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "Annuleer deze vervanging en kies een auto in een gewone garage, of voeg deze configuratie in plaats daarvan toe aan een vrije plek.",
+"Or replace it with a game configuration look": "Of vervang hem door een spelconfiguratie"
 }

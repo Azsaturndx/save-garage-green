@@ -9203,7 +9203,9 @@
     const give = Object.keys(g.give || {}), plates = Object.values(g.plates || {}).map(p => ({key: p.key, from: p.from, to: p.to}));
     const upgrades = Object.entries(g.upgrades || {}).filter(([, a]) => Array.isArray(a) && a.length).map(([key, add]) => ({key, add}));
     const remove = Object.values(g.remove || {}).map(r => r.ident);
-    const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model, ...(r.police ? {police: true} : {}), ...(r.police && r.variant ? {variant: r.variant} : {})}));
+    const replace = Object.values(g.replace || {}).map(r => ({key: r.ident, model: r.model,
+      ...(r.standout ? {standout: r.standout} : {}),          // a game configuration look / Standout Vehicle in the freed spot
+      ...(!r.standout && r.police ? {police: true} : {}), ...(!r.standout && r.police && r.variant ? {variant: r.variant} : {})}));
     const untag = Object.keys(g.untag || {}), untrack = Object.keys(g.untrack || {});
     const mods = Object.entries(g.mods || {}).filter(([, x]) => x && Object.keys(x).length).map(([key, set]) => ({key, set: {...set}}));
     // parts from other cars: a slot the car's mods name too is the mods' (the page keeps one of them)
@@ -9224,7 +9226,7 @@
   const gaPlateNorm = t => { if (!t) return ''; const p = gaParsePlate(t); return p.error ? String(t) : gaPlateText(p.l, p.r); };
   const gaSig = e => e ? JSON.stringify([(e.add || []).map(a => [a.model, a.spot || '', a.record || '', !!a.edition, gaPlateNorm(a.plate), !!a.police, a.variant || '', a.standout || '']).sort(), [...(e.properties?.give || [])].sort(), !!e.experimental,
     (e.plates || []).map(p => [p.key, gaPlateNorm(p.to)]).sort(), (e.upgrades || []).map(u => [u.key, [...(u.add || [])].sort()]).sort(),
-    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort(),
+    [...(e.remove || [])].sort(), (e.replace || []).map(r => [r.key, r.model, !!r.police, r.variant || '', r.standout || '']).sort(), [...(Array.isArray(e.untag) ? e.untag : [])].sort(), !!e.tracker, [...(e.untrack || [])].sort(),
     (e.mods || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.partSwaps || []).map(m => [m.key, Object.entries(m.set || {}).sort()]).sort(), (e.sirens || []).map(x => [x.key, x.bar ?? '', x.livery ?? '', x.lights ?? '', !!x.sound]).sort(),
     (e.owners || []).map(x => [x.key, x.owner ?? '']).sort(), (e.moves || []).map(x => [x.key, x.to]),
     (e.shared || []).map(x => [JSON.stringify(x.car || {}), x.spot || '', x.replace || '', x.plate || '', (x.name || []).join(',')]).sort(),
@@ -9282,6 +9284,7 @@
   function gaNeedsExp(file) {
     const G = S.garage[file], g = gaDraft(file);
     if (Object.values(g.add).some(a => a.standout || a.slotModel || /:ambient:/.test(a.spot || ''))) return true;
+    if (Object.values(g.replace || {}).some(r => r.standout)) return true;   // a configuration look as a replacement is experimental
     if (Object.keys(g.shared || {}).length) return true;          // a shared car (vehicleshare.py) is experimental
     if (!G || G.problem) return !!g.exp;
     const X = gaIndex(G);
@@ -9394,7 +9397,13 @@
     g.replace = Object.fromEntries(Object.values(g.replace).flatMap(r => {
       const v = target(r.ident), spot = v && placedAt(v);
       if (!spot) return [];
-      const m = gaIndex(S.garage[file]).byId.get(r.model);
+      const X = gaIndex(S.garage[file]);
+      if (r.standout) {                                  // a game configuration look / Standout Vehicle in the freed spot
+        const so = X.standouts.get(r.model + ':' + r.standout);
+        if (!so || so.called) return [];                 // the catalogue no longer has it, or it is call-only (not a replacement)
+        return [[spot, {...r, spot, label: so.name}]];
+      }
+      const m = X.byId.get(r.model);
       const variant = r.police && r.variant ? gaVariant(m, r.variant) : null;
       const label = variant?.label || `${r.police ? 'Police ' : ''}${m?.label || m?.name || r.model}`;
       return [[spot, {...r, spot, label}]];
@@ -10460,7 +10469,7 @@
             ${badge ? `<div class="ga-vcard-badges">${badge}</div>` : ''}</div>
           <div class="ga-vcard-body">
             <div class="ga-vcard-title">${carName(so ? {label: so.name} : m)}${subLine}${gaM3d(m, so?.config ?? null)}</div>
-            ${rep ? `<div class="ga-repl-banner"><span class="vh">Will be replaced by</span>${ic('arrow-right', true)}${carName(rep.police ? {label: rep.label} : repM || {label: rep.label || rep.model})}</div>` : ''}
+            ${rep ? `<div class="ga-repl-banner"><span class="vh">Will be replaced by</span>${ic('arrow-right', true)}${carName((rep.standout || rep.police) ? {label: rep.label} : repM || {label: rep.label || rep.model})}</div>` : ''}
             ${meta}
             ${c?.v ? gaCarActions(s.file, c.v, o, sid) : c?.pick?.shared ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="vsh-undo" data-uid="${esc(c.pick.shared.uid)}">${ic('restore')}Undo</button></div>`
               : c?.pick ? `<div class="ga-car-acts"><button class="btn small quiet" data-act="ga-remove" data-key="${esc(c.key)}">${ic('restore')}Undo</button></div>` : ''}
@@ -10973,7 +10982,9 @@
     // replacing a parked car: the model picked next goes into that car's spot in its place (no free spot needed)
     const repFor = S.ga.replaceFor && S.ga.replaceFor.file === s.file ? S.ga.replaceFor : null;
     const repSpot = repFor && plan.spots.get(repFor.spot);
-    const repGoes = repFor ? `<div class="callout info ga-target" id="ga-replace-bar"><span>Choosing a replacement for</span> <span class="nm" data-no-i18n>${esc(repFor.label || repFor.ident)}</span>${repSpot ? ` <span class="ga-where-to">${gaPropIn(repSpot.garage.prop)} · <span>${esc(`Spot ${repSpot.index + 1}`)}</span></span>` : ''}<button class="btn small quiet" data-act="ga-repl-cancel">Cancel</button></div>` : '';
+    const repCfg = repFor && repSpot && gaStandoutGarage(repSpot.garage)
+      ? ` <button type="button" class="link" data-act="ga-sub" data-sub="special">${esc(T('Or replace it with a game configuration look'))}</button>` : '';
+    const repGoes = repFor ? `<div class="callout info ga-target" id="ga-replace-bar"><span>Choosing a replacement for</span> <span class="nm" data-no-i18n>${esc(repFor.label || repFor.ident)}</span>${repSpot ? ` <span class="ga-where-to">${gaPropIn(repSpot.garage.prop)} · <span>${esc(`Spot ${repSpot.index + 1}`)}</span></span>` : ''}<button class="btn small quiet" data-act="ga-repl-cancel">Cancel</button>${repCfg}</div>` : '';
     // the spot picked under Your garages, which the next car takes (pull request #41)
     const goes = !repFor && to ? `<div class="callout info ga-target" id="ga-target"><span>Next car goes to</span> <span class="ga-where-to">${gaPropIn(to.garage.prop)}${to.garage.ambient ? ' · <span>Parking</span>' : ''}
         · <span>${esc(`Spot ${to.index + 1}`)}</span></span><span class="ga-target-acts"><button class="btn small quiet" data-act="ga-sub" data-sub="mine">Your garages</button><button class="btn small quiet" data-act="ga-target-clear">First free spot</button></span></div>` : '';
@@ -11044,8 +11055,14 @@
           <div class="ga-card-body"><span class="nm" data-no-i18n>${esc(v.name)}</span>
             <span class="sub"><span>Base model:</span> <span data-no-i18n>${esc(m?.label || m?.name || v.model)}</span>${m ? ` · <span>${esc(gaClass(m.class))}</span>` : ''}</span>
             <div class="ga-card-tags">${tags}</div>${note}</div>
-          <div class="ga-card-foot">${m3}${geBtn('m:' + m.model, m.label || m.name)}<button type="button" class="btn small" data-act="ga-standout-add" data-id="${esc(id)}"
-            aria-label="${esc(`${T('Add')}: ${v.name}`)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div>
+          <div class="ga-card-foot">${m3}${geBtn('m:' + m.model, m.label || m.name)}${(() => {
+            // while replacing a parked car the card swaps that car for this configuration; a called (aircraft) standout
+            // can't be a replacement (it goes in only called), so it is disabled for the duration of the replace
+            const replacing = !!(S.ga?.replaceFor && S.ga.replaceFor.file === S.slot), rep = replacing && !v.called;
+            const dis = replacing ? (v.called || !can) : !can;
+            return `<button type="button" class="btn small" data-act="ga-standout-add" data-id="${esc(id)}"
+            aria-label="${esc(`${T(rep ? 'Replace' : 'Add')}: ${v.name}`)}" ${dis ? 'disabled' : ''}>${ic(rep ? 'refresh' : 'plus')}${rep ? 'Replace' : 'Add'}</button>`;
+          })()}</div>
         </li>`;
   }
   // Game configuration looks (garage.py GAME CONFIGURATION LOOKS; 1.52.0): the game's own configurations of a car with a
@@ -11173,19 +11190,28 @@
     const exp = gaExpOn(s.file), room = gaVehicles(s.file, plan) < (G.maxVehicles || 40);
     const spot = spots.find(o => o.id === W.standoutSpot) || spots[0];
     const picks = Object.entries(g.add).filter(([, a]) => a.standout).sort((p, q) => p[1].uid - q[1].uid);
+    // replacing a parked car (ga-replace): a configuration goes into its spot in place, so the garage/spot picker and
+    // the free-spot checks don't apply. The spot must be inside a standard garage (gaStandoutGarage), as a standout add is.
+    const rep = S.ga.replaceFor && S.ga.replaceFor.file === s.file ? S.ga.replaceFor : null;
+    const repSpot = rep ? plan.spots.get(rep.spot) : null;
+    const repOk = !!(rep && repSpot && gaStandoutGarage(repSpot.garage));
+    const cardCan = rep ? !!(exp && repOk) : !!(exp && room && spot);
+    const repNote = rep ? (repOk
+      ? `<div class="callout info ga-target"><span>${esc(T('Choosing a replacement for'))}</span> <span class="nm" data-no-i18n>${esc(rep.label || rep.ident)}</span>: <span>${esc(T('pick a configuration below to put in its spot.'))}</span><button class="btn small quiet" data-act="ga-repl-cancel">${esc(T('Cancel'))}</button></div>`
+      : ga3Problem(T('A configuration can only replace a car parked inside a standard garage.'), T('Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.'), `<button class="btn small" data-act="ga-repl-cancel">${esc(T('Cancel'))}</button>`)) : '';
     return `<div class="group ga-standouts" id="ga-standouts"><div class="section-head"><h3>Standout vehicles</h3>${riskTag('experimental')}
         <p>The game’s standout looks of ordinary cars, each with its own parts and wheels, from DKSus17’s research. Each recipe is checked before anything is written, and each car goes in without a tracker, into a free spot of a garage you already own. Police standouts are under Police & emergency.</p>
         <p>Tested on a PS5 by DKSus17 (4 December 2026, firmware 14.40): all of these loaded, worked and stayed after saving and reloading, added by an earlier Save Garage. This version adds them the same way but without a tracker, which a PS5 has not shown yet. Photos by DKSus17.</p></div>
       ${exp ? '' : ga3Problem('Standout vehicles are added only with Experimental on.', 'Turn on Experimental at the top of this tab.', ga3ExpBtn(), 'so-exp-note')}
-      ${noSpot}
-      ${gaPickList(s, plan, picks, 'so')}
+      ${rep ? repNote : noSpot}
+      ${rep ? '' : gaPickList(s, plan, picks, 'so')}
       <div class="finder wd-tools so-tools"><span class="search">${ic('search')}<input type="search" id="ga-standout-query" data-ga-standout-query aria-label="Search standout vehicles" placeholder="Search standout vehicles" value="${esc(query)}"></span>
-        <label class="ga-sel"><span>Garage</span><select id="ga-standout-garage" ${exp && garage ? '' : 'disabled'}>
+        ${rep ? '' : `<label class="ga-sel"><span>Garage</span><select id="ga-standout-garage" ${exp && garage ? '' : 'disabled'}>
           ${garages.map(x => `<option value="${esc(x.key)}" ${x === garage ? 'selected' : ''}>${esc(gaPropText(x.prop))}</option>`).join('') || `<option value="">${esc(T('No standard garage with a free spot'))}</option>`}</select></label>
         <label class="ga-sel"><span>Spot</span><select id="ga-standout-spot" ${exp && spots.length ? '' : 'disabled'}>
-          ${spots.map(o => `<option value="${esc(o.id)}" ${o === spot ? 'selected' : ''}>${esc(T(`Spot ${o.index + 1}`))}</option>`).join('') || `<option value="">${esc(T('No free spot'))}</option>`}</select></label></div>
-      <div id="ga-standout-cards">${gaStandoutCards(s, plan, query, !!(exp && room && spot))}</div>
-      ${gaConfigLooks(s, !!(exp && room && spot))}${gaGameStandouts(s, query, !!(exp && room && spot))}${gaCalledStandouts(s, query, !!(exp && room && spot))}${gaMissionLooks(s, query, !!(exp && room && spot))}</div>`;
+          ${spots.map(o => `<option value="${esc(o.id)}" ${o === spot ? 'selected' : ''}>${esc(T(`Spot ${o.index + 1}`))}</option>`).join('') || `<option value="">${esc(T('No free spot'))}</option>`}</select></label>`}</div>
+      <div id="ga-standout-cards">${gaStandoutCards(s, plan, query, cardCan)}</div>
+      ${gaConfigLooks(s, cardCan)}${gaGameStandouts(s, query, cardCan)}${gaCalledStandouts(s, query, cardCan)}${gaMissionLooks(s, query, cardCan)}</div>`;
   }
 
   // the models the class, the filter and the search leave: the search reads the class in the page's language too, and
@@ -12554,6 +12580,19 @@
     const g = gaDraft(file), pol = !!(pv || (police && m.policeLook));
     g.replace[rf.spot] = {spot: rf.spot, ident: rf.ident, model, label: pv ? pv.label : `${pol ? 'Police ' : ''}${m.label || m.name || model}`,
       ...(pol ? {police: true} : {}), ...(pv ? {variant: pv.id} : {})};
+    delete g.remove[rf.spot];
+    S.ga.replaceFor = null;
+    gaTidy(file);
+    return true;
+  }
+  // a game configuration look or Standout Vehicle chosen while replacing a parked car (garage.py replace + its standout
+  // path): the configuration goes into that car's spot in its place. Experimental, and the spot must be inside a standard
+  // garage (the engine refuses a safehouse's parking with bad_spot); the pick page gates it on gaStandoutGarage first.
+  function gaReplaceStandout(file, model, preset, label) {
+    const rf = S.ga.replaceFor;
+    if (!rf || rf.file !== file) return false;
+    const g = gaDraft(file);
+    g.replace[rf.spot] = {spot: rf.spot, ident: rf.ident, model, standout: preset, label};
     delete g.remove[rf.spot];
     S.ga.replaceFor = null;
     gaTidy(file);
@@ -18070,8 +18109,21 @@
       if (a === 'ga-standout-add') {           // a Standout Vehicle, into the garage and spot picked above its cards
         if (!gaExpOn(s.file)) return;
         const so = gaIndex(G).standouts.get(b.dataset.id);
+        if (!so) return;
+        const rf = S.ga.replaceFor;
+        if (rf && rf.file === s.file) {        // a configuration look as the replacement for the parked car being replaced
+          const repSpot = gaPlan(s.file).spots.get(rf.spot);
+          if (so.called) return;               // an aircraft standout goes in only called, never as a replacement (card disabled)
+          if (!repSpot || !gaStandoutGarage(repSpot.garage)) { toast(T('A configuration can only replace a car parked inside a standard garage.')); return; }
+          gaReplaceStandout(s.file, so.model, so.preset, so.name);
+          S.ga.sub = 'mine'; S.ga.garageKey = ''; S.ga.mineQ = '';
+          gaRender();
+          const li = document.getElementById(gaSid(rf.spot));
+          if (li) { li.scrollIntoView({block: 'center', behavior: motionOK() ? 'smooth' : 'auto'}); li.focus({preventScroll: true}); }
+          return;
+        }
         const plan = gaPlan(s.file), spot = plan.spots.get($('#ga-standout-spot')?.value);
-        if (!so || !spot || spot.car || !gaStandoutGarage(spot.garage) || gaVehicles(s.file, plan) >= (G.maxVehicles || 40)) return;
+        if (!spot || spot.car || !gaStandoutGarage(spot.garage) || gaVehicles(s.file, plan) >= (G.maxVehicles || 40)) return;
         S.ga.standoutGarage = spot.garage.key; S.ga.standoutSpot = '';
         // an aircraft standout goes in called with ScooterBrothers, in the default road car's slot (changed on its pick)
         const slot = so.called ? gaSlotDefault(G) : null;

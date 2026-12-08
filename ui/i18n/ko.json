@@ -6799,5 +6799,10 @@
 "Amount in pounds": "파운드 단위 금액",
 "Tip": "후원",
 "Enter an amount between £{0} and £{1}.": "£{0}에서 £{1} 사이의 금액을 입력하세요.",
-"Dismiss": "닫기"
+"Dismiss": "닫기",
+"Choosing a replacement for": "교체할 차량 선택 중:",
+"pick a configuration below to put in its spot.": "아래에서 구성을 골라 그 자리에 넣으세요.",
+"A configuration can only replace a car parked inside a standard garage.": "구성은 일반 차고에 주차된 차량만 교체할 수 있습니다.",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "이 교체를 취소하고 일반 차고의 차량을 고르거나, 대신 이 구성을 빈 자리에 추가하세요.",
+"Or replace it with a game configuration look": "또는 게임 구성 모습으로 교체하기"
 }

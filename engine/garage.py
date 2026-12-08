@@ -82,7 +82,10 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   NexusRisen for phone-list and modded cars; the tracking forms are what 167 decrypted saves show, not PS5-tested yet.
   Replacing a car (replace) takes it out and adds a chosen model in the freed spot: the removal above, then the ordinary
   add path (the model's own record, trunk, plate, the spot now free, every add check), so one car leaves and one car of
-  the model asked arrives in its place.
+  the model asked arrives in its place. A "standout" preset on a replace (STANDOUT VEHICLES, GAME CONFIGURATION LOOKS:
+  for example a widebody configuration) puts that configuration in the freed spot the same way an add writes it, with the
+  add's standout checks (experimental, the preset built and verified before anything is written, a standard-garage spot:
+  the freed spot must not be a safehouse's parking); no police/variant word goes with a standout.
 
 SHARED CARS (experimental; two cars tested on one PS5, 6 Dec 2026; vehicleshare.py, docs/vehicle-share.md)
   "shared": [{"code": "SGV1-..."} or {"car": {...}}, with "spot" or "replace" and optionally "plate" and "name"] puts a
@@ -3466,7 +3469,7 @@ def _choice(choice):
         tids.add(tid)
         remove.append({'tid': tid, 'kind': kind, 'val': val})
     for x in replace_raw:
-        if not isinstance(x, dict) or 'key' not in x or 'model' not in x or set(x) - {'key', 'model', 'record', 'plate', 'police', 'variant'}:
+        if not isinstance(x, dict) or 'key' not in x or 'model' not in x or set(x) - {'key', 'model', 'record', 'plate', 'police', 'variant', 'standout'}:
             raise fl.FeatureError('bad_request')
         kind, val = _remove_ident(x['key'])
         tid = _target_id(kind, val)
@@ -3478,6 +3481,27 @@ def _choice(choice):
             raise fl.FeatureError('unknown_model')
         if mh in HELD_BACK:
             raise fl.FeatureError('model_held_back')
+        plate = plate_bytes(x['plate']) if x.get('plate') is not None else None
+        if 'standout' in x:
+            # a Standout Vehicle or game configuration look (STANDOUT VEHICLES, GAME CONFIGURATION LOOKS) as the
+            # replacement: the add's standout path builds it and _replace_add fills the freed spot with it, with the
+            # add's checks. A standout brings its own look, so no police/variant/record word goes with it.
+            if set(x) - {'key', 'model', 'plate', 'standout'}:
+                raise fl.FeatureError('bad_request')
+            if not exp:
+                raise fl.FeatureError('experimental_only')
+            preset = _hexid(x['standout'], 'bad_request')
+            recipe = standout.recipe(mh, preset)
+            if recipe is None:
+                raise fl.FeatureError('unknown_standout')
+            if standout.called(mh, preset):
+                raise fl.FeatureError('standout_call_only')   # an aircraft standout goes in only as a call, not a replace
+            build = _standout_build(mh, preset, recipe)       # checked in full here: invalid_standout before anything is written
+            if plate is None and (mh, preset) in standout.PLATES:
+                plate = plate_bytes(standout.PLATES[mh, preset])
+            replace.append({'tid': tid, 'target': {'kind': kind, 'val': val}, 'model': mh, 'record': 'donor',
+                            'plate': plate, 'police': False, 'variant': None, 'standout': build})
+            continue
         rec = x.get('record', 'auto')
         police = x.get('police', False)
         if rec not in ('auto', 'donor', 'none') or not isinstance(police, bool) or (police and rec == 'none'):
@@ -3490,7 +3514,6 @@ def _choice(choice):
             raise fl.FeatureError('no_police_build')
         if MODELS[mh]['tag'] == 'garage_unseen' and mh not in SPECIAL_VEHICLES and not exp and not police:
             raise fl.FeatureError('model_not_garageable')
-        plate = plate_bytes(x['plate']) if x.get('plate') is not None else None
         replace.append({'tid': tid, 'target': {'kind': kind, 'val': val}, 'model': mh, 'record': rec, 'plate': plate,
                         'police': police, 'variant': variant})
     # shared: cars from vehicle share codes or files (SHARED CARS; vehicleshare.py), EXPERIMENTAL only. Each is read
@@ -5123,6 +5146,11 @@ def _apply_removes(b, req):
 
 def _replace_add(rep, spot, experimental):
     """The add the chosen replacement model becomes, in the freed spot, in the internal shape _plan takes."""
+    if rep.get('standout'):                             # STANDOUT VEHICLES / GAME CONFIGURATION LOOKS in the freed spot
+        if spot[1]:                                     # a standout goes only inside a standard garage, never parking
+            raise fl.FeatureError('bad_spot', _standout_spot_why(spot[0], ambient=True))
+        return {'model': rep['model'], 'edition': False, 'record': 'donor', 'spot': spot, 'plate': rep['plate'],
+                'police': False, 'variant': None, 'standout': rep['standout']}
     if spot[1] and not experimental:
         raise fl.FeatureError('experimental_only')      # a safehouse parking spot stays experimental
     if rep.get('shared'):                               # SHARED CARS: the shared car in the freed spot
@@ -5148,7 +5176,9 @@ def apply(b, choice):
     OWNERS; an add takes 'owner' too), 'moves': [{'key': record id or 'guid:<16 hex>', 'to': spot id}] (optional,
     experimental only, within a car's own garage: MOVING CARS), 'remove': [car ...], 'replace': [{'key': car,
     'model': hash, 'record': 'auto' | 'donor' | 'none' (optional), 'plate': text (optional), 'police': bool (optional,
-    the police look), 'variant': a police variant's key (optional, as for an add)}], 'shared': [{'code': text | 'car': dict,
+    the police look), 'variant': a police variant's key (optional, as for an add), 'standout': a preset (optional: a
+    Standout Vehicle or game configuration look in the freed spot, as an add's 'standout', experimental and no police
+    look or variant with it)}], 'shared': [{'code': text | 'car': dict,
     'spot' | 'replace' (optional), 'plate' (optional), 'name' (optional)}] (experimental only: SHARED CARS),
     'experimental': bool,
     'autosave': bool (optional)} -> (new bytes, log).

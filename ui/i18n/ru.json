@@ -6799,5 +6799,10 @@
 "Amount in pounds": "Сумма в фунтах",
 "Tip": "Чаевые",
 "Enter an amount between £{0} and £{1}.": "Введите сумму от £{0} до £{1}.",
-"Dismiss": "Закрыть"
+"Dismiss": "Закрыть",
+"Choosing a replacement for": "Выбор замены для",
+"pick a configuration below to put in its spot.": "выберите конфигурацию ниже, чтобы поставить на это место.",
+"A configuration can only replace a car parked inside a standard garage.": "Конфигурация может заменить только машину, стоящую в обычном гараже.",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "Отмените эту замену и выберите машину в обычном гараже или добавьте эту конфигурацию на свободное место.",
+"Or replace it with a game configuration look": "Или заменить на игровую конфигурацию"
 }

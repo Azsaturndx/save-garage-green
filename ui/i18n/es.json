@@ -6799,5 +6799,10 @@
 "Amount in pounds": "Cantidad en libras",
 "Tip": "Propina",
 "Enter an amount between £{0} and £{1}.": "Introduce una cantidad entre £{0} y £{1}.",
-"Dismiss": "Descartar"
+"Dismiss": "Descartar",
+"Choosing a replacement for": "Eligiendo un reemplazo para",
+"pick a configuration below to put in its spot.": "elige abajo una configuración para poner en su lugar.",
+"A configuration can only replace a car parked inside a standard garage.": "Una configuración solo puede reemplazar a un coche aparcado dentro de un garaje estándar.",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "Cancela este reemplazo y elige un coche en un garaje estándar, o añade esta configuración a un sitio libre en su lugar.",
+"Or replace it with a game configuration look": "O reemplázalo por una configuración del juego"
 }

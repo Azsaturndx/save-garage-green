@@ -6799,5 +6799,10 @@
 "Amount in pounds": "ポンド単位の金額",
 "Tip": "チップ",
 "Enter an amount between £{0} and £{1}.": "£{0} から £{1} までの金額を入力してください。",
-"Dismiss": "閉じる"
+"Dismiss": "閉じる",
+"Choosing a replacement for": "置き換える車を選択中:",
+"pick a configuration below to put in its spot.": "下から設定を選んで、その場所に置きます。",
+"A configuration can only replace a car parked inside a standard garage.": "設定は、通常のガレージに停められている車だけを置き換えられます。",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "この置き換えをキャンセルして通常のガレージの車を選ぶか、代わりにこの設定を空いている場所に追加してください。",
+"Or replace it with a game configuration look": "または、ゲームの設定ルックに置き換える"
 }
