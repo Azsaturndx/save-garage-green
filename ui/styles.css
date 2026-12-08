@@ -4298,6 +4298,10 @@ details.cp3-details > summary { display: inline-flex; align-items: center; min-h
 .st3-trap > svg { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .15rem; }
 .st3-trap .help-link { margin-inline-start: .25rem; }
 .st3-time { color: var(--sg-text-2); }
+/* a calm link out to the matching savegarage.dev page, under a step's intro (1.56.0) */
+.st3-guide { margin: var(--sg-space-2) 0 0; font-size: var(--sg-text-label); }
+.st3-head > .st3-guide { margin-top: var(--sg-space-2); }
+.guide-link { color: var(--sg-text-2); }
 .st3-time > .icon, .st3-done > .icon { margin-top: .1rem; }
 .st3-done { font-size: var(--sg-text-lead); font-weight: 600; }
 .st3-done > .icon { width: 1.5rem; height: 1.5rem; color: var(--sg-ok); }

@@ -32,7 +32,9 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const ic = id => `<svg data-i="${id}"></svg>`, sign = k => `<svg data-sign="${k}"></svg>`, $$ = () => [], toast = () => {}, motionOK = () => false;
 const PS5_TRANSFER = 'Settings, then System, then System Software, then Data Transfer';
 const helpLink = (g, e, t) => `<button data-act="go" data-view="help" data-help="${g}" data-entry="${e || ''}">${t}</button>`;
+const guideLink = (topic, text = 'Read more on savegarage.dev') => `<a data-guide="${topic}" href="https://savegarage.dev" target="_blank" rel="noopener noreferrer">${text}</a>`;
 const HELP_ERR = {console_not_found: ['connect', 'not-found'], pair_failed: ['connect', 'not-listed'], upload_failed: ['send', 'nw']};
+const GUIDE_ERR = {pair_failed: 'ce-112025', upload_failed: 'nw', xbox_not_jsav: 'not-jsav', permission: 'linux'};
 const badRequestMessage = (part, field) => `The edit for ${part} didn’t match this save.`;
 """
 MODULE = between(JS, '  // GarlicSaves limits the jobs it takes', '  const IPV4_KEY')

@@ -6799,5 +6799,7 @@
 "Amount in pounds": "ポンド単位の金額",
 "Tip": "チップ",
 "Enter an amount between £{0} and £{1}.": "£{0} から £{1} までの金額を入力してください。",
-"Dismiss": "閉じる"
+"Dismiss": "閉じる",
+"Read more on savegarage.dev": "詳しくは savegarage.dev をご覧ください",
+"See this step on savegarage.dev": "この手順は savegarage.dev で確認できます"
 }

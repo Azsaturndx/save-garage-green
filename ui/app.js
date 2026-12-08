@@ -816,6 +816,7 @@
     if (p.fix?.retry) { const r = ctx.kind === 'xbox' ? ctx.retry : PB_RETRY[ctx.kind]; p.fix = r ? (ctx.kind === 'xbox' ? {xboxAct: r[0], label: r[1]} : {act: r[0], label: r[1]}) : null; }
     if (p.fix?.back) p.fix = {...p.fix, data: {back: SIGNIN_BACK[ctx.kind] || ''}};
     p.help ||= HELP_ERR[raw] || null;
+    p.guide ||= GUIDE_ERR[raw] || GUIDE_ERR[code] || null;      // the matching savegarage.dev page, by code
     // Show details: the code, then what the engine said, then its log (technical, in English, for a report)
     p.raw = ['Error code: ' + raw, e.part ? 'Part: ' + e.part + (e.field ? ' (' + e.field + ')' : '') : '', e.detail || '',
       ...(Array.isArray(e.log) ? e.log.map(l => typeof l === 'string' ? l : l?.m || '') : [])].filter(Boolean).join('\n');
@@ -839,6 +840,7 @@
       : f.xboxAct ? `<button type="button" class="btn small${primary ? ' primary' : ''}" data-xbox-action="${esc(f.xboxAct)}">${esc(f.label)}</button>`
       : `<button type="button" class="btn small${primary ? ' primary' : ''}" data-act="${esc(f.act)}"${Object.entries(f.data || {}).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>${esc(f.label)}</button>`;
     const acts = [opts.noFix ? '' : opts.fixHtml || btn(p.fix, true), btn(p.fix2, !p.fix && !opts.fixHtml), p.help && !opts.noHelp ? helpLink(p.help[0], p.help[1], 'More help') : '',
+      p.guide && !opts.noHelp ? guideLink(p.guide) : '',
       opts.close ? `<button type="button" class="btn small quiet" data-act="pb-close">Close</button>` : ''].filter(Boolean).join('');
     const raw = opts.raw ?? p.raw;
     return `<section class="pb-card pb-${p.tone === 'warn' ? 'warn' : 'bad'}${opts.compact ? ' pb-compact' : ''}" aria-labelledby="${id}" data-pb="${esc(p.key || p.code)}" tabindex="-1">
@@ -2739,7 +2741,8 @@
         </div>` : '';
     return `
       <section class="title-card st3-head">${chip}<h1>Sign in to GarlicSaves</h1>
-        <p>Save Garage opens and locks your saves through GarlicSaves, which needs your own account. You do this once on this computer.</p></section>
+        <p>Save Garage opens and locks your saves through GarlicSaves, which needs your own account. You do this once on this computer.</p>
+        ${stepGuide('signin')}</section>
       <div class="stack st3-body">
         ${S.signinFor && !busy && !st.ownPs5?.alone ? `<div class="callout">${esc(ERR.not_signed_in)}</div>` : ''}
         ${st.ownPs5?.alone && !busy ? `<div class="callout own-alone"><div>Your own PS5 does the work, so you can carry on without signing in to GarlicSaves. Sign in too if you want GarlicSaves to step in when your PS5 can’t.</div>
@@ -2784,7 +2787,8 @@
     if (IS_MAC) ready.push('The Mac’s firewall lets Save Garage in, and Local Network is on for it.');
     return `
       <section class="title-card st3-head">${stepChip('pair', st)}<h1>Pair your PS5</h1>
-        <p>${keep ? 'You only do this once for each PS5.' : 'Pairing is kept for this session only.'} Pairing lets your PS5 and this computer swap saves.</p></section>
+        <p>${keep ? 'You only do this once for each PS5.' : 'Pairing is kept for this session only.'} Pairing lets your PS5 and this computer swap saves.</p>
+        ${stepGuide('pair')}</section>
       <div class="stack st3-body">
         ${returnFile && (!S.state.hasSession || !S.state.paired) ? returnNote() : ''}
         ${signinFirst('pair')}
@@ -2906,7 +2910,7 @@
     if (f.blocked?.length) out.push(problemCard({pb: true, code: 'firewall_blocked', tone: 'bad', title: 'Windows Firewall blocks Save Garage',
         why: 'A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-112025-1.',
         steps: ['Open Windows Security, then Firewall & network protection.', 'Choose Allow an app through firewall.', 'Allow Python or Save Garage on private networks.', 'Come back and choose Check again.'],
-        help: ['connect', 'ce-112025'], raw: 'Blocking rules: ' + f.blocked.join(', ')},
+        help: ['connect', 'ce-112025'], guide: 'firewall', raw: 'Blocking rules: ' + f.blocked.join(', ')},
       {level: 3, whyHtml: `<span>${esc('A rule in Windows Firewall blocks the PS5’s connections to Save Garage, so pairing and sending back can fail with CE-112025-1.')}</span>${fwRulesHTML(f)}`, fixHtml: `<button class="btn small primary" type="button" data-act="fw-recheck" ${FW.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button>`}));
     else if (f.missing?.length) out.push(`<div class="callout info"><div><strong>Windows Firewall has no rule for Save Garage</strong>
         <p>Without one, the PS5 can’t reach Save Garage and says it can’t find the other console (CE-112025-1).</p>
@@ -2920,7 +2924,7 @@
     else if (FW.result === 'failed') {
       const [why, steps] = FW_FAIL[FW.reason] || ['Windows didn’t let Save Garage add its two rules.', [FW_MANUAL]];
       out.push(problemCard({pb: true, code: 'firewall_failed', tone: FW.reason === 'policy' ? 'warn' : 'bad', title: 'The firewall rules couldn’t be added',
-        why, steps: [...steps, 'Start pairing again.'], help: ['connect', 'ce-112025'], raw: 'Reason: ' + (FW.reason || 'unknown')},
+        why, steps: [...steps, 'Start pairing again.'], help: ['connect', 'ce-112025'], guide: 'firewall', raw: 'Reason: ' + (FW.reason || 'unknown')},
         {level: 3, fixHtml: `<button class="btn small" type="button" data-act="fw-recheck" ${FW.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button>`})
         + (['blocked', 'third_party', 'timeout', 'service'].includes(FW.reason) ? '' : fwManualHTML(f)));
     }
@@ -2989,7 +2993,8 @@
     const again = S.state.hasSession;
     return `
       <section class="title-card st3-head">${stepChip('download', S.state)}<h1>Download your save</h1>
-        <p>Save Garage copies your GTA VI saves from the PS5 to this computer, so you can edit them.</p></section>
+        <p>Save Garage copies your GTA VI saves from the PS5 to this computer, so you can edit them.</p>
+        ${stepGuide('download')}</section>
       <div class="stack st3-body">
         ${returnFile && (!S.state.hasSession || !S.state.paired) ? returnNote() : ''}
         ${signinFirst('download')}
@@ -3089,7 +3094,7 @@
       <section id="panel" class="dec-panel" aria-live="polite">${decPanel(s)}</section>`;
     // in a section the slim bar names the save (its h1), and the other saves wait one click away under Change save
     return `
-      ${home ? head + autoNote + (multi ? row : '') : sectionNav(sel) + (multi ? `<details class="other-save change-save" data-keep="changeSave" ${S.keep.changeSave ? 'open' : ''}><summary>${ic('chevron-down')}Change save</summary>${row}</details>` : '')}
+      ${home ? head + stepGuide('edit') + autoNote + (multi ? row : '') : sectionNav(sel) + (multi ? `<details class="other-save change-save" data-keep="changeSave" ${S.keep.changeSave ? 'open' : ''}><summary>${ic('chevron-down')}Change save</summary>${row}</details>` : '')}
       ${st.reuseSummary?.localGroup ? `<div class="callout info reused">Save Garage used an earlier download again instead of copying the saves from the PS5.${st.reuseSummary.sourceDate ? ` Download date: ${when(st.reuseSummary.sourceDate)}` : ''}</div>` : ''}
       ${snapshotNote(st)}
       ${st.localEdit ? '' : `${WDC_HOST}
@@ -15521,7 +15526,7 @@
     return `<div class="callout key-busy" role="status"><div><strong>${k.why === 'worker' ? 'Your PS5’s helper isn’t answering' : k.why === 'unreachable' ? 'Can’t reach GarlicSaves' : 'GarlicSaves is busy right now'}</strong>
       ${k.why === 'worker' ? '<p>Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.</p>' : ''}
       ${during ? '' : '<p>Don’t delete your PS5 save yet. Try again in a few minutes.</p>'}${wait}<p>Your edits are safe in Save Garage.</p>
-      ${during ? '' : `<div class="row"><button class="btn small" type="button" data-act="key-check" ${S.keyCheck?.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button></div>`}</div></div>`;
+      ${during ? '' : `<div class="row"><button class="btn small" type="button" data-act="key-check" ${S.keyCheck?.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button>${guideLink(k.why === 'unreachable' ? 'signin' : 'garlicsaves')}</div>`}</div></div>`;
   }
 
   function viewSend() {
@@ -15573,7 +15578,8 @@
     }
     return `
       <section class="title-card st3-head">${stepChip('send', st)}<h1>Send your save back</h1>
-        <p>Your edits are ready. The PS5 only takes a save when its old one is gone, so you delete that first.</p></section>
+        <p>Your edits are ready. The PS5 only takes a save when its old one is gone, so you delete that first.</p>
+        ${stepGuide('send')}</section>
       <div class="stack st3-body">
         ${uploading || NO_FILES.includes(job.hint) ? '' : sendMusts(total)}
         ${edited.some(x => x.file === AUTOSAVE) ? autosaveWarn('send') : ''}
@@ -15912,6 +15918,37 @@
       : `The edit for ${name} didn’t match this save. Reload the page and try again.`;
   }
   const helpLink = (group, entry, text = 'Help') => `<button class="link help-link" type="button" data-act="go" data-view="help" data-help="${group}"${entry ? ` data-entry="${entry}"` : ''}>${ic('help', 1)}${text}</button>`;
+  // the online guide (1.56.0): a short "Read more" link out to the exact savegarage.dev guide or FAQ section for a topic,
+  // so the error card and the key steps point to the same page the Discord helper does (its anchors are mirrored here from
+  // savegarage-discord/config/faq-links.json). The link opens in the browser; nothing about the player or their save is sent.
+  const GUIDE_SITE = 'https://savegarage.dev';
+  const GUIDE = {
+    // the steps
+    signin: '/guide#sign-in', pair: '/guide#pair', download: '/guide#download', edit: '/guide#edit', send: '/guides/send-back#send',
+    connect: '/guide#connect', linux: '/guide#linux-notes',
+    // the recurring problems and stuck points
+    'ce-112025': '/faq#ce-112025-1', firewall: '/faq#firewall', power: '/guide#download',
+    nw: '/guides/send-back#nw-errors', ipv6: '/guides/send-back#needs-ipv6', 'wont-load': '/guides/send-back#wont-load',
+    'ce-120064': '/faq#ce-120064-3', garlicsaves: '/guides/send-back#garlicsaves', 'item-limit': '/guides/money#limits',
+    'not-jsav': '/guide#troubleshooting', xbox: '/guide#xbox', 'xbox-changed': '/faq#xbox-cloud-changed',
+    backups: '/safety#backups', troubleshooting: '/guide#troubleshooting'};
+  const guideUrl = topic => GUIDE[topic] ? GUIDE_SITE + GUIDE[topic] : '';
+  // the "More help" an error card links out to, by its code (families and aliases keyed by their raw code)
+  const GUIDE_ERR = {
+    pair_failed: 'ce-112025', console_not_found: 'ce-112025', console_timeout: 'troubleshooting',
+    ps5_auth_timeout: 'power', power_closed: 'power', power_timeout: 'power',
+    upload_failed: 'nw', upload_incomplete: 'nw', upload_stalled: 'nw', upload_unconfirmed: 'wont-load',
+    decrypt_bad: 'garlicsaves', decrypt_failed: 'garlicsaves', decrypt_bad_backup: 'garlicsaves', resign_failed: 'garlicsaves',
+    enc_decrypt_failed: 'garlicsaves', enc_cow_failed: 'garlicsaves', enc_cow_layout: 'garlicsaves',
+    key_rate_limited: 'garlicsaves', garlic_rate_limited: 'garlicsaves', key_timeout: 'garlicsaves',
+    garlic_unreachable: 'signin', garlic_unavailable: 'signin', signin_unreachable: 'signin', signin_unavailable: 'signin',
+    save_item_limit: 'item-limit', permission: 'linux',
+    xbox_cloud_locked: 'xbox', xbox_cloud_changed: 'xbox-changed', xbox_not_jsav: 'not-jsav'};
+  // text is translated (delta_156_inhelp); the URL is an href, so i18n never touches it
+  const guideLink = (topic, text = 'Read more on savegarage.dev') => { const u = guideUrl(topic);
+    return u ? `<a class="link help-link guide-link" href="${u}" target="_blank" rel="noopener noreferrer">${ic('external', 1)}${text}</a>` : ''; };
+  // a calm "See this step on savegarage.dev" affordance under a step's heading (not a warning, so no caution sign)
+  const stepGuide = topic => guideUrl(topic) ? `<p class="st3-guide">${guideLink(topic, 'See this step on savegarage.dev')}</p>` : '';
   // the Help an error has: [group, answer], by its code (a permission error on Linux has its own)
   const HELP_ERR = {
     console_not_found: ['connect', 'not-found'], pair_failed: ['connect', 'not-listed'], port_in_use: ['connect', 'ports'],
@@ -16739,7 +16776,7 @@
         ${hint.platform === 'win32' ? '<div>On Windows, see app/docs/transfer-network.md for the private-network firewall repair.</div>' : ''}
         <ol class="how">${ipv4Step(on)}</ol>
         <div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
-        <div class="row">${helpLink('send', 'nw', 'More help')}</div></div>`;
+        <div class="row">${helpLink('send', 'nw', 'More help')}${guideLink('ipv6')}</div></div>`;
     }
     if (hint?.code !== 'local_ipv6') return '';
     const steps = IPV6_HOW[hint.platform] || IPV6_HOW.linux;
@@ -16749,7 +16786,7 @@
         ${hint.adapter ? `<span class="path"><span>Network adapter</span>: <b data-no-i18n>${esc(hint.adapter)}</b></span>` : ''}
         <span class="path">${esc(steps)}</span></li>${ipv4Step(on)}</ol>
       <div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
-      <div class="row">${helpLink('send', 'ipv6', 'More help')}</div></div></div>`;
+      <div class="row">${helpLink('send', 'ipv6', 'More help')}${guideLink('ipv6')}</div></div></div>`;
   }
 
   // the PS5 stopped before any file (job.hint): the PS5's "no data to transfer" (CE-120064-3), which a GTA VI save still
@@ -16772,7 +16809,7 @@
       <ol class="how">${steps.map(x => Array.isArray(x) ? `<li><strong>${esc(x[0])}</strong>${x[1] ? `<span class="path">${esc(x[1])}</span>` : ''}</li>` : `<li><strong>${esc(x)}</strong></li>`).join('')}</ol>
       <div>${hint === 'upload_no_files_yet' ? 'If the PS5 is still transferring, wait. ' : ''}Keep this page open: it waits for the PS5.</div>
       ${hint === 'upload_no_files_unsupported' ? '<div>The PS5 requested information this version could not supply. Show details lists the request.</div>' : ''}
-      <div class="row">${helpLink('send', 'nothing', 'More help')}</div></div>`;
+      <div class="row">${helpLink('send', 'nothing', 'More help')}${guideLink('ce-120064')}</div></div>`;
   }
 
   // the upload has sat at "PS5 connected" for about a minute (trackStall): the PS5 has most likely shown NW-102248-7 or
@@ -16785,7 +16822,7 @@
         <div>If the PS5 shows NW-102248-7 or NW-102264-5, check these, in this order:</div>
         <ol>${NW_CHECKS.map(([lead]) => `<li>${lead}</li>`).join('')}</ol>
         <div>${AGAIN}</div>
-        <div class="row">${helpLink('send', 'nw', 'More help')}</div></div>` : '';
+        <div class="row">${helpLink('send', 'nw', 'More help')}${guideLink('nw')}</div></div>` : '';
     for (const box of $$('[data-stall]')) if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   }
 

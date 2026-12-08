@@ -6802,5 +6802,7 @@
 "Amount in pounds": "以英镑为单位的金额",
 "Tip": "打赏",
 "Enter an amount between £{0} and £{1}.": "请输入 £{0} 到 £{1} 之间的金额。",
-"Dismiss": "关闭"
+"Dismiss": "关闭",
+"Read more on savegarage.dev": "在 savegarage.dev 上了解更多",
+"See this step on savegarage.dev": "在 savegarage.dev 上查看此步骤"
 }
