@@ -4943,6 +4943,24 @@ button.gg3-sw.gg3-hit, li.gg3-sw.gg3-hit .gg3-chip { outline: 2px dotted var(--s
 .ga-tracker-cars { display: grid; gap: var(--sg-space-2); }
 .ga-own-track { margin-top: var(--sg-space-2); }
 
+
+/* the player's own jailbroken PS5 on the Sign in step (1.56.0, GitHub #200): GarlicTransfer's helper's address, its two
+   ports, when to use it, and what Test connection found */
+.own-ps5 { gap: var(--sg-space-2); }
+.own-form { display: grid; gap: var(--sg-space-3); margin-top: var(--sg-space-2); }
+.own-fields { display: flex; flex-wrap: wrap; gap: var(--sg-space-3); align-items: end; }
+.own-f { display: grid; gap: var(--sg-space-1); font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.own-f input[type="number"] { width: 7.5rem; }
+.own-host input.ip { width: 14rem; }
+.own-use { margin: 0; }
+.own-ok, .own-state, .own-did { display: flex; align-items: flex-start; gap: .5rem; margin: 0; line-height: 1.45; }
+.own-ok > .icon, .own-state > .icon { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .15rem; color: var(--sg-ok); }
+.own-did { font-size: var(--sg-text-small); color: var(--sg-text-2); margin-top: var(--sg-space-2); }
+.own-did > .icon { flex: none; width: 1rem; height: 1rem; margin-top: .15rem; }
+.own-err { margin: 0; color: var(--sg-bad); font-size: var(--sg-text-small); max-width: var(--sg-measure); }
+.own-saved { margin: 0; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.own-ports { margin: .35rem 0 0; padding-inline-start: 1.1rem; display: grid; gap: .2rem; }
+
 /* ==== tb3 (1.53.1): a light studio backdrop behind every garment picture. The pictures are transparent renders; on the
    dark tiles black gloves and chains disappeared. A neutral light-grey sweep (lighter in the middle) sits behind them,
    and a thin soft edge on the picture keeps white pieces apart from it. The pictures are also zoomed to what they show
