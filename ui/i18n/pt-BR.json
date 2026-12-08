@@ -5993,7 +5993,6 @@
 "The Police spec switch below puts this car on it.": "O botão Especificação policial abaixo coloca este carro nela.",
 "That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Essa pintura, esse padrão de luzes ou esse som de sirene não é um dos que o jogo dá ao modelo deste carro, então nada foi gravado.",
 "Armed (experimental)": "Armado (experimental)",
-"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Armado: a versão do jogo com as armas instaladas (os casulos de metralhadora e de foguetes no Buzzard). Ainda não testado em um PS5. As armas do veículo são escolhidas na roda de armas.",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "As armas do veículo são escolhidas na roda de armas: segure o botão da roda de armas enquanto estiver no veículo.",
 "Will be armed": "Virá armado",
 "For looks only: a bag worn in an outfit holds nothing.": "Só para o visual: uma bolsa usada em um traje não guarda nada.",
@@ -6349,7 +6348,6 @@
 "Jason’s phone": "Celular de Jason",
 "Lucia’s phone": "Celular de Lucia",
 "Nate’s phone": "Celular de Nate",
-"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "Testado só num PS5. Num Xbox, um P-{0} LAZER chamado assim fez o jogo travar e fechar durante a entrega, então guarde uma cópia do seu save antes de tentar.",
 "The Xbox app’s sign-in didn’t start on this ARM PC": "O login do aplicativo Xbox não iniciou neste PC ARM",
 "Install the latest Windows updates in Settings, then Windows Update.": "Instale as atualizações mais recentes do Windows em Configurações, depois Windows Update.",
 "If it still fails, use a PC with an Intel or AMD processor.": "Se ainda falhar, use um PC com processador Intel ou AMD.",
@@ -6799,5 +6797,7 @@
 "Amount in pounds": "Valor em libras",
 "Tip": "Gorjeta",
 "Enter an amount between £{0} and £{1}.": "Digite um valor entre £{0} e £{1}.",
-"Dismiss": "Dispensar"
+"Dismiss": "Dispensar",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only briefly while on the ground. Not tested on a PS5 yet.": "Armado: a versão do jogo com as armas instaladas (os casulos de metralhadora e de foguetes no Buzzard). Num Xbox, um jogador confirmou que o Valkyrie armado e o Buzzard armado dispararam suas armas, escolhidas na roda de armas, mas só por pouco tempo enquanto estavam no chão. Ainda não testado em um PS5.",
+"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "Num Xbox, um jogador confirmou que isto funciona: um P-{0} LAZER chamado assim chegou, e suas armas funcionaram ao serem escolhidas na roda de armas, mas só por pouco tempo enquanto estava no chão. Um relato anterior no Xbox teve o jogo travando durante a entrega, então guarde uma cópia do seu save antes de tentar."
 }

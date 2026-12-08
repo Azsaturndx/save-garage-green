@@ -1,9 +1,11 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""A ScooterBrothers call on a save that isn't a PS5 one (1.55.0, domfix-155). The call was only ever tested on a PS5,
-and on an Xbox a P-996 LAZER called the PS5-tested way crashed the game while it was being delivered (Discord #issues,
-7 Dec 2026, 1.54.0). Save Garage writes an Xbox save's vehicles exactly as a PS5 one's, so the page says so in plain
-text on an Xbox (or PC build) save: under a call being added, under an aircraft standout's call, and on an aircraft
-standout's card. The option itself stays."""
+"""A ScooterBrothers call on a save that isn't a PS5 one (1.55.0, domfix-155; reworded 1.56.0, armedxbox-195). The
+first player confirmation came on an Xbox (GitHub #195, bruhmometum): a called P-996 LAZER arrived and its weapons
+fired, picked on the weapon wheel, though the swap only held while on the ground. An earlier Xbox report (Discord
+#issues, 7 Dec 2026, 1.54.0) had one crash while being delivered, so the note still asks for a backup. Save Garage
+writes an Xbox save's vehicles exactly as a PS5 one's, so the page shows the note on an Xbox (or PC build) save:
+under a call being added, under an aircraft standout's call, and on an aircraft standout's card. The option itself
+stays, and the GA_CALL_PS5_ONLY const name is kept from when this was a PS5-only warning."""
 import json
 from pathlib import Path
 import re
@@ -12,8 +14,9 @@ import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTE = ('Tested on a PS5 only. On an Xbox, a P-996 LAZER called this way crashed the game while it was being delivered, '
-        'so keep a copy of your save before you try it.')
+NOTE = ('On an Xbox a player confirmed this works: a P-996 LAZER called this way arrived, and its weapons worked when '
+        'picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while '
+        'being delivered, so keep a copy of your save before you try it.')
 KEY = NOTE.replace('P-996', 'P-{0}')          # the translation key: numbers are {0}, {1}, ... (ui/i18n.js)
 
 UI_SCRIPT = r'''
@@ -75,7 +78,6 @@ class Text(unittest.TestCase):
             self.assertEqual(re.findall(r'\{\d\}', d[KEY]), ['{0}'], f.name)
             self.assertIn('LAZER', d[KEY], f.name)
             self.assertIn('Xbo', d[KEY], f.name)                   # Polish declines it (Xboksie)
-            self.assertIn('PS5', d[KEY], f.name)
 
 
 @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')

@@ -5993,7 +5993,6 @@
 "The Police spec switch below puts this car on it.": "下の「警察スペック」スイッチでこの車を警察スペックにします。",
 "That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "そのラッピング、ライトのパターン、サイレン音は、ゲームがこの車種に与えるものではないため、何も書き込まれませんでした。",
 "Armed (experimental)": "武装（実験的）",
-"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "武装：武器を装備したゲーム内のバージョンです（Buzzardでは機銃ポッドとロケットポッド）。まだPS5でテストされていません。車両の武器はウェポンホイールで選びます。",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "車両の武器はウェポンホイールで選びます。車両に乗った状態でウェポンホイールのボタンを長押ししてください。",
 "Will be armed": "武装予定",
 "For looks only: a bag worn in an outfit holds nothing.": "見た目だけです。衣装で身に着けたバッグには何も入りません。",
@@ -6349,7 +6348,6 @@
 "Jason’s phone": "Jason の電話",
 "Lucia’s phone": "Lucia の電話",
 "Nate’s phone": "Nate の電話",
-"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "テストは PS5 のみです。Xbox では、この方法で呼んだ P-{0} LAZER の配達中にゲームがクラッシュしました。試す前にセーブデータのコピーを残しておいてください。",
 "The Xbox app’s sign-in didn’t start on this ARM PC": "この ARM PC では Xbox アプリのサインインが開始されませんでした",
 "Install the latest Windows updates in Settings, then Windows Update.": "設定 → Windows Update で最新の Windows 更新プログラムをインストールしてください。",
 "If it still fails, use a PC with an Intel or AMD processor.": "それでも失敗する場合は、Intel または AMD のプロセッサーを搭載した PC を使ってください。",
@@ -6799,5 +6797,7 @@
 "Amount in pounds": "ポンド単位の金額",
 "Tip": "チップ",
 "Enter an amount between £{0} and £{1}.": "£{0} から £{1} までの金額を入力してください。",
-"Dismiss": "閉じる"
+"Dismiss": "閉じる",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only briefly while on the ground. Not tested on a PS5 yet.": "武装：武器を装備したゲーム内のバージョンです（Buzzardでは機銃ポッドとロケットポッド）。Xboxでは、武装したValkyrieと武装したBuzzardの武器が、ウェポンホイールで選んで発射できたとプレイヤーから報告がありました。ただし地上にいる間だけ、しかも短い間だけです。まだPS5でテストされていません。",
+"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "Xboxでは、これが動作するとプレイヤーから報告がありました。この方法で呼んだP-{0} LAZERが到着し、ウェポンホイールで選ぶと武器が使えました。ただし地上にいる間だけ、しかも短い間だけです。以前のXboxの報告では配達中にクラッシュしたので、試す前にセーブデータのコピーを残しておいてください。"
 }
