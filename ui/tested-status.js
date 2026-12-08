@@ -30,13 +30,18 @@
     // top-level edit sections (each shows its badge in its section header)
     money: 'both',          // bank, savings, stats: PS5 owner 30 Nov/1 Dec; Xbox money, BuckMe, stats: NeoK182, LotteWS
     guns: 'ps5',            // add guns, weapon variants, ammo: owner 27 Nov. Xbox gun writes not confirmed (sticky bombs failed)
-    completion: 'ps5',      // 100% owner 1 Dec; the 1010 x Grotti collab is also Xbox-confirmed (see xboxcloud below)
-    world: 'ps5',           // health, armour, time of day, map reveal, four bars: README World row, owner
+    completion: 'both',     // 100% owner 1 Dec (PS5); Xbox Series S perrytheplatypus7610 (1.55.0, 4,600+ edits in one
+                            // upload): collectible cards, drone challenges and several achievements unlocked on load,
+                            // plus the 1010 x Grotti collab (NeoK182, jays8043, Bruh Momentum, noble_tiger_08671)
+    world: 'ps5',           // health, armour, time of day, map reveal, four bars: README World row, owner. Xbox skills
+                            // and special meter: one Series S tester only (perrytheplatypus7610), so not flipped yet
     wardrobe: 'untested',   // core clothing and saved outfits are PS5-tested, but most of the section is experimental
     garage: 'untested',     // adding a car with a donor is PS5-tested, but calling an added car is the weak point
     // transfer sections (kept here for the owner; not surfaced on an edit header)
     sendback: 'ps5',        // send-back on 01000000 consoles: #7 ImNotTom, NandoWalker
-    xboxcloud: 'xbox',      // Xbox cloud download and send-back on Windows: LotteWS, NeoK182, jays8043, mezy
+    xboxcloud: 'xbox',      // Xbox cloud download and send-back on Windows: LotteWS, NeoK182, jays8043, mezy; also
+                            // Windows 11 ARM64 end-to-end (#187, ultrasliver259-ux) and a Series S end-to-end run of
+                            // 4,600+ edits (perrytheplatypus7610)
     // feature-level crash flags, curated for specific cards as the owner wires them in. crashwarn-156 writes the
     // detailed warning; this map only holds the short status.
     marshall: 'maycrash',       // '20 Marshall: README Vehicles lists it tested, but 3 spawn-crash reports on 8 Dec

@@ -46,6 +46,17 @@ class Render(unittest.TestCase):
         self.assertIn('class="risk tested tested-badge"', badge_guns)
         self.assertIn('Tested on PS5', badge_guns)
 
+    def test_completion_is_tested_on_both_after_the_xbox_series_s_run(self):
+        # Xbox Series S end-to-end (perrytheplatypus7610, 1.55.0): collectible cards, drone challenges and achievements
+        # on load, plus the 1010 x Grotti collab Xbox confirmations, lift completion from PS5-only to both
+        out = render("const T = globalThis.SGTested;"
+                     "console.log(T.status('completion'));"
+                     "console.log(T.badge('completion'));")
+        status_completion, badge_completion = out.splitlines()
+        self.assertEqual(status_completion, 'both')
+        self.assertIn('class="risk tested tested-badge"', badge_completion)
+        self.assertIn('Tested on PS5 and Xbox', badge_completion)
+
     def test_an_untested_feature_shows_a_yellow_not_tested_badge(self):
         out = render("const T = globalThis.SGTested;"
                      "console.log(T.status('wardrobe'));"
@@ -80,7 +91,7 @@ class Render(unittest.TestCase):
 
 class MapMatchesMatrix(unittest.TestCase):
     """A sample of the map, checked against dev_scratch/research/tested-matrix.md."""
-    SAMPLE = {'money': 'both', 'guns': 'ps5', 'completion': 'ps5', 'world': 'ps5',
+    SAMPLE = {'money': 'both', 'guns': 'ps5', 'completion': 'both', 'world': 'ps5',
               'wardrobe': 'untested', 'garage': 'untested', 'sendback': 'ps5', 'xboxcloud': 'xbox',
               'marshall': 'maycrash', 'calledCar': 'maycrash', 'policeLambo': 'crashes',
               'scooterAircraft': 'crashes', 'pulsebike': 'crashes'}
