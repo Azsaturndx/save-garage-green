@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "Usar o grupo do Save Garage para destravar e travar saves",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Seu save criptografado e o ID da conta da PlayStation dele são descriptografados e criptografados na PS5 com jailbreak de um voluntário da comunidade, que você não controla. Eles ficam só na memória daquele console durante o trabalho e não são armazenados nem registrados. Isto é diferente do próprio serviço de backup do Save Garage acima. Deixe desligado se preferir que seu save nunca passe pelo console de um estranho.",
 "A community console in the Save Garage pool is working on it": "Um console da comunidade no grupo do Save Garage está trabalhando nele",
-"Trying a community console in the Save Garage pool": "Tentando um console da comunidade no grupo do Save Garage"
+"Trying a community console in the Save Garage pool": "Tentando um console da comunidade no grupo do Save Garage",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "O Save Garage é feito e mantido por HGM, junto com as pessoas que contribuem abrindo pull requests.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "É muito trabalho para uma equipe muito pequena, e são as doações que o mantêm funcionando e gratuito.",
+"If it helped you, a tip keeps it going.": "Se ele te ajudou, uma gorjeta ajuda a mantê-lo.",
+"Or enter another amount": "Ou digite outro valor",
+"Amount in pounds": "Valor em libras",
+"Tip": "Gorjeta",
+"Enter an amount between £{0} and £{1}.": "Digite um valor entre £{0} e £{1}.",
+"Dismiss": "Dispensar"
 }

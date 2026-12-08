@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "De Save Garage-pool gebruiken om savegames te ont- en vergrendelen",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Je versleutelde savegame en de bijbehorende PlayStation-account-ID worden ont- en versleuteld op de gejailbreakte PS5 van een vrijwilliger uit de community, die jij niet beheert. Ze blijven alleen voor de klus in het geheugen van die console en worden niet opgeslagen of gelogd. Dit is iets anders dan de eigen back-updienst van Save Garage hierboven. Laat dit uit als je liever hebt dat je savegame nooit via de console van een onbekende gaat.",
 "A community console in the Save Garage pool is working on it": "Een communityconsole in de Save Garage-pool werkt eraan",
-"Trying a community console in the Save Garage pool": "Een communityconsole in de Save Garage-pool wordt geprobeerd"
+"Trying a community console in the Save Garage pool": "Een communityconsole in de Save Garage-pool wordt geprobeerd",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage wordt gemaakt en beheerd door HGM, samen met de mensen die pull requests indienen.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "Het is veel werk voor een heel klein team, en donaties zijn wat het draaiende en gratis houdt.",
+"If it helped you, a tip keeps it going.": "Als het je heeft geholpen, houdt een fooi het draaiende.",
+"Or enter another amount": "Of voer een ander bedrag in",
+"Amount in pounds": "Bedrag in pond",
+"Tip": "Fooi",
+"Enter an amount between £{0} and £{1}.": "Voer een bedrag tussen £{0} en £{1} in.",
+"Dismiss": "Sluiten"
 }

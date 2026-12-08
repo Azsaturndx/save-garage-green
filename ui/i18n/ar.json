@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "استخدام تجمّع Save Garage لفك وقفل اللعب المحفوظ",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "يتم فك تشفير لعبتك المحفوظة المشفّرة ومعرّف حساب PlayStation الخاص بها وتشفيرهما على جهاز PS5 مخترَق لمتطوّع من المجتمع لا تتحكم فيه. يُحتفظ بهما في ذاكرة تلك المنصة طوال المهمة فقط، ولا يُخزّنان ولا يُسجّلان. هذا شيء مختلف عن خدمة Save Garage الاحتياطية الخاصة بها في الأعلى. اترك هذا موقفاً إذا كنت تفضّل ألا تمرّ لعبتك المحفوظة أبداً عبر منصة غريب.",
 "A community console in the Save Garage pool is working on it": "منصة مجتمع في تجمّع Save Garage تعمل عليها",
-"Trying a community console in the Save Garage pool": "جارٍ تجربة منصة مجتمع في تجمّع Save Garage"
+"Trying a community console in the Save Garage pool": "جارٍ تجربة منصة مجتمع في تجمّع Save Garage",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "يتم تطوير Save Garage وتشغيله بواسطة HGM، مع المساهمين الذين يفتحون طلبات السحب (pull requests).",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "إنه عمل كبير بالنسبة لفريق صغير جدًا، والتبرعات هي ما تبقيه مستمرًا ومجانيًا.",
+"If it helped you, a tip keeps it going.": "إذا ساعدك، فإن إكرامية بسيطة تساعد على استمراره.",
+"Or enter another amount": "أو أدخل مبلغًا آخر",
+"Amount in pounds": "المبلغ بالجنيه الإسترليني",
+"Tip": "إكرامية",
+"Enter an amount between £{0} and £{1}.": "أدخل مبلغًا بين £{0} و£{1}.",
+"Dismiss": "إغلاق"
 }

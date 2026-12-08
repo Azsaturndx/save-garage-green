@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "Usa il pool di Save Garage per sbloccare e bloccare i salvataggi",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Il tuo salvataggio cifrato e l’ID del suo account PlayStation vengono decifrati e cifrati sulla PS5 con jailbreak di un volontario della comunità, che non controlli. Restano solo nella memoria di quella console per la durata del lavoro e non vengono memorizzati né registrati. È una cosa diversa dal servizio di backup di Save Garage qui sopra. Lascia questo disattivato se preferisci che il tuo salvataggio non passi mai per la console di uno sconosciuto.",
 "A community console in the Save Garage pool is working on it": "Una console della comunità nel pool di Save Garage ci sta lavorando",
-"Trying a community console in the Save Garage pool": "Tentativo con una console della comunità nel pool di Save Garage"
+"Trying a community console in the Save Garage pool": "Tentativo con una console della comunità nel pool di Save Garage",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage è creato e gestito da HGM, insieme alle persone che contribuiscono aprendo delle pull request.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "È molto lavoro per un team molto piccolo, e sono le donazioni a tenerlo in vita e gratuito.",
+"If it helped you, a tip keeps it going.": "Se ti è stato utile, una mancia aiuta a mantenerlo.",
+"Or enter another amount": "Oppure inserisci un altro importo",
+"Amount in pounds": "Importo in sterline",
+"Tip": "Mancia",
+"Enter an amount between £{0} and £{1}.": "Inserisci un importo tra £{0} e £{1}.",
+"Dismiss": "Chiudi"
 }

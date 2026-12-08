@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "Usar el grupo de Save Garage para desbloquear y bloquear partidas",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Tu partida cifrada y el ID de su cuenta de PlayStation se descifran y se cifran en la PS5 con jailbreak de un voluntario de la comunidad, que no controlas. Solo se guardan en la memoria de esa consola durante el trabajo, y no se almacenan ni se registran. Esto es distinto del propio servicio de respaldo de Save Garage de arriba. Déjalo desactivado si prefieres que tu partida nunca pase por la consola de un desconocido.",
 "A community console in the Save Garage pool is working on it": "Una consola de la comunidad del grupo de Save Garage está trabajando en ella",
-"Trying a community console in the Save Garage pool": "Probando una consola de la comunidad del grupo de Save Garage"
+"Trying a community console in the Save Garage pool": "Probando una consola de la comunidad del grupo de Save Garage",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage está hecho y gestionado por HGM, junto con las personas que colaboran abriendo pull requests.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "Es mucho trabajo para un equipo muy pequeño, y las donaciones son lo que lo mantiene en marcha y gratis.",
+"If it helped you, a tip keeps it going.": "Si te ayudó, una propina ayuda a mantenerlo.",
+"Or enter another amount": "O introduce otra cantidad",
+"Amount in pounds": "Cantidad en libras",
+"Tip": "Propina",
+"Enter an amount between £{0} and £{1}.": "Introduce una cantidad entre £{0} y £{1}.",
+"Dismiss": "Descartar"
 }

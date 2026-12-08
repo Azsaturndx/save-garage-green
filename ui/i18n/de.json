@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "Den Save-Garage-Pool zum Ent- und Verschlüsseln von Spielständen nutzen",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Dein verschlüsselter Spielstand und seine PlayStation-Konto-ID werden auf der jailbreakten PS5 einer freiwilligen Person aus der Community ent- und verschlüsselt, die du nicht kontrollierst. Sie bleiben nur für den Vorgang im Speicher dieser Konsole und werden nicht gespeichert oder protokolliert. Das ist etwas anderes als der eigene Ersatzdienst von Save Garage weiter oben. Lass das aus, wenn dein Spielstand lieber nie über die Konsole eines Fremden laufen soll.",
 "A community console in the Save Garage pool is working on it": "Eine Community-Konsole im Save-Garage-Pool bearbeitet ihn",
-"Trying a community console in the Save Garage pool": "Eine Community-Konsole im Save-Garage-Pool wird versucht"
+"Trying a community console in the Save Garage pool": "Eine Community-Konsole im Save-Garage-Pool wird versucht",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage wird von HGM entwickelt und betrieben, zusammen mit den Mitwirkenden, die Pull Requests einreichen.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "Das ist viel Arbeit für ein sehr kleines Team, und Spenden sind es, die es am Laufen und kostenlos halten.",
+"If it helped you, a tip keeps it going.": "Wenn es dir geholfen hat, hält ein Trinkgeld es am Laufen.",
+"Or enter another amount": "Oder gib einen anderen Betrag ein",
+"Amount in pounds": "Betrag in Pfund",
+"Tip": "Trinkgeld",
+"Enter an amount between £{0} and £{1}.": "Gib einen Betrag zwischen £{0} und £{1} ein.",
+"Dismiss": "Schließen"
 }

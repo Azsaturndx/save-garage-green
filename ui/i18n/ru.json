@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "Использовать пул Save Garage для расшифровки и зашифровки сохранений",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Твоё зашифрованное сохранение и идентификатор его учётной записи PlayStation расшифровываются и зашифровываются на взломанной PS5 добровольца из сообщества, которую ты не контролируешь. Они хранятся только в памяти этой консоли на время задачи и не сохраняются и не записываются в журнал. Это не то же самое, что собственный резервный сервис Save Garage выше. Оставь это выключенным, если предпочитаешь, чтобы твоё сохранение никогда не проходило через консоль незнакомца.",
 "A community console in the Save Garage pool is working on it": "Консоль сообщества в пуле Save Garage работает над ним",
-"Trying a community console in the Save Garage pool": "Пробуется консоль сообщества в пуле Save Garage"
+"Trying a community console in the Save Garage pool": "Пробуется консоль сообщества в пуле Save Garage",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage создаёт и поддерживает HGM вместе с участниками, которые присылают пул-реквесты.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "Это большая работа для очень маленькой команды, и именно пожертвования позволяют проекту продолжаться и оставаться бесплатным.",
+"If it helped you, a tip keeps it going.": "Если он вам помог, чаевые помогают ему продолжаться.",
+"Or enter another amount": "Или введите другую сумму",
+"Amount in pounds": "Сумма в фунтах",
+"Tip": "Чаевые",
+"Enter an amount between £{0} and £{1}.": "Введите сумму от £{0} до £{1}.",
+"Dismiss": "Закрыть"
 }

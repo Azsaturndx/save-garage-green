@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "Utiliser le pool Save Garage pour déverrouiller et verrouiller les sauvegardes",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Ta sauvegarde chiffrée et l’identifiant de son compte PlayStation sont déchiffrés et chiffrés sur la PS5 jailbreakée d’un bénévole de la communauté, que tu ne contrôles pas. Ils ne restent que dans la mémoire de cette console pendant le travail, et ne sont ni stockés ni journalisés. C’est différent du propre service de secours de Save Garage ci-dessus. Laisse ceci désactivé si tu préfères que ta sauvegarde ne passe jamais par la console d’un inconnu.",
 "A community console in the Save Garage pool is working on it": "Une console de la communauté du pool Save Garage s’en occupe",
-"Trying a community console in the Save Garage pool": "Essai d’une console de la communauté du pool Save Garage"
+"Trying a community console in the Save Garage pool": "Essai d’une console de la communauté du pool Save Garage",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage est créé et géré par HGM, avec les personnes qui proposent des pull requests.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "C'est beaucoup de travail pour une très petite équipe, et ce sont les dons qui le font vivre et le gardent gratuit.",
+"If it helped you, a tip keeps it going.": "S'il vous a aidé, un pourboire aide à le faire vivre.",
+"Or enter another amount": "Ou saisissez un autre montant",
+"Amount in pounds": "Montant en livres",
+"Tip": "Pourboire",
+"Enter an amount between £{0} and £{1}.": "Saisissez un montant entre £{0} et £{1}.",
+"Dismiss": "Fermer"
 }

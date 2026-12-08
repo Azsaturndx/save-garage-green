@@ -6786,5 +6786,13 @@
 "Use the Save Garage pool to unlock and lock saves": "セーブのロック解除とロックに Save Garage プールを使う",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "暗号化されたセーブとその PlayStation アカウント ID は、あなたが管理していないコミュニティの有志の脱獄済み PS5 で復号化・暗号化されます。作業中の間だけそのコンソールのメモリに保持され、保存も記録もされません。これは上の Save Garage 自身のバックアップサービスとは別のものです。セーブを知らない人のコンソールに通したくなければ、これはオフのままにしてください。",
 "A community console in the Save Garage pool is working on it": "Save Garage プールのコミュニティコンソールが処理しています",
-"Trying a community console in the Save Garage pool": "Save Garage プールのコミュニティコンソールを試しています"
+"Trying a community console in the Save Garage pool": "Save Garage プールのコミュニティコンソールを試しています",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage は HGM が、プルリクエストを送ってくれる協力者とともに制作し、運営しています。",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "とても小さなチームにとっては大変な作業で、無料で続けていけるのは寄付のおかげです。",
+"If it helped you, a tip keeps it going.": "役に立ったなら、チップが運営の支えになります。",
+"Or enter another amount": "または別の金額を入力",
+"Amount in pounds": "ポンド単位の金額",
+"Tip": "チップ",
+"Enter an amount between £{0} and £{1}.": "£{0} から £{1} までの金額を入力してください。",
+"Dismiss": "閉じる"
 }

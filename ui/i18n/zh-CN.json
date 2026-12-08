@@ -6789,5 +6789,13 @@
 "Use the Save Garage pool to unlock and lock saves": "使用 Save Garage 池来解锁和锁定存档",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "你的加密存档及其 PlayStation 账号 ID 会在一位你无法掌控的社区志愿者的越狱 PS5 上被解密和加密。它们仅在任务期间保留在该主机的内存中，不会被存储或记录。这与上面 Save Garage 自己的备用服务是不同的。如果你宁愿自己的存档永远不经过陌生人的主机，请保持关闭。",
 "A community console in the Save Garage pool is working on it": "Save Garage 池中的一台社区主机正在处理它",
-"Trying a community console in the Save Garage pool": "正在尝试 Save Garage 池中的一台社区主机"
+"Trying a community console in the Save Garage pool": "正在尝试 Save Garage 池中的一台社区主机",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage 由 HGM 制作和维护，还有提交 pull request 的贡献者一起参与。",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "对一个很小的团队来说，这是很大的工作量，是捐赠让它得以持续并保持免费。",
+"If it helped you, a tip keeps it going.": "如果它帮到了你，一点打赏就能让它继续下去。",
+"Or enter another amount": "或输入其他金额",
+"Amount in pounds": "以英镑为单位的金额",
+"Tip": "打赏",
+"Enter an amount between £{0} and £{1}.": "请输入 £{0} 到 £{1} 之间的金额。",
+"Dismiss": "关闭"
 }
