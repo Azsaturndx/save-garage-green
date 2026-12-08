@@ -10,7 +10,8 @@ THE TABLES (section e4fcc5fa, CodeSaveBlock; unchanged from collectibles.py)
   722 and 887 entries in every save copy, same keys in the same order; unfound = all zero; found = stateFlags 5; a
   Kenton treasure returned to him = stateFlags 7 (see KENTON). turnedInCounts is 0 in the owner's saves; the 100%
   save (VIC) has 1 on 39 cards, all among its 55 genuinely found, with lifetimemoneyearned.soldsportscards $7,090
-  and numcollected.<3207163f> 3 (39 = 3 x 13: probably card sets turned in). Read and reported, never written.
+  and numcollected.sportcardsetscompleted 3 (1.56.0: 3207163f cracked; the three sets VIC completed in play, see CARDS
+  BACK, not the cards turned in). Read and reported, never written.
 
 WHICH KEY IS WHICH (names are joaat of lower-case strings; '#' = members of a numbered family whose prefix is not
 cracked, grouped by inverting joaat over the numeric suffix)
@@ -149,6 +150,57 @@ CARD SETS (1.55.0, experimental 'cardsets'; choice['cards'] = 'sets_but_one', ne
   real pickup, which then completes the set, in case Don't Touch My Deck only counts at a pickup. In five teams (amhero,
   eduni, joh, n1n, ratface) every player has three or more colours, so three cards stay. A team where every player has a
   card touched is left as it is (no player left). Logged as card_sets_left_open with the cards left on the map.
+
+CARDS BACK (1.56.0, GitHub #121, experimental 'cardsback'; choice['repair'] 'cards_back' with choice['card_sets'])
+  Players whose cards an older bulk edit marked all found can't earn Don't Touch My Deck: every pickup "completes" a
+  set that is complete already, and the trophy stays at 0 of 3 (#121, BrokenGPU and sauronshotdogs on a PS5, also after
+  1.55.0's Give the missing cards). The evidence (111 distinct saves on the development machine, read only):
+    * The counter. numcollected.3207163f = joaat('sportcardsetscompleted') (cracked for 1.56.0) is 3 in VIC and 0 in
+      every other save. VIC is the one save with sets completed in play: BY Wrestling (12 players), Delights (18) and
+      Hooker (12, all 24 colours) have every player found with the player's own timestamps, from before the sweep that
+      marked the other 425 cards; the other 15 sets have at most one player of their own. numcollected.allsets equals
+      collectiblesetscompleted (Kenton) + sportcardsetscompleted in every save not edited on that row (VIC 6 + 3 = 9,
+      SARC0001 8 + 0). So the game counts a set when it completes it, and Don't Touch My Deck (three sets) most likely
+      follows this counter.
+    * A pickup on a swept save doesn't count. saves/SARC0000 (479 found by a sweep, then played): The Educated Woman
+      (Blue) picked up again, (pickup time, 5, 2, 0), numcollected.collectiblecards 480 -> 481, and
+      sportcardsetscompleted stayed 0, although the game said the Am Hero set was complete (#121). The game counts a
+      set only when the pickup completes a set that was incomplete before it.
+    * Nothing else records a set: the 18 set names (CollectibleCards<Team>Set, the TwistIt list) are in no section of
+      any save, no Discovery category follows the cards, and the 480 card keys appear in no other section.
+    * Unfound is (0, 0, 0, 0): every card the game never saw picked up, in every game-written save (SARC0001: 328 of
+      them), and no game-written save holds the item of a card at (0, 0, 0, 0). Held cards are always one qty-1
+      main-list pocket row (262 rows, 0 exceptions). A sold card is (7, 1, 1) without its item (120); one sold card
+      picked up again is (7, 2, 1) with its item, so sold cards come back to the map and are picked up as new.
+    * Which cards complete a set isn't settled: VIC's three sets have every colour of every player, and SARC0001's
+      152 cards (at most 10 of 12 players in a set) complete none. Putting all colours of one player back makes the set
+      incomplete whether the game wants every player or every card.
+  So the repair puts one player of each chosen set back where the game keeps a card it never saw picked up: every entry
+  of that player that a bulk edit marked goes back to (0, 0, 0, 0) (all four columns), and its card item, when a
+  pocket holds it (1.55.0's Give the missing cards, or a duplicate pickup), comes out (items.drop_pocket_rows). Then the
+  set is incomplete again, the card should be back on the map, and the player's own pickup is the one that completes
+  the set. Per set (_back_plan, from _card_kind: 'zero', 'bulk' = (t, 5, 1, 0) with a SWEEP_MIN stamp, 'again' =
+  (t, 5, 2+, 0), 'own' = anything else):
+    ready    the player with no card of their own (no 'own' entry) and the fewest entries to reset, whose held items
+             are all removable pocket rows; in 13 sets that is one card, in the five where every player has three or
+             more colours (Am Hero, Eduni, JOH, N1N, Ratface) all of that player's colours go back, and the player
+             picks each of them up
+    open     a player has no card found at all: the set is incomplete already, nothing to do (so applying it again
+             changes nothing)
+    counted  every player has a card of their own: completed in play, which the game counted, so it is never reopened
+             (and sportcardsetscompleted / allsets never need lowering)
+    stuck    every candidate holds a card in a row of another shape (refused if asked for: card_set_not_offered)
+  Counters: numcollected.collectiblecards and numcollected.collectibles, the two a pickup raises, go down by the
+  foundCounts reset, never below what the cards still found and not bulk-marked add up to (SARC0009's tool raised
+  neither: 4 for 479 found, kept). The card sets percentage (totalprogressmade.soldsportscards) is left as it is: no
+  game-written save has a set completed without an edit, so how the game writes it is unknown. Refused with
+  'cards' in the same edit (bad_request), unknown set (unknown_card_set), an unreadable inventory (items_layout).
+  On the 26 swept saves here: 18 sets ready (VIC: 15, its three own sets counted), 25 to 28 entries reset, the
+  second run changes nothing; on the 85 others nothing is offered.
+  Not tested on a PS5: whether the card is back on the map, whether the pickup then completes the set and moves
+  sportcardsetscompleted and the trophy, and whether the game rewrites the card sets percentage (it may write it from
+  its own count). A set completed by a real pickup after 1.55.0's card-sets pick is 'ready' (its other players are
+  bulk-marked); reopening it could make the game count it twice, which only raises the counters.
 
 WYMAN'S SHELLS (1.55.0, GitHub #166)
   WYMAN_SHELLS_ALL: the 15 keys the game's GameShape container americasstory000/collectibles/excon.zmt (layer
@@ -351,7 +403,9 @@ KENTON_TREASURES = (0x82c98b2b, 0x6582624d, 0xee45df9f, 0xd6057100, 0xdf7ca845, 
                     0x5e98f6be, 0x2b67b3f1, 0x52ca3266, 0x653a219b, 0x521b7e54, 0x0f8ac5dd, 0x6c8870a3, 0x2b02365a,
                     0x4254a188, 0xa539f30a, 0x2708959b, 0x2e399177, 0x6dab17f2, 0xeed658e3)
 KENTON_SETS = ('numcollected', 'collectiblesetscompleted')  # dc34099e, story000: the KENTON SETS COMPLETED counter
-CARD_SETS_TURNED_IN = ('numcollected', 0x3207163f)          # 3 in VIC for 39 cards turned in (name not cracked)
+CARD_SETS_DONE = ('numcollected', 'sportcardsetscompleted')  # 3207163f, cracked 1.56.0: card sets completed (CARDS BACK)
+CARD_SETS_TURNED_IN = CARD_SETS_DONE                         # its 1.55.0 name (read as 'setsTurnedIn')
+ALL_SETS = ('numcollected', 'allsets')                       # Kenton's sets + the card sets in every game-written save
 CARDS = [int(x, 16) for x in ''.join((
     '00f01fa2 02d39699 0343c784 048d7be0 049e23a3 050c218c 06c445b2 077e70f7 08c8f7c2 08fb3d65 092176f0 0a211716 ',
     '0ae56874 0b5e4e80 0c8425d7 0d803ab7 0da43565 0db76332 0de8779b 0ec8cc84 0f292365 0f489d54 1012f014 10154655 ',
@@ -622,6 +676,78 @@ def _sets_plan(tabs):
     return plan
 
 
+def _card_kind(e, stamps):
+    """What a card's entry says about it (CARDS BACK): 'zero' (never found, all four columns 0, as the game writes every
+    card not picked up), 'bulk' ((t, 5, 1, 0) with a timestamp SWEEP_MIN or more entries share: a bulk edit marked it),
+    'again' ((t, 5, 2 or more, 0): picked up again after a bulk edit marked it, the #121 duplicate pickup) or 'own'
+    (anything else: picked up in play, sold or turned in)."""
+    if not any(e):
+        return 'zero'
+    if e[1] == DONE and e[3] == 0 and e[2] == 1 and stamps.get(e[0], 0) >= SWEEP_MIN:
+        return 'bulk'
+    if e[1] == DONE and e[3] == 0 and e[2] >= 2:
+        return 'again'
+    return 'own'
+
+
+def _back_plan(tabs, stamps, rows):
+    """CARDS BACK: per team, the player whose cards would go back on the map. rows: items.pocket_rows of the card items
+    ({item: [(who, ok)]}). -> [{'team', 'name', 'status', 'player', 'keys', 'pockets'}], status:
+      open     a player of the set has no card found at all, so the set is incomplete already ('player' is that one,
+               the fewest cards first): nothing to put back
+      counted  every player of the set has a card found in play (own): the set was completed by real pickups, which is
+               when the game counts it (numcollected.sportcardsetscompleted), so it is never reopened
+      ready    'player' is one with no card found in play and at least one marked by a bulk edit (bulk or again), whose
+               held card items are all pocket rows the edit can take out; 'keys' are the entries that go back to zero
+               (bulk and again; the player's never-found colours are zero already), the fewest first
+      stuck    every player without a card found in play holds a card item in a row of another shape"""
+    out = []
+    for team in CARD_TEAMS:
+        players = collections.OrderedDict()
+        for k in CARDS:
+            if CARD_TEAM[k] == team:
+                players.setdefault(CARD_PLAYER[k], []).append(k)
+        kind = {k: _card_kind(_entry(tabs, 'I', tabs['I']['pos'][k][0]), stamps) for ks in players.values() for k in ks}
+        d = {'team': team, 'name': carddata.TEAM_NAMES[team], 'status': None, 'player': None, 'keys': [], 'pockets': {}}
+        zero = [p for p, ks in players.items() if all(kind[k] == 'zero' for k in ks)]
+        if zero:
+            p = min(zero, key=lambda x: len(players[x]))
+            d.update(status='open', player=p, keys=list(players[p]))
+            out.append(d)
+            continue
+        if all(any(kind[k] == 'own' for k in ks) for ks in players.values()):
+            d['status'] = 'counted'
+            out.append(d)
+            continue
+        cands = []
+        for p, ks in players.items():
+            if any(kind[k] == 'own' for k in ks):
+                continue
+            back = [k for k in ks if kind[k] in ('bulk', 'again')]
+            held = [x for k in back for x in rows.get(CARD_ITEM[k], [])]
+            if back and all(ok for _, ok in held):
+                cands.append((len(back), len(ks), p, back, held))
+        if not cands:
+            d['status'] = 'stuck'
+            out.append(d)
+            continue
+        n, _, p, back, held = min(cands, key=lambda c: c[:2])         # min() keeps the first in CARDS order on a tie
+        pockets = collections.Counter(who for who, _ in held)
+        d.update(status='ready', player=p, keys=back, pockets=dict(pockets))
+        out.append(d)
+    return out
+
+
+def _back_rows(b):
+    """items.pocket_rows of the 480 card items, or None when the inventory can't be read at all."""
+    import items
+    import money
+    try:
+        return items.pocket_rows(b, CARD_ITEM.values())
+    except (fl.FeatureError, money.SaveError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return None
+
+
 def _card_items(b, tabs):
     """{'held', 'missing', 'sold'} of the card items, or None when the inventory can't be read: held = cards
     found (5) whose item some inventory holds, missing = found without it (the #121 case), sold = cards at 7."""
@@ -741,6 +867,15 @@ def read(b):
     card_e = [_entry(tabs, I, tabs[I]['pos'][k][0]) for k in CARDS if k in tabs[I]['pos']]
     card_items = _card_items(b, tabs)
     plan = _sets_plan(tabs)
+    back_rows = _back_rows(b)
+    back = None if back_rows is None else _back_plan(tabs, stamps, back_rows)
+    back_read = None if back is None else {
+        'teams': [{'team': x['team'], 'name': x['name'], 'status': x['status'], 'player': x['player'],
+                   'cards': [CARD_LABEL[k] for k in x['keys']], 'keys': [fl.hexid(k) for k in x['keys']],
+                   'pockets': x['pockets']} for x in back],
+        'ready': [x['team'] for x in back if x['status'] == 'ready'],
+        'open': [x['team'] for x in back if x['status'] == 'open'],
+        'counted': [x['team'] for x in back if x['status'] == 'counted']}
     try:
         import guns
         active = guns._active_character(b)
@@ -759,7 +894,9 @@ def read(b):
                                    'toMark': sum(1 for k in p['mark'] if not any(_entry(tabs, I, tabs[I]['pos'][k][0])))}
                                   for p in plan],
                         'open': sum(1 for p in plan if p['player']),
-                        'toMark': sum(1 for p in plan for k in p['mark'] if not any(_entry(tabs, I, tabs[I]['pos'][k][0])))}})
+                        'toMark': sum(1 for p in plan for k in p['mark'] if not any(_entry(tabs, I, tabs[I]['pos'][k][0])))},
+         'setsCompleted': st.value(*CARD_SETS_DONE), 'allSets': st.value(*ALL_SETS),
+         'setsBack': back_read})
     fw = _found(tabs, U, WATCHES.values())
     hideouts = _hideout_watches(tabs, st, stamps)
     cat('watches', 'DISCOVERED STYLES (luxury watches)', len(WATCHES), fw, _line(st, 'styles'),
@@ -825,6 +962,7 @@ def read(b):
     shells = other['wymanShells']['shells']
     other['wymanShells'].update(found=sum(1 for x in shells if x['found']), swept=sum(1 for x in shells if x['swept']))
     repairs = {'cardItems': None if card_items is None else {'missing': card_items['missing'], 'held': card_items['held']},
+               'cardsBack': None if back_read is None else {'ready': back_read['ready'], 'experimental': True},
                'wymanShells': {'swept': [x['key'] for x in shells if x['swept']], 'experimental': True},
                'hideoutWatches': {'stuck': [{'owner': h['owner'], 'name': h['name'], 'watch': h['watch']}
                                             for h in hideouts if h['swept'] and not h['taken']], 'experimental': True}}
@@ -974,8 +1112,9 @@ def _all_found(tabs, edits, name, keys):
     return True
 
 
-REPAIRS = ('card_items', 'wyman_shells', 'hideout_watches')
-REPAIR_EXP = {'wyman_shells': 'wymanshells', 'hideout_watches': 'hideoutwatches'}    # repairs only offered as experiments
+REPAIRS = ('card_items', 'wyman_shells', 'hideout_watches', 'cards_back')
+REPAIR_EXP = {'wyman_shells': 'wymanshells', 'hideout_watches': 'hideoutwatches',     # repairs only offered as experiments
+              'cards_back': 'cardsback'}
 
 
 def _reset(tabs, name, i, edits):
@@ -1009,8 +1148,9 @@ def apply(b, choice=None):
                'card_character': 'lucia' | 'jason',     whose pocket ('give' and the card_items repair)
                'cards': 'all' | [name | hex, ...] | 'sets_but_one'   the last: CARD SETS (experimental 'cardsets', 'give')
                'watch_items': 'skip',                   required for watches (no watch garments are added)
-               'repair': ['card_items' | 'wyman_shells' | 'hideout_watches', ...]   (the last two experimental:
-                                                          'wymanshells', 'hideoutwatches')
+               'repair': ['card_items' | 'wyman_shells' | 'hideout_watches' | 'cards_back', ...]   (the last three
+                                                          experimental: 'wymanshells', 'hideoutwatches', 'cardsback')
+               'card_sets': 'all' | [team, ...],        with 'cards_back': the sets whose player goes back (CARDS BACK)
                'experimental': ['bookswaps', 'magazinestyles', 'flamingos', ...],   required for those
                '<category>': 'all' | [name | hex, ...]} -> (new bytes, log).
     Refused categories raise their code (see REASONS)."""
@@ -1045,6 +1185,17 @@ def apply(b, choice=None):
     sets_pick = 'cards' in cats and choice.get('cards') == 'sets_but_one'
     if sets_pick and ('cardsets' not in exp or card_items != 'give'):
         raise fl.FeatureError('unproven_format' if 'cardsets' not in exp else 'bad_request')
+    back_sets = None
+    if 'cards_back' in repairs:
+        if 'cards' in cats:                       # marking cards found and putting them back are opposite edits
+            raise fl.FeatureError('bad_request')
+        back_sets = choice.get('card_sets')
+        if back_sets != 'all':
+            if isinstance(back_sets, str) or not isinstance(back_sets, (list, tuple)) or not back_sets:
+                raise fl.FeatureError('bad_request')
+            if any(x not in CARD_TEAMS for x in back_sets):
+                raise fl.FeatureError('unknown_card_set')
+            back_sets = list(dict.fromkeys(back_sets))
 
     s = fl.Save(b)
     t = s.text(SEC)
@@ -1112,6 +1263,43 @@ def apply(b, choice=None):
         unmarked['styles'] = unmarked['collectibles'] = len(fixed)
         log.append({'what': 'hideout_watches_reset', 'experimental': True,
                     'hideouts': [{'owner': h['owner'], 'name': h['name'], 'watch': h['watch']} for h in fixed]})
+
+    back_log, back_items, back_cards = None, [], 0
+    if back_sets is not None:                     # CARDS BACK: one player per set back to never found
+        rows = _back_rows(b)
+        if rows is None:
+            raise fl.FeatureError('items_layout')
+        bplan = {x['team']: x for x in _back_plan(tabs, stamps, rows)}
+        want = [x for x in CARD_TEAMS if bplan[x]['status'] == 'ready'] if back_sets == 'all' else back_sets
+        for team in want:
+            if bplan[team]['status'] in ('counted', 'stuck'):
+                raise fl.FeatureError('card_set_not_offered', '%s: %s' % (bplan[team]['name'], bplan[team]['status']))
+        done = [bplan[x] for x in want if bplan[x]['status'] == 'ready']       # 'open': incomplete already, nothing to do
+        reset = [k for x in done for k in x['keys']]
+        if reset:
+            gone = sum(_entry(tabs, 'I', tabs['I']['pos'][k][0])[2] for k in reset)
+            for k in reset:
+                _reset(tabs, 'I', tabs['I']['pos'][k][0], edits)
+            # the counters a pickup raises, lowered by the foundCounts that go, never below what the cards still found
+            # and not bulk-marked add up to (a tool that marked cards without raising them: SARC0009 has 4 for 479)
+            kept = sum(e[2] for k in CARDS for e in [_entry(tabs, 'I', tabs['I']['pos'][k][0])]
+                       if k not in reset and _card_kind(e, stamps) != 'bulk')
+            cur = st.value(NC, 'collectiblecards')
+            if cur is None or st.value(NC, 'collectibles') is None:
+                raise fl.FeatureError('layout_changed')
+            new = min(cur, max(kept, cur - gone))
+            back_cards = cur - new
+            if back_cards:
+                st.set(NC, 'collectiblecards', new, 'numcollected.collectiblecards')
+                st.set(NC, 'collectibles', max(0, st.value(NC, 'collectibles') - back_cards), 'numcollected.collectibles')
+            back_items = [CARD_ITEM[k] for k in reset if CARD_ITEM[k] in rows]
+            back_log = {'what': 'card_sets_back', 'experimental': True, 'label': 'Collectible cards put back on the map',
+                        'from': len(reset), 'to': 0, 'reset': len(reset),
+                        'sets': [{'team': x['team'], 'name': x['name'], 'player': x['player'],
+                                  'cards': [CARD_LABEL[k] for k in x['keys']], 'pockets': x['pockets']} for x in done],
+                        'counterLowered': back_cards, 'setsCompleted': st.value(*CARD_SETS_DONE),
+                        'cardSetPercent': st.value(TP, 'soldsportscards')}
+            log.append(back_log)
 
     # stats: the two lines that have no counter follow the number of entries newly found (or reset)
     for line, members in LINE_SETS.items():
@@ -1196,6 +1384,12 @@ def apply(b, choice=None):
             and discovery.writable_collectible(discovery.collectible_state(out, AHOL_MAP), AHOL_MAP):
         out, mlog = discovery.complete_collectible(out, [AHOL_MAP])
         log += mlog
+    if back_items:                               # CARDS BACK: the cards' pocket rows out, then none may be left
+        import items
+        out, gone_rows = items.drop_pocket_rows(out, back_items)
+        if items.held_items(out, back_items):
+            raise fl.FeatureError('verify_failed')
+        back_log['itemsTakenOut'] = {w: len(v) for w, v in gone_rows.items()}
     if give:                                     # CARD ITEMS: last, on the save as written above
         out, glog = _give_cards(out, tabs, edits, who)
         log += glog

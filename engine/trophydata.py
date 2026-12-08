@@ -54,8 +54,8 @@ REASONS = (
     'gangs',     # a gang clear is written in several places and hands out rewards
     'mirror',    # the Criminal Profile looks like the trophy mirror, never edited
     'gym',       # the last strength level comes from the gym: Save Garage stops Jason's strength one below the top
-    'cards',     # a set counts once the game completes it from the card items and turns it in; the cards edit gives no
-                 # items (GitHub #121, PS5: every card marked found, the trophy stayed at 0 of 3)
+    'cards',     # a set counts when a pickup completes it (numcollected.sportcardsetscompleted); cards marked found
+                 # don't (GitHub #121, PS5: every card marked found, the trophy stayed at 0 of 3)
 )
 
 
@@ -102,10 +102,10 @@ TROPHIES = (
     _s('fair_game', 'Fair Game', BRONZE, 'Hunt a unique animal for Bret.', ('line', 'bret', 1, 'count')),
     # not 'line cardsets' since 1.50.0 (GitHub #121, BrokenGPU on a PS5): with all 480 cards marked found the
     # Collections menu showed them, the cards still lay on the map, a set completed by picking up a duplicate kept the
-    # trophy at 0 of 3, and no card or card set was in the inventory to pawn. In the 100% save VIC, the one save with
-    # sets turned in, 39 cards have turnedInCounts 1 and numcollected.3207163f is 3: the game counts sets completed from
-    # the card items and turned in, which the cards edit can't give (which card key is which item is known for 3 cards,
-    # which card is in which set for none), so a set "minus one card" can't be built either.
+    # trophy at 0 of 3, and no card or card set was in the inventory to pawn. 1.56.0: numcollected.3207163f is
+    # sportcardsetscompleted, 3 in VIC for its three sets completed in play and 0 after a pickup on a swept save, so the
+    # game counts a set only when a pickup completes it; collectibles2 CARDS BACK (experimental) reopens one player per
+    # set on a swept save for that pickup. Not set here: the counter alone has no cards behind it.
     _n('dont_touch_my_deck', "Don't Touch My Deck", SILVER, 'Collect and complete three full card sets.', 'cards'),
     _n('you_wainker', 'You WAiNKer!', SILVER, 'Use the WAiNK app at 100 different spots.', 'waink'),
     _s('one_last_thing', 'One Last Thing', BRONZE, "Complete 50 of the map's challenges.", ('line', 'challenges', 50, 'count')),

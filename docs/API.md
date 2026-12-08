@@ -690,6 +690,24 @@ has this counter too. The `cards` category adds `turnedIn` and `turnedInSum` (ca
 fifth column, `turnedInCounts`), `setsTurnedIn` and `soldDollars`; `tables.turnedIn` counts turned-in entries in the
 whole table. Turned-in entries are never changed, and the column is never written.
 
+1.56.0 (GitHub #121): `setsTurnedIn` is `numcollected.sportcardsetscompleted` (the row once read as 3207163f), the card
+sets the game counted as completed; the `cards` category also has it as `setsCompleted`, with `allSets`
+(`numcollected.allsets`), and `setsBack`: per set (`teams`) its `status` (`ready`, `open`, `counted` or `stuck`), the
+`player` whose cards would go back on the map, their `cards` (labels) and `keys`, and `pockets` (whose pocket holds
+them), plus the `ready`, `open` and `counted` set lists (`null` when the inventory can't be read). `repairs.cardsBack`
+lists the ready sets. The experimental repair puts them back:
+
+```json
+"completion": {"collectibles": {"categories": [], "repair": ["cards_back"], "card_sets": ["swingers", "panic"],
+                                "experimental": ["cardsback"]}}
+```
+
+`card_sets` is `"all"` (every ready set) or a list of set ids (`unknown_card_set` otherwise). Each ready set's entries
+go back to (0, 0, 0, 0) and their card items out of the pocket; `numcollected.collectiblecards` and
+`numcollected.collectibles` go down by the foundCounts reset. A set already open is skipped; a counted or stuck set is
+refused with `card_set_not_offered`; asking for it together with the `cards` category is a `bad_request`. The log line
+is `card_sets_back` (`sets`, `reset`, `counterLowered`, `itemsTakenOut`).
+
 The `flamingos` category also exposes read-only `items`, one for each of the 125 known keys: `suffix`, `name`,
 `hash` (eight lowercase hexadecimal digits), `state`, and `records` (every matching table row, with zero-based
 `index`, `timestamp` and `flags`). `state` is `recorded_found` for flags 5 or 7, `zero` only for timestamp 0 and flag 0,
