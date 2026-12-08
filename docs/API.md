@@ -961,6 +961,16 @@ the power prompt was up (stage `need_power`), `key_timeout` when a transfer-key 
 its keys within its 30 s wait (it gave up, was still waiting or answered later), and `console_timeout` otherwise, for a
 PS5 that didn't answer.
 
+`console_rejected` is the PS5's own refusal of the power request (`0x91`), whatever its result says (1.56.0: before, a
+result whose name has "timeout" in it would have counted as a timeout). Its `detail` names the result from the PS5's
+`SCE_DATA_TRANSFER_ERROR_PROTOCOL_*` list (`vendor/poc/dt_backend.py` `POWER_RESULTS`), for example
+`client rejected Data Transfer with result 0x12 (AUTH_TIMEOUT). The PS5's wait for its power button ran out.`; the page
+gives `0x11` (AUTH_NO_ACCOUNT), `0x12` (AUTH_TIMEOUT) and `0x17` (MISMATCH_HARDWARE) cards of their own. `power_closed`
+(1.56.0): the PS5 closed the connection while the power prompt was up (`EOFError: connection closed after 0/24 bytes`, or
+a reset connection, at stage `need_power`): it went into rest mode or turned off. No automatic second try is made, as one
+straight away can't reach the PS5; the card says to restart the PS5 fully, then download again. While the power prompt
+is up, `job.stageElapsed` gives the seconds it has waited; after 90 s the page says what to check.
+
 Before the power prompt, with nothing downloaded yet, the download starts once more by itself: 5 s after a
 `key_timeout` (stage `key_retry`), and after a `key_rate_limited` once the Retry-After GarlicSaves gave is over (60 s
 when it gave none, 75 s at most; stage `key_rate_wait`). Meanwhile `job.wait` holds the seconds left and `/api/cancel`

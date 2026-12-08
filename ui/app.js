@@ -174,6 +174,7 @@
     cancelled: 'You cancelled this task.',
     not_paired: 'This PS5 isn’t paired yet. Pair it first.',
     power_timeout: 'Go back to the PS5 home screen and try again. The power-button wait timed out.',
+    power_closed: 'The PS5 closed the connection while Save Garage waited for its power button. Restart the PS5 fully, then try again.',
     key_timeout: 'Wait a minute and try again. GarlicSaves’ key service didn’t answer in time, because its worker consoles are busy. Nothing is wrong with your PS5 or Save Garage.',
     key_rate_limited: RATE_LIMITED,
     // GarlicSaves turned down the key of this computer's sign-in (HTTP 401, or 403 from its API): the job box offers Sign in again
@@ -543,6 +544,12 @@
   const PB_NETWORK = 'Connect the PS5 and this computer to the same home network. Not a guest Wi-Fi.';
   const PB_FILE_STEPS = ['Choose the file again.', 'Pick a GTA VI save file, the folder it is in, or a zip of that folder.'];
   // the problems by code: tone (bad, the default, or warn), title, why (null: the code's ERR text), steps, fix, help
+  // a failed pairing's firewall step, by this computer's system (problemOf: ctx.os; '' when the page can't tell)
+  const PAIR_FIREWALL = {
+    '': ['Let the PS5 through this computer’s firewall.', 'Allow TCP ports 1004 and 1005 and UDP port 1006 from your home network.'],
+    win: ['Let Save Garage through Windows Firewall.', 'Below on this step: Allow Save Garage through Windows Firewall. Set your home network to Private too.'],
+    mac: ['Let Save Garage through the Mac’s firewall, and allow Local Network.', 'System Settings, then Network, then Firewall, then Options: allow Save Garage (or Python). Then Privacy & Security, then Local Network: turn on Save Garage (or Terminal, if you start it from the zip).'],
+    linux: ['Let the PS5 through this computer’s firewall.', 'Allow TCP ports 1004 and 1005 and UDP port 1006 from your home network, in ufw or firewalld if you use one.']};
   const PB = {
     // finding and reaching the PS5
     console_not_found: {title: 'Your PS5 didn’t answer', why: 'Save Garage looked for your PS5, but nothing answered.',
@@ -582,10 +589,13 @@
     signin_internal: {title: 'Signing in didn’t work', why: 'Something went wrong while signing in.', steps: ['Try again.', PB_SUPPORT], fix: {act: 'signin', label: 'Sign in again'}},
     // pairing
     not_paired: {tone: 'warn', title: 'Pair your PS5 first', why: ERR.not_paired, steps: ['Go to Pair and pair your PS5. You only do this once.'], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
-    pair_failed: {title: 'Pairing didn’t finish', why: 'Your PS5 didn’t pair with Save Garage in time. On Windows, the firewall is the most common cause.',
-      steps: [['On the PS5, open Data Transfer and pick “Save Garage Pairing”.', `${PS5_TRANSFER}.`],
-        ['If it isn’t in the list, or the PS5 says it can’t find the other console (CE-112025-1), let Save Garage through the firewall.', 'Below on this step: Allow Save Garage through Windows Firewall. Set your home network to Private too.'],
-        PB_NETWORK, 'Start pairing again.'], fix: {retry: true}, help: ['connect', 'not-listed']},
+    // 1.56.0 (CE-112025-1, about 5 players on 7 Dec): what helped them, in order. The firewall step is the computer's own
+    // (PAIR_FIREWALL by ctx.os: a Mac was shown the Windows steps); the details say how far the PS5 got (vendor/poc/dt_pair.py)
+    pair_failed: {title: 'Pairing didn’t finish', why: 'Your PS5 didn’t pair with Save Garage in time. A firewall on this computer, or a network that keeps devices apart, is the most common cause.',
+      steps: [['Click Start pairing first, then open Data Transfer on the PS5 within 5 minutes and pick “Save Garage Pairing”.', `${PS5_TRANSFER}. If the PS5 already shows CE-112025-1, go back and open Data Transfer again.`],
+        PAIR_FIREWALL[''],
+        ['Use your home network, not guest, school, college or hotel Wi-Fi.', 'Those keep devices apart (client isolation). Quick test: connect the PS5 and this computer to your phone’s hotspot and pair there.'],
+        ['Still not working? Restart the PS5 and Save Garage, then pair again.', 'If this step shows Forget pairing, choose it first.']], fix: {retry: true}, help: ['connect', 'ce-112025']},
     console_rejected: {title: 'Your PS5 said no', why: 'The PS5 turned down the request. Most often the pairing belongs to another PS5 user.',
       steps: ['On the PS5, sign in as the user who paired.', 'Or pair again on the Pair step.', 'Try again.'], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
     // the PS5 answered with another console ID or system software than the one chosen and paired (vendor/poc/dt_backend.py)
@@ -600,6 +610,19 @@
       steps: ['On the PS5, go to the home screen as the user who has the GTA VI save.', 'On the Pair step, choose Forget pairing, then pair again.',
         ['Download again.', 'If Save Garage’s backup service is on (Sign in step, Advanced options), try once with it off.'], PB_SUPPORT], fix: {go: {view: 'pair'}, label: 'Go to Pair'}},
     // downloading
+    // the PS5's answer 0x12 (SCE_DATA_TRANSFER_ERROR_PROTOCOL_AUTH_TIMEOUT, vendor/poc/dt_backend.py POWER_RESULTS): its own
+    // wait for the power button ran out after the prompt (swetoon, 14.40, 1.55.0: heard a beep, the page didn't move on)
+    ps5_auth_timeout: {title: 'Your PS5 didn’t count the power button press', why: 'The PS5 waited for its power button to approve the download, and its wait ran out before it counted a press.',
+      steps: ['On the PS5, go to the home screen as the user who has the GTA VI save, with the game closed.',
+        ['Download again, and press the power button as soon as this page asks.', 'The button on the PS5 itself, not the PS button on the controller. About one second, then let go.'],
+        ['Pressed it and nothing happened? Restart the PS5, then download again.', 'On the PS5: Control Center, then Power, then Restart PS5.'],
+        'Still the same? On the Pair step, choose Forget pairing, pair again, then download again.'], fix: {retry: true}, help: ['download', 'power']},
+    // the PS5 closed the connection while the power prompt was up (engine download_error, EOFError 0/24 bytes): rest mode or off.
+    // A try straight away can't reach it, so the engine makes none
+    power_closed: {title: 'Your PS5 closed the connection at the power button step', why: 'The PS5 ended the download while Save Garage waited for its power button. This happens when the PS5 goes into rest mode or turns off, for example when the button is held too long.',
+      steps: [['Restart the PS5 fully.', 'On the PS5: Control Center, then Power, then Restart PS5. If it is off or in rest mode, turn it on with its power button first.'],
+        'Wait for the home screen, then download again.',
+        ['When this page asks, press the PS5’s power button for about one second, then let go.', 'Holding it longer turns the PS5 off.'], PB_SUPPORT], fix: {retry: true}, help: ['download', 'power']},
     power_timeout: {title: 'The power button wait ran out', why: 'The PS5 waited for its power button to be pressed, and that didn’t happen in time.',
       steps: [PB_HOME, 'Download again.', 'When the page asks, press the PS5’s power button for about one second, then let go.'], fix: {retry: true}, help: ['download', 'power']},
     console_timeout: {title: 'Your PS5 stopped answering', why: 'The PS5 didn’t answer in time.',
@@ -719,6 +742,7 @@
     if (/A0 failed:\s*0x8002000d/i.test(d)) return 'ps5_list_denied';
     if (/rejected Data Transfer with a hardware mismatch|\(0x17\)|result 0x17\b/i.test(d)) return 'ps5_hw_mismatch';
     if (/result 0x11\b|Request User is not/i.test(d)) return 'ps5_user_unknown';
+    if (/result 0x12\b|\(AUTH_TIMEOUT\)/.test(d)) return 'ps5_auth_timeout';
     if (code === 'download_failed' && /^no files$/.test(d.trim())) return 'download_no_files';
     if (/Selected console identity changed/i.test(d)) return 'console_changed';
     // Windows on ARM: the job log's launch note says Windows refused the ARM64 start (native_bridge.run_launcher)
@@ -760,6 +784,12 @@
     if (raw === 'xbox_not_jsav' && ctx.kind === 'xbox') {
       p.steps = [PB_UNTOUCHED, 'Download your saves again from the Xbox cloud, then open the editor.', PB_STORY, PB_SUPPORT];
       p.fix = {xbox: 'download', label: 'Go to Download'};
+    }
+    // pairing: the firewall step for this computer's system, and what the details say about how far the PS5 got
+    if (code === 'pair_failed') {
+      p.steps = p.steps.map(s => s === PAIR_FIREWALL[''] ? PAIR_FIREWALL[ctx.os] || s : s);
+      if (/no search from the PS5 reached this computer/.test(e.detail || '')) p.why = 'The PS5’s search for Save Garage never reached this computer. A firewall on this computer, or a network that keeps devices apart, stops it.';
+      else if (/the PS5's search reached this computer/.test(e.detail || '')) p.why = 'The PS5 found Save Garage, but its connection didn’t get through. A firewall on this computer, or a security suite, is the most common cause.';
     }
     // Windows: pairing nearly always fails at the firewall
     if (raw === 'pair_failed' && ctx.os === 'win') p.fix2 = {act: 'fw-allow', label: 'Allow Save Garage through Windows Firewall'};
@@ -2617,6 +2647,7 @@
     const st = S.state, prev = st.pairingStatus === 'previous', keep = st.rememberPairing !== false;
     const ready = ['The PS5 is on and shows its home screen.', 'The PS5 and this computer are on the same home network.'];
     if (IS_WIN) ready.push('Windows calls this network Private, not Public.');
+    if (IS_MAC) ready.push('The Mac’s firewall lets Save Garage in, and Local Network is on for it.');
     return `
       <section class="title-card st3-head">${stepChip('pair', st)}<h1>Pair your PS5</h1>
         <p>${keep ? 'You only do this once for each PS5.' : 'Pairing is kept for this session only.'} Pairing lets your PS5 and this computer swap saves.</p></section>
@@ -2637,6 +2668,7 @@
         </div>
         ${running() ? '' : st3Time(JOB_TIME.pair)}
         ${st3Trap(`<span>Save Garage Pairing isn’t in the list?</span> ${helpLink('connect', 'not-listed', 'Check the firewall and network')}`)}
+        ${IS_MAC ? st3Trap(`<span>On a Mac, the PS5 doesn’t find Save Garage?</span> ${helpLink('connect', 'mac', 'The Mac’s firewall and Local Network')}`) : ''}
         <div data-fw-check></div>
         ${jobBox('pair')}
         ${advanced('pairAdvanced', !keep, `<div class="opt"><label class="toggle small"><input type="checkbox" role="switch" data-pair-remember aria-describedby="pair-remember-help" ${keep ? 'checked' : ''} ${running() ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Remember pairing across restarts</label>
@@ -2652,8 +2684,43 @@
   // under Python), with the steps to turn it off by hand and a button that turns off exactly those rules, elevated, never
   // deleting them; group-policy rules are left to the administrator. On a Public network the player can choose to have the
   // rules cover Public networks too (off by default). A known third-party firewall gets one line on where to allow it.
-  const FW = {data: null, asked: false, busy: false, result: null, publicToo: false};
+  const FW = {data: null, asked: false, busy: false, result: null, reason: null, manual: '', publicToo: false};
+  // 1.56.0 (0enj: "the firewall rules couldn't be added", with McAfee): why the button couldn't add the rules
+  // (winfirewall.allow's reason), as [Why, steps]. The card then shows how to add them by hand (fwManualHTML).
+  const FW_MANUAL = 'Add the rules by hand, as shown below.';
+  const FW_FAIL = {
+    path: ['Save Garage’s folder path has a character a Windows Firewall rule can’t hold.',
+      ['Move the Save Garage folder to a simple path, such as a folder called SaveGarage in your user folder.', 'Start Save Garage from there and choose the button again.']],
+    folder: ['Save Garage couldn’t write to its data folder, so it couldn’t prepare the rules.',
+      ['Don’t run Save Garage from inside a zip, or from a folder that OneDrive or an antivirus protects.', FW_MANUAL]],
+    powershell: ['Windows PowerShell couldn’t be started on this computer. It may be missing, or blocked by an administrator.', [FW_MANUAL]],
+    timeout: ['Windows’ permission prompt was left open, so nothing was changed.',
+      [['Choose Allow Save Garage through Windows Firewall again.', 'The prompt can open behind other windows. Look for a flashing shield on the taskbar.'], 'When Windows asks, choose Yes.']],
+    elevation: ['Windows didn’t let Save Garage ask for administrator rights. This happens on an account that can’t become an administrator, or when an administrator turned it off.',
+      ['Sign in to Windows with an administrator account, or ask the computer’s administrator.', FW_MANUAL]],
+    policy: ['An administrator’s policy on this computer (group policy, Intune or Microsoft Defender for Business) says only its own firewall rules count, so rules added here do nothing.',
+      ['Ask the administrator or your IT department to allow TCP ports 1004 and 1005 and UDP port 1006 from your home network for Save Garage.', 'Or pair and send back from another computer.']],
+    service: ['The Windows Defender Firewall service isn’t running, so Windows can’t add rules.',
+      ['Press Windows+R, type services.msc and press Enter.', 'Open Windows Defender Firewall. Set Startup type to Automatic and click Start.', 'Come back and choose Check again.']],
+    netsh: ['Windows started adding the rules, but refused them.', [FW_MANUAL]],
+    third_party: ['Another firewall on this computer is in charge, so Windows Firewall didn’t take the rules.',
+      ['Allow Save Garage in that firewall’s settings, as shown below.', 'Or uninstall it, if you don’t use it.']],
+    blocked: ['The rules were added, but a block rule still wins over them.', ['Turn off the block rule shown above.', 'Come back and choose Check again.']],
+    unchecked: ['Windows didn’t say whether the rules are there.', ['Choose Check again.', 'If they are still missing, ' + FW_MANUAL.toLowerCase()]],
+    missing: ['Windows said yes, but the rules still aren’t there.', [FW_MANUAL]]};
+  // adding the rules by hand: Windows Security (no command), or an administrator PowerShell with this computer's path
+  function fwManualHTML(f) {
+    const prog = f?.program || '';
+    return `<div class="fw-manual"><p><strong>To add the rules by hand</strong></p>
+        <ol class="how"><li><strong>Open Windows Security, then Firewall &amp; network protection, then Allow an app through firewall.</strong></li>
+          <li><strong>Click Change settings, then Allow another app, then Browse.</strong>${prog ? `<span class="path">Pick Save Garage’s python.exe:</span><code class="path" data-no-i18n dir="ltr">${esc(prog)}</code>` : ''}</li>
+          <li><strong>Click Add, tick Private, then click OK.</strong></li></ol>
+        ${FW.manual ? `<p>Or right-click Start, choose Terminal (Admin) or Windows PowerShell (Admin), and run:</p>${codeBox('fw-manual', 'PowerShell', FW.manual)}` : ''}
+        <p class="note">Then choose Check again, and start pairing again.</p></div>`;
+  }
   const IS_WIN = /win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+  const IS_MAC = /mac/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+  const IS_LINUX = !IS_WIN && !IS_MAC && /linux/i.test(navigator.userAgentData?.platform || navigator.platform || '') && !/android/i.test(navigator.userAgent || '');
   const FW_VENDOR = {
     avast: 'Open Avast, then Menu, Settings, Protection, Firewall. Under Application rules, allow Save Garage’s python.exe, or set your home network to Private there.',
     avg: 'Open AVG, then Menu, Settings, Full Protection, Enhanced Firewall. Under Application rules, allow Save Garage’s python.exe, or set your home network to Private there.',
@@ -2715,9 +2782,14 @@
         ${FW.publicToo && f.publicMissing?.length ? '<p class="note">As you chose below, it also adds the same two rules for Public networks.</p>' : ''}</div></div>`);
     if (FW.result === 'added') out.push('<div class="callout info" role="status">The firewall rules were added. Start pairing again.</div>');
     else if (FW.result === 'disabled') out.push('<div class="callout info" role="status">The block rules were turned off. Start pairing again.</div>');
-    else if (FW.result === 'cancelled') out.push('<div class="callout" role="status">Nothing was changed, because Windows’ permission prompt was declined.</div>');
-    else if (FW.result === 'failed') out.push(problemCard({pb: true, code: 'firewall_failed', tone: 'bad', title: 'The firewall rules couldn’t be added',
-        why: 'Windows didn’t let Save Garage add its two rules.', steps: ['Open Help, Connecting and pairing.', 'Add the rule by hand, as it shows.', 'Start pairing again.'], help: ['connect', 'ce-112025']}, {level: 3}));
+    else if (FW.result === 'cancelled') out.push('<div class="callout" role="status">Nothing was changed, because Windows’ permission prompt was declined. To add the rules, choose the button again and answer Yes.</div>');
+    else if (FW.result === 'failed') {
+      const [why, steps] = FW_FAIL[FW.reason] || ['Windows didn’t let Save Garage add its two rules.', [FW_MANUAL]];
+      out.push(problemCard({pb: true, code: 'firewall_failed', tone: FW.reason === 'policy' ? 'warn' : 'bad', title: 'The firewall rules couldn’t be added',
+        why, steps: [...steps, 'Start pairing again.'], help: ['connect', 'ce-112025'], raw: 'Reason: ' + (FW.reason || 'unknown')},
+        {level: 3, fixHtml: `<button class="btn small" type="button" data-act="fw-recheck" ${FW.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button>`})
+        + (['blocked', 'third_party', 'timeout', 'service'].includes(FW.reason) ? '' : fwManualHTML(f)));
+    }
     else if (FW.result === 'disable_failed') out.push('<div class="callout danger" role="alert">Save Garage couldn’t turn off the block rules. Turn them off by hand in wf.msc, as shown above, then check again.</div>');
     if (f.public?.length) out.push(problemCard({pb: true, code: 'firewall_public', tone: 'warn', title: 'This computer’s network is set to Public',
         why: 'Windows Firewall treats a Public network as untrusted, so rules for private networks don’t apply to it.',
@@ -2743,8 +2815,8 @@
     const f = FW.data || {};
     const pub = FW.publicToo && !!f.publicMissing?.length;
     FW.busy = true; FW.result = null; showFirewall($('[data-fw-check]'), false);
-    try { const r = await api('/api/firewall/allow', pub ? {public: true, private: !!f.missing?.length} : {}); FW.data = r.status || FW.data; FW.result = r.result; }
-    catch { FW.result = 'failed'; }
+    try { const r = await api('/api/firewall/allow', pub ? {public: true, private: !!f.missing?.length} : {}); FW.data = r.status || FW.data; FW.result = r.result; FW.reason = r.reason || null; FW.manual = r.manual || ''; }
+    catch { FW.result = 'failed'; FW.reason = null; }
     FW.busy = false;
     const el = $('[data-fw-check]'); if (el) el.innerHTML = firewallHTML();
   }
@@ -2793,7 +2865,7 @@
         <p class="note st3-why">A manual save keeps your edits best. ${helpLink('edit', 'which-save', 'Which save should I edit?')}</p>
         <div class="st3-steps"><ol class="how">
           <li><strong>Click Download save.</strong></li>
-          <li><strong>When this page asks, hold the PS5 power button for about one second, then let go. It beeps after you let go.</strong>
+          <li><strong>When this page asks, press the power button on the PS5 for about one second, then let go. It beeps after you let go.</strong>
             <div class="st3-screen st3-power" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M15 12a16 16 0 1 0 18 0"/><line x1="24" y1="5" x2="24" y2="22"/></svg><span class="st3-hold"><span>1 second</span></span></div>
             ${st3Trap('Holding it longer turns the PS5 off.')}</li>
           <li><strong>Wait here.</strong><span class="path">The PS5 restarts into transfer mode during the download and restarts again when it’s done.</span></li>
@@ -15116,10 +15188,18 @@
         para('Check that the PS5 and this computer are on the same network, and that your firewall allows TCP ports 1004 and 1005 and UDP port 1006 from the PS5.',
           'Still not listed on Windows? Turn on Internet Connection Sharing: press Win + R, open ncpa.cpl, open the Properties of the adapter that has internet, then Sharing, and tick Allow other network users to connect. A player’s pairing worked after that.')],
       ['ce-112025', 'The PS5 says it can’t find the other console (CE-112025-1) when pairing',
-        para('On Windows, set the network to Private and allow Python through the firewall. The Pair step checks Windows Firewall and offers a button that adds the rules Save Garage needs.',
-          'Check that the PS5 and this computer are on the same network, and that your firewall allows TCP ports 1004 and 1005 and UDP port 1006 from the PS5.',
-          'Don’t use guest Wi-Fi, a VPN on this computer or client isolation on the router.',
-          'Open Data Transfer on the PS5 within 5 minutes of clicking Start pairing.')],
+        para('The PS5 looked for Save Garage on the network and didn’t find it. These helped other players, in this order:')
+        + howList([['Click Start pairing first, then open Data Transfer on the PS5 within 5 minutes.', 'The PS5 only finds Save Garage while the Pair step waits for it. If the PS5 already shows the error, go back and open Data Transfer again.'],
+          ['Let Save Garage through this computer’s firewall.', 'Windows: set the network to Private, then use Allow Save Garage through Windows Firewall on the Pair step. Mac: see the answer below about the Mac’s firewall and Local Network. Linux: allow TCP ports 1004 and 1005 and UDP port 1006.'],
+          ['Use your home network, not guest, school, college or hotel Wi-Fi.', 'Those networks, and routers with client isolation or AP isolation on, keep devices apart, so the PS5 can’t see this computer. Turn off any VPN on this computer too.'],
+          ['Test with your phone’s hotspot.', 'Connect the PS5 and this computer to it and pair there. If that works, the router or the network is the cause. Pairing only has to work once.'],
+          ['Pair again from the start.', 'If the Pair step shows Forget pairing, choose it. Restart the PS5 and Save Garage, then click Start pairing.']])],
+      ['mac', 'On a Mac, the PS5 doesn’t find Save Garage',
+        para('macOS has two settings that can keep the PS5 away from Save Garage. Check both, then click Start pairing again:')
+        + howList([['Firewall: open System Settings, then Network, then Firewall.', 'If it is on, click Options. Turn off Block all incoming connections, and set Save Garage to Allow incoming connections. With the zip version, allow Python. If it isn’t listed, add it with the + button. On macOS 12 and older this is in System Preferences, Security & Privacy, Firewall.'],
+          ['Local Network: open System Settings, then Privacy & Security, then Local Network.', 'Turn on Save Garage. With the zip version, which starts in Terminal, turn on Terminal. This is on macOS 15 and later.'],
+          ['Close Save Garage and open it again.', 'macOS applies these settings to programs it starts after the change.'],
+          ['Still not found? Use a cable, or test with your phone’s hotspot.', 'Some Wi-Fi networks don’t pass the PS5’s search on to a Mac.']])],
       ['permission', 'Pairing or sending fails at once with a permission error',
         para('On Linux, ports below 1024 need permission. Allow them while you use Save Garage, and set them back afterwards:') + codeBox('linux-ports', 'Linux', LINUX_PORTS)],
       ['ports', quote('Ports 1004 to 1006 are already in use.'), para('Close any other save-transfer tool or another copy of Save Garage.')]]],
@@ -15130,8 +15210,11 @@
         para('It may have been turned off, or it may have expired. Click Sign in again and approve Save Garage on GarlicSaves once more, then try again.')],
       ['offline', quote('Decryption service offline'), para('Check your internet connection, then try again. GarlicSaves may also be down for a while.')]]],
     ['download', 'Downloading', 'download', 0, [
-      ['power', quote('The power-button wait timed out.'),
-        para('Download again. When this page asks, hold the PS5 power button for about one second, then let go. It beeps after you let go. Holding it longer turns the PS5 off. You have about 5 minutes.')],
+      ['power', 'The power button step times out, does nothing or ends the download',
+        para('Download again. When this page asks, press the power button on the PS5 itself (not the PS button on the controller) for about one second, then let go. It beeps after you let go. Holding it longer turns the PS5 off. You have about 5 minutes.',
+          'If nothing happens after you press it, check that the PS5 is on its home screen, not in rest mode, with GTA VI closed. Then choose Cancel, restart the PS5 from its Power menu (Control Center, then Power, then Restart PS5) and download again.',
+          'If the PS5 went into rest mode or turned off, the download stops with “Your PS5 closed the connection at the power button step”. Turn it on, restart it from its Power menu, then download again.',
+          'On a PS5 that was just reset or set up, sign in with the account that has the GTA VI save first, then pair again on the Pair step.')],
       ['key-busy', quote('GarlicSaves’ key service didn’t answer in time.'),
         para('The GarlicSaves consoles that work out the transfer keys were busy. Before the power prompt, Save Garage tries once more by itself. If that fails too, wait a minute and download again. Nothing is wrong with your PS5 or Save Garage.')],
       ['limited', quote('GarlicSaves is getting too many requests right now, so it is briefly limiting them.'),
@@ -15182,7 +15265,7 @@
         para(NO_POWER + ' ' + NO_POWER_WHY,
           'When you send a save back, your PS5 receives it, and the other console is Save Garage. Only a download needs your PS5’s power button, because then your PS5 is the one sending. This page tells you when.',
           'If you pressed it, turn the PS5 on again, open Data Transfer and pick Save Garage again. If this page no longer waits for the PS5, click Send save to PS5 first.')],
-      ['user-data', 'The PS5 asks what to transfer', para('Pick user data. It’s the right option for sending your saves back.')],
+      ['user-data', 'The PS5 asks what to transfer', para('Tick User data only, and leave Console Settings unticked. It’s the right option for sending your saves back. On a PS5 in Italian, leave Impostazioni della console unticked.')],
       ['wont-load', 'If the save won’t load',
         howList([['Delete the GTA VI save on the PS5 again.', AFTER_DELETE], ['On the Send back step, click Put the originals back.', 'This swaps your untouched saves back in.'], ['Send the saves to the PS5 again.']])
         + para('Then try fewer edits, starting with ones labelled Tested on PS5.')]]],
@@ -15277,7 +15360,7 @@
   const HELP_ERR = {
     console_not_found: ['connect', 'not-found'], pair_failed: ['connect', 'not-listed'], port_in_use: ['connect', 'ports'],
     garlic_unreachable: ['signin', 'offline'], garlic_unavailable: ['signin', 'offline'], key_disabled: ['signin', 'refused'], garlic_key_disabled: ['signin', 'refused'],
-    power_timeout: ['download', 'power'], key_timeout: ['download', 'key-busy'], key_rate_limited: ['download', 'limited'], garlic_rate_limited: ['download', 'limited'],
+    power_timeout: ['download', 'power'], power_closed: ['download', 'power'], key_timeout: ['download', 'key-busy'], key_rate_limited: ['download', 'limited'], garlic_rate_limited: ['download', 'limited'],
     console_timeout: ['download', 'no-answer'], decrypt_bad: ['download', 'unreadable'], decrypt_bad_backup: ['download', 'unreadable'], story_slots_empty: ['download', 'empty'], decrypt_failed: ['download', 'unreadable'], download_failed: ['download'], upload_failed: ['send', 'nw']};
   const errHelp = (code, perm) => { const t = perm ? ['connect', 'permission'] : HELP_ERR[code]; return t ? `<div class="row">${helpLink(...t)}</div>` : ''; };
   // the Help view's group, with the answer open, scrolled to and focused
@@ -16113,7 +16196,7 @@
 
   // a job's error, or one a request ended with (S.localError), as a problem card in the step's job box. The keys make the
   // card come into view and take focus once, when it first appears, not on every redraw.
-  const pbCtx = (kind, e) => ({kind, os: IS_WIN ? 'win' : '', firmware: fw(S.state?.console?.firmware || ''), perm: /PermissionError/.test(e?.detail || '')});
+  const pbCtx = (kind, e) => ({kind, os: IS_WIN ? 'win' : IS_MAC ? 'mac' : IS_LINUX ? 'linux' : '', firmware: fw(S.state?.console?.firmware || ''), perm: /PermissionError/.test(e?.detail || '')});
   function jobProblem(e, kind, key) {
     const oe = oeErrHtml(e);                       // an outfit the Outfit editor refused: which one, and the way to it
     return `<div class="job err pb-job" data-pb-key="${esc(key)}">${problemCard(e, {ctx: pbCtx(kind, e), whyHtml: oe, fixHtml: oe ? oeFixButton(e) : ''})}</div>`;
@@ -16122,6 +16205,16 @@
   // how long a running job usually takes, in plain words, in its job box (1.53.0, st3)
   const JOB_TIME = {pair: 'Pairing waits up to 5 minutes for you.', download: 'Usually a few minutes. Keep this page open.',
     upload: 'Usually a few minutes. Keep this page open until it says Done.'};
+  // 1.56.0 (kingdesta: the press did nothing on a PS5 just reset; swetoon: a beep, then the PS5's own wait ran out): when the
+  // power step hasn't moved on for a while (state.job.stageElapsed), what to check, before the PS5 gives up by itself
+  const POWER_STUCK_AFTER = 90;
+  const powerStuckHint = job => job.stage === 'need_power' && job.stageElapsed >= POWER_STUCK_AFTER
+    ? `<div class="callout power-stuck" role="status"><strong>Nothing happening after you pressed it?</strong>
+        <ol><li>Check that the PS5 is on its home screen, not in rest mode, and that GTA VI is closed.</li>
+          <li>Press the power button on the console once more, for about one second, then let go. Don’t hold it.</li>
+          <li>Still nothing? Choose Cancel. Restart the PS5 from its Power menu (Control Center, then Power, then Restart PS5), then download again.</li>
+          <li>A PS5 that was just reset or set up: sign in with the account that has the GTA VI save, pair again on the Pair step, then download again.</li></ol>
+        <div class="row">${helpLink('download', 'power', 'More help')}</div></div>` : '';
   function renderJob() {
     const st = S.state;
     if (!st) return;
@@ -16152,7 +16245,8 @@
             <div class="bar ${pct != null ? 'fixed' : ''}"><span ${pct != null ? `style="width:${pct}%"` : ''}></span></div>
             ${stageList(job)}
             ${job.needPower ? `<div class="power"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 12a16 16 0 1 0 18 0"/><line x1="24" y1="5" x2="24" y2="22"/></svg>
-              <div><strong>Hold the PS5 power button for about one second</strong>Then let go. The PS5 beeps and restarts into transfer mode. Holding it longer turns the PS5 off. You have about 5 minutes.</div></div>` : ''}
+              <div><strong>Press the power button on the PS5 for about one second</strong>Use the button on the console itself, not the PS button on the controller. Then let go: the PS5 beeps after you let go and restarts into transfer mode by itself. Holding it longer turns the PS5 off. You have about 5 minutes.</div></div>
+              ${powerStuckHint(job)}` : ''}
             ${job.stage === 'choose_account' && job.accounts ? accountPicker(job.accounts) : ''}
             ${job.kind === 'upload' && ['waiting_console', 'console_connected'].includes(job.stage) && !noFiles ? `<div class="callout"><strong>${NO_POWER}</strong>
               <div>${NO_POWER_WHY}</div><div class="row">${helpLink('send', 'no-power', 'More help')}</div></div>` : ''}

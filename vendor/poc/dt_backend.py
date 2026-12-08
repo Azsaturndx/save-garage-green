@@ -153,6 +153,22 @@ def build_power_request_body(firmware_version, hardware, host_id_hex, prefix):
 
 REGISTRY_TIMEOUT = 15
 
+# What the PS5 answers a 0x91 power request with, when it isn't 0 (approved) or 33 (press the power button first): the
+# low byte of the system's SCE_DATA_TRANSFER_ERROR_PROTOCOL_* codes (0x816210xx, CE-112030-7 to CE-112042-0 on the PS5's
+# own error list). Two of them are proven on retail consoles: 0x11 ("Request User is not exist." in shellcore) and 0x17
+# (the hardware ID); the rest follow the same table. 0x12 came back after the power prompt on a 14.40 PS5 (1.56.0).
+POWER_RESULTS = {
+    0x01: "INVALID_PACKET", 0x02: "UNSUPPORTED_CMD", 0x03: "DEST_UPDATE_REQUIRED", 0x04: "SRC_UPDATE_REQUIRED",
+    0x05: "INVALID_PARAM", 0x06: "INTERNAL_SERVER_ERROR", 0x11: "AUTH_NO_ACCOUNT", 0x12: "AUTH_TIMEOUT",
+    0x13: "AUTH_FAILED", 0x14: "DENIED", 0x15: "NO_ACCOUNT", 0x16: "MISMATCH_NPENV", 0x17: "MISMATCH_HARDWARE",
+}
+
+
+def power_result_name(result):
+    """The PS5's name for a 0x91 result, as ' (NAME)', or '' for one outside the table."""
+    name = POWER_RESULTS.get(result)
+    return f" ({name})" if name else ""
+
 
 def registry_text(value):
     """A text registry value: printable ASCII, then only NUL bytes."""
@@ -313,7 +329,12 @@ def download(options, reuse_save=None):
                     else:
                         hint = (" Check that the decimal PSN account ID belongs to a user"
                                 " logged in on this console.")
-                raise RuntimeError(f"client rejected Data Transfer with result {result:#x}.{hint}")
+                elif result == 0x12:
+                    # SCE_DATA_TRANSFER_ERROR_PROTOCOL_AUTH_TIMEOUT: the PS5's own wait for the power button
+                    # ran out before it counted a press as the approval
+                    hint = " The PS5's wait for its power button ran out."
+                raise RuntimeError(
+                    f"client rejected Data Transfer with result {result:#x}{power_result_name(result)}.{hint}")
 
         emit("status", step=3, message="Downloading save metadata.")
         data = open_data_channel(host, client, oracle_host, oracle_port, protocol_version)
