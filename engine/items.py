@@ -821,6 +821,78 @@ def add_pocket_rows(b, who, ids, qty=1):
     return s.build(), len(ids)
 
 
+def _pocket_scan(inv, who, ids):
+    """[(row, ok)] of the rows of one inventory holding an item in ids; ok when the row is the shape a pickup writes and
+    drop_pocket_rows takes out: main list, slotid_pocket, under the character's own row, holding 1, no row under it.
+    Raises inventory_damaged / items_layout when guns._view can't read the inventory."""
+    if not any(x & M32 in ids for L in LISTS for x in _column(((inv.get(L) or {}) if isinstance(inv, dict) else {}).get(I))):
+        return []
+    try:
+        v = guns._view(inv, who)
+    except fl.FeatureError as e:
+        raise fl.FeatureError('items_layout' if str(e) == 'guns_layout' else str(e)) from e
+    qty = _column(inv[LISTS[0]].get(Q))
+    parents = {r['parent_guid'] for r in v['rows'] if r['parent_guid'] != r['guid']}
+    return [(r, r['list'] == 1 and r['slot'] == POCKET and r['parent_guid'] == v['root'] and r['guid'] not in parents
+             and r['pos'] < len(qty) and qty[r['pos']] == 1) for r in v['rows'] if r['item'] in ids]
+
+
+def pocket_rows(b, ids):
+    """{item: [(who, ok)]} for every row holding an item in ids (_pocket_scan), read only; an inventory guns._view can't
+    read gives (who, False) for each of its rows of those items."""
+    ids = {h & M32 for h in ids}
+    _, invs = guns._inventories(fl.Save(b).text(SEC))
+    out = {}
+    for who, _, nth in CHARACTERS:
+        inv = invs[nth] if nth < len(invs) else {}
+        try:
+            rows = [(r['item'], ok) for r, ok in _pocket_scan(inv, who, ids)]
+        except fl.FeatureError:
+            rows = [(x & M32, False) for L in LISTS for x in _column(((inv.get(L) or {}) if isinstance(inv, dict) else {}).get(I))
+                    if x & M32 in ids]
+        for item, ok in rows:
+            out.setdefault(item, []).append((who, ok))
+    return out
+
+
+def drop_pocket_rows(b, ids):
+    """The reverse of add_pocket_rows (1.56.0, a card put back on the map, collectibles2 CARDS BACK): every row of an item
+    in ids, in either character's inventory, comes out when it is the shape a pickup writes (_pocket_scan: slotid_pocket
+    under the character's own row, holding 1, no row under it). A row of such an item in any other shape refuses the edit
+    (items_layout), as does an inventory guns._view calls damaged (inventory_damaged). The rows go with _drop_edit (every
+    kept token stays the bytes the game wrote) and each inventory is checked value by value after (_drop_verify); an
+    inventory holding none of ids is left byte for byte. -> (new bytes, {who: [item ids taken out]})."""
+    ids = {h & M32 for h in ids}
+    if not ids:
+        return b, {}
+    s = fl.Save(b)
+    t = s.text(SEC)
+    top, invs = guns._inventories(t)
+    plans = {}
+    for who, _, nth in CHARACTERS:
+        rows = _pocket_scan(invs[nth], who, ids)
+        if any(not ok for _, ok in rows):
+            raise fl.FeatureError('items_layout')
+        if rows:
+            plans[who] = (sorted(r['pos'] for r, _ in rows), [r['item'] for r, _ in rows])
+    if not plans:
+        return b, {}
+    t2 = t
+    for who in sorted(plans, key=lambda w: -NTH[w]):             # Jason's inventory comes later in the text: it goes first
+        t2 = _drop_edit(t2, NTH[who], invs[NTH[who]], {1: set(plans[who][0])})
+    top2, invs2 = guns._inventories(t2)
+    if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:
+        raise fl.FeatureError('verify_failed')
+    for i, (a, z) in enumerate(zip(invs, invs2)):
+        who = next((w for w, n in NTH.items() if n == i), None)
+        if who in plans:
+            _drop_verify(a, z, who, {1: set(plans[who][0])})
+        elif a != z:
+            raise fl.FeatureError('verify_failed')
+    s.set_text(SEC, t2)
+    return s.build(), {w: p[1] for w, p in plans.items()}
+
+
 def _gun_name(w):
     e = ITEMS.get(w) or {}
     return e.get('t') or gamenames.text('%08x' % w) or e.get('n') or '0x%08X' % w

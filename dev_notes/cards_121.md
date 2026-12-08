@@ -109,3 +109,34 @@ PS5 tests that would settle it:
    does the Collections page still read the same? Does the game keep 475 new pocket rows after a load and a save?
 2. The sets pick on a played save: pick up one left-out card of a team. Does Don't Touch My Deck move (1 of 3)? If it
    doesn't, sell that set at a pawn shop and check again. Also note whether it moved on load already.
+
+## 1.56.0: the set counter, and putting a card back on the map
+
+sauronshotdogs on 1.55.0: with every card already marked found (an older bulk edit), and the cards given, each pickup
+still made the game say a set was complete, and Don't Touch My Deck stayed at 0 of 3.
+
+What 111 distinct saves on the development machine show (read only):
+
+- `numcollected.3207163f` is `joaat('sportcardsetscompleted')`. It is 3 in VIC and 0 in every other save. VIC is the
+  one save with sets completed in play: BY Wrestling, Delights and Hooker have every player (every colour) found with
+  the player's own timestamps, from before the sweep that marked the other 425 cards.
+- `numcollected.allsets` = `collectiblesetscompleted` (Kenton) + `sportcardsetscompleted` in every save not edited on
+  that row (VIC 6 + 3 = 9, SARC0001 8 + 0).
+- `saves/SARC0000` (swept, then played) has The Educated Woman (Blue) picked up again at (pickup time, 5, 2, 0) and
+  `collectiblecards` 480 to 481, but `sportcardsetscompleted` 0. The game counts a set only when the pickup completes
+  a set that was incomplete before it.
+- No per-set record: the 18 `CollectibleCards<Team>Set` names are in no section, no Discovery category follows the
+  cards, and the card keys appear only in the collectibles table.
+- Game-written saves: a card never picked up is (0, 0, 0, 0) and never held; held cards are one qty-1 pocket row each
+  (262 rows); a sold card is (7, 1, 1) without its item (120), and one sold card picked up again is (7, 2, 1) with it.
+
+So the experimental repair "Put one card per set back on the map" (collectibles2 CARDS BACK, `repair: ['cards_back']`)
+takes one player per chosen set whose cards a bulk edit marked (none of their own), puts those entries back to
+(0, 0, 0, 0), takes their items out of the pocket and lowers `collectiblecards` and `collectibles` to match. Sets
+completed in play are never reopened, so the set counter never needs lowering. On the 26 swept saves here 18 sets are
+ready (15 in VIC), and applying it twice changes nothing.
+
+PS5 test that would settle it: on a swept save, put three sets back, load it, check the cards are on the map, pick
+each one up, and watch Don't Touch My Deck (and the card sets line of the 100% checklist, which the edit leaves as it
+is but the game may write again from its own count).
+
