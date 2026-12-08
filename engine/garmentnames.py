@@ -26,6 +26,8 @@ label(h) joins them: "Crewneck T-shirt, style 35, colour 24".
 ADDED BY HAND (1.53.1, put back after a regeneration): c98f25b5, the Costume Bondage suit (items.TRY_ON, garments.EVIDENCE).
 ADDED BY HAND (1.54.0, put back after a regeneration): the names of the other try-on pieces, from tryonpieces.py (the
   two lines after LABELS).
+CHANGED BY HAND (1.56.0): 94cb20e2, a6e45ac6 (night vision goggles), 0ba2a683 and 37291f24 (the Headliners T-shirt) carry
+  their garments.EVIDENCE labels, the 'tested' rows a regeneration would make from them.
 """
 LABELS = {
     "0008a1ae": ["Retro Zipped Windbreaker (Earthy Green)", 4, 1, 2, "game"],
@@ -307,7 +309,7 @@ LABELS = {
     "0b8df001": ["Ankle Strap Stilettos (Red Snakeskin)", None, None, None, "game"],
     "0b8eb58b": ["Bicycle Helmet (White & Black)", 1, 2, None, "game"],
     "0b9268f4": ["Sports shorts", 0, None, None, "drawn"],
-    "0ba2a683": ["Crewneck T-shirt", 5, None, None, "drawn"],
+    "0ba2a683": ["Headliners security T-shirt (black)", None, None, None, "tested"],
     "0ba6b013": ["Slim Metal Shades (Gold & Brown)", 6, 2, None, "game"],
     "0bb17d98": ["Liberty City Beavers Sweatshirt (Worn White Heather Melange)", 1, 5, None, "game"],
     "0bdbd059": ["Square Shades (Clear Chartreuse & Brown)", 4, 43, None, "game"],
@@ -1277,7 +1279,7 @@ LABELS = {
     "371b31ed": ["Vice Beach Cap (Black & Orange)", 8, 28, None, "game"],
     "371c0cc2": ["Overthot Pullover Hoodie (Light Blue)", 3, 12, None, "game"],
     "371da757": ["Fun Cat Eye Shades (Blue)", 0, 3, None, "game"],
-    "37291f24": ["Crewneck T-shirt", 12, None, None, "drawn"],
+    "37291f24": ["Headliners security T-shirt (black)", None, None, None, "tested"],
     "37326c3e": ["Eris Origins Sports Bra (Black & White)", 0, 6, None, "game"],
     "37327447": ["US Flag Cap (Ecru Studded)", 4, 2, None, "game"],
     "3747deaf": ["Scoop Neck Side Slit Dress (Russet Crochet)", 5, 5, None, "game"],
@@ -3379,7 +3381,7 @@ LABELS = {
     "94af362c": ["Redneck Cap (Leafy Camo & White)", 6, 37, None, "game"],
     "94b88fb4": ["Eris Basics Slides (Grayscale Zebra Print)", 0, 14, None, "game"],
     "94bc036d": ["Small Double Pendant (Black & Silver)", 15, 1, None, "game"],
-    "94cb20e2": ["Bird in the Hand tactical goggles (costume)", None, None, None, "costume"],
+    "94cb20e2": ["Bird in the Hand night vision goggles (costume)", None, None, None, "tested"],
     "94d10f9b": ["Santo Capra Cushioned Runners (Black)", 4, 2, None, "game"],
     "94d4ba75": ["Stained Slim Fit Jeans (Light Faded Indigo)", 14, 7, 737, "game"],
     "94dbb8de": ["Vice City Stylized Tank (Black Sunset Ombré)", 1, 32, None, "game"],
@@ -3766,7 +3768,7 @@ LABELS = {
     "a695e5f7": ["Slim Metal Shades (Silver & Purple)", 6, 8, None, "game"],
     "a69ccbb3": ["Single Breasted Blazer (Black Pinstripe)", None, None, None, "game"],
     "a6daf966": ["Marshland Animal Park Crop Top (Faded Sand)", 37, 5, None, "game"],
-    "a6e45ac6": ["Bird in the Hand tactical goggles (costume)", None, None, None, "costume"],
+    "a6e45ac6": ["Bird in the Hand night vision goggles (costume)", None, None, None, "tested"],
     "a6e53acf": ["Beach Shorts (Burgundy)", 0, 4, None, "game"],
     "a6edf990": ["Anna Rex Crop Top (Faded Red)", 37, 3, None, "game"],
     "a6f343b8": ["Drawstring Chinos (Dark Blue Linen)", 6, 3, None, "game"],

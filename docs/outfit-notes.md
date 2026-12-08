@@ -350,6 +350,38 @@ from your car trunk: add the outfit to the trunk and change there."
   tool, which reads `tryonpieces.py` (`SG_ENGINE=<this engine> python3 garm.py plan`, `run`, then `publish.sh` and
   `tools/thumbs3d/render.mjs --ids`).
 
+## Pieces players asked for (1.56.0)
+
+- **Vicki's dancer boots** (GitHub #184): Vicki is on Lucia's body (fr1). In her three fishnet looks, the ones in the
+  reporter's picture, she wears `b9871841` (`bootscombat_fr1_003_calf_sh_full`, black, high heel). In her bikini look
+  she wears `fb74931b` (`bootscombat_fr1_002`). Each model has only that one kit, none is in the item database, and both
+  are now try-on pieces for Lucia (`engine/tryonpieces.py` BOOTS PLAYERS ASKED FOR, experimental). The platform heels
+  and wedges in the same issue: the wedges are the shops' Wedge Buckle sandals; the platform heels are other
+  characters' `shoescourts_fr1_*` models (21 kits of model 004 alone, worn by Mona Lisa, Isabella and Roxy), not added yet.
+- **Billy's white racing boots**: `87eaf5ef`, Jason's own Motocross Boots model (`bootsmotorcross_mr1_000`) in white,
+  which no shop sells. Now a try-on piece for Jason, in that family. Lucia's model of the boots has no white kit.
+- **Night vision goggles**: Bird in the Hand's "tactical goggles" (`94cb20e2` Jason, `a6e45ac6` Lucia,
+  `gogglestactical_*_001`) are night vision goggles (two green lenses in the 3D picture). They come with the Bird in the
+  Hand outfits. Now named so, and found by searching "night vision". No item in the item database: no wardrobe item.
+- **The Headliners "SECURITY" T-shirt**: the black crewneck T-shirt of Lucia's (`0ba2a683`) and Jason's (`37291f24`)
+  Headliners looks, worn with an earpiece. It comes with the Headliners story outfit. Now named "Headliners security
+  T-shirt (black)". The print isn't in the 3D pictures (no shop T-shirt's is), so the word on it isn't checked.
+- **Ratface costume**: nothing in the game's data is called a Ratface costume. Ratface is the hero of the in-game comic
+  "The Legends of Ratface" (cards, comics, a watch, a camo, two of Jason's tattoos). The game's superhero costume is its
+  own saved outfit, Jason's "Costume Party" and Lucia's "Colossus" (cape `bdfb6b05`, yellow utility belt `bb95c020`,
+  costume pieces `72909e34`, `b01fda7c`, `8175868d`), already offered as bundled outfits. A screenshot of the costume a
+  player means, or a save made while wearing it, would show whether it is that one.
+- **Armour on the armour layer** (oosf_: "buying body armour reverts the sheriff armour and loses outfits"): every torso
+  armour is the same garment type, `armortorso*` (sheriff and SWAT `armortorsoswat`, Lucia's police vest
+  `armortorsolaw`, motocross, and the shop's Body Armor `armortorsomilitary`), and a look wears one at a time. Only the
+  shop's vest carries armour (`player.py`), and the game writes a bought vest into the outfit worn and its own look
+  records. So a bought vest takes the sheriff armour's place. The lost outfits aren't explained by any save here; a save
+  from just before and just after buying armour while wearing an outfit with sheriff armour would show it. The Outfit
+  editor now says so on an outfit with such armour (`outfits.armour_ids`).
+- **All tattoos at once** (nebula_lx: "none render"): every worn tattoo is one more kit in the character's looks. No save
+  here holds more than 17 tattoo kits or 60 kits in a look record; all of a character's parlour tattoos is 380 or 392. The
+  game's files name no limit. The Tattoos list now warns past 17 tattoos or 60 parts (`tattoos.py` HOW MANY AT ONCE).
+
 ## Still open
 
 - A way to add a piece like the black mask, the gloves or costume boots to the **wardrobe**, so that it can be worn with anything. The row alone isn't enough. Whether there is a list of allowed items anywhere

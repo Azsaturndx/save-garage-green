@@ -71,6 +71,17 @@ REFUSED (FeatureError, nothing written)
   row, the look entry or a look record isn't as the game writes it, or the base look 3db5f65a has no kits yet, early in
   the Prologue), item_limit, guid_overflow, bad_request, verify_failed.
 
+HOW MANY AT ONCE (1.56.0; nebula_lx on Discord: "all tattoos on at once: none render")
+  Every tattoo is one more kit in each look record that carries tattoos, the base look 3db5f65a among them. In the 39
+  distinct saves on the development machine (read with python3 -I, nothing copied) no look record holds more than 17
+  tattoo kits (SEEN_MOST: Lucia, in several saves; Jason 16) or more than 60 kits in all (Jason's base look; the
+  Outfit editor's MAX_KITS is 60 for the same reason, outfiteditor.py). All of a character's parlour tattoos at once is
+  380 or 392 kits more, six times anything the game has written. The game's files name no tattoo or kit limit, and no
+  save shows what the game does past these, so the limit isn't known; the report is that none of them showed. Nothing
+  is refused for it: read() gives 'seenMost' and 'kitsMost', and each character's 'lookKits' (the kits in the base look
+  now), so the page warns when the picks would go past either. A PS5 test with 20, 40 and 80 tattoos on one character
+  would find where it stops.
+
 RISK: not tested on a PS5. For the 100 tattoos SEEN owned and worn in a game-written save the write is the game's own
 way: tests/test_tattoos.py takes a tattoo out of such a save and puts it back, and the save comes out byte for byte
 the one the game wrote, but for the row's GUID (the console draws it from its own counter). The others are written
@@ -101,6 +112,8 @@ G, F = money.K_GUID, money.K_FLAG
 WHO = ('lucia', 'jason')
 NAME = P.NAME
 RETIRED = frozenset({0xf2fb1fc8, 0x444bc268, 0x331e200d})   # the Wreath, in Jason's pool but on no parlour's list
+SEEN_MOST = 17                                        # HOW MANY AT ONCE: the most tattoo kits in one look record seen
+KITS_MOST = 60                                        # and the most kits of any kind (outfiteditor.MAX_KITS)
 # the tattoos seen owned and worn in game-written saves (the scan above: rows, flags and kits as described), by id
 SEEN = frozenset(int(x, 16) for x in (
     '00875c50 02a95f3b 0378e43c 06c55c6c 0b405a7c 125e4a37 1650852d 1681dc8f 16aa589b 1ae720c5 1b4b89d4 1d0ac77c '
@@ -238,11 +251,13 @@ def offer():
 
 
 def read(b):
-    """{'feature', 'risk', 'offer': [OFFER entries], 'characters': {who: {'problem', 'detail', 'have': {id: {'owned',
-    'worn', 'flag'}}, 'other': [ids of tattoos the character has that aren't hers or his to buy], 'otherHave': {id:
-    {'owned', 'worn', 'flag', 'name'}} of those (they can only be taken off), 'looks': [the records a new tattoo goes
-    into]}}, 'problem', 'detail'}. Read only. 'worn': the kit is in the base look."""
-    out = {'feature': FEATURE, 'risk': 'experimental', 'offer': offer(), 'characters': {}, 'problem': None, 'detail': None}
+    """{'feature', 'risk', 'offer': [OFFER entries], 'seenMost', 'kitsMost' (HOW MANY AT ONCE), 'characters': {who:
+    {'problem', 'detail', 'lookKits', 'have': {id: {'owned', 'worn', 'flag'}}, 'other': [ids of tattoos the character
+    has that aren't hers or his to buy], 'otherHave': {id: {'owned', 'worn', 'flag', 'name'}} of those (they can only be
+    taken off), 'looks': [the records a new tattoo goes into]}}, 'problem', 'detail'}. Read only. 'worn': the kit is in
+    the base look; 'lookKits': how many kits the base look holds now."""
+    out = {'feature': FEATURE, 'risk': 'experimental', 'offer': offer(), 'characters': {}, 'problem': None, 'detail': None,
+           'seenMost': SEEN_MOST, 'kitsMost': KITS_MOST}
     try:
         s = fl.Save(b)
         _, invs = guns._inventories(s.text(money.SEC_INV))
@@ -278,6 +293,7 @@ def read(b):
                 continue
             c['have']['%08x' % h] = hv
         c['looks'] = ['%08x' % k for k in ch['follow']]
+        c['lookKits'] = len(ch['recs'][BASE_RECORD][1])         # HOW MANY AT ONCE: the kits in the base look now
     return out
 
 

@@ -245,11 +245,13 @@ vyriith's PS5 test showed the kit has to be the one in use. Written equipped, th
 Lyle's H&L .38 (with its award id) both showed up; written unequipped, the gun stayed on its old kit.
 
 `standout` (1.53.1, experimental): `{"active": "jason", "problem": null, "owned": 3, "weapons": [...]}`, the
-65 reward and ex-con finishes of the game's award catalogue, written the way picking one up in the world writes it (vyriith's Xbox saves before
+65 reward and ex-con finishes of the game's award catalogue (and, since 1.56.0, Gil's Kalinga .50, a story kit with an
+award of the same shape: GitHub #194), written the way picking one up in the world writes it (vyriith's Xbox saves before
 and after picking up Lyle's H&L .38, #156). `active` is the character the save was made as (null, with `problem`
 `standout_character`, when the save doesn't say); `owned` counts the weapons both characters already have. An entry is
 `{"id": "b45b016e", "label": "Lyle's H&L .38", "gun": "b0942fb7", "gunLabel": "Hawk & Little .38", "name":
-"weaponspec_revolver_civilian_default", "award": "4d6ecbbf", "state": "ready", "ps5Tested": true, "needs": [], "rows": 2}`: `state` is
+"weaponspec_revolver_civilian_default", "award": "4d6ecbbf", "state": "ready", "ps5Tested": true, "story": false, "needs": [],
+"rows": 2}`: `story` (1.56.0) is true for a kit the story gives (`guns.STORY_STANDOUT`); `state` is
 `ready`, `needs_gun` (`needs` names the characters without a row of the gun) or `layout` (the gun row holds something
 other than kits). `"standout": "all" | [kit ids]` in the guns edit writes, for each character that lacks it, the kit row
 under the gun in the kit's slot (equipped on `active`, its other kits on that gun unequipped; not equipped on the other

@@ -3879,7 +3879,7 @@
   const standoutItem = (g, on) => {
     const w = weaponArt(g.name, g.gunLabel);
     return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-standout="${esc(g.id)}" ${on ? 'checked' : ''}>
-    <span class="pic${w ? '' : ' is-fallback'}">${weaponPic(g.name, g.gunLabel)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc(g.gunLabel || '')}</span></label></li>`;
+    <span class="pic${w ? '' : ' is-fallback'}">${weaponPic(g.name, g.gunLabel)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc([g.gunLabel, g.story ? T('story weapon') : ''].filter(Boolean).join(', '))}</span></label></li>`;
   };
   const standoutSum = (n) => n ? (n === 1 ? '1 standout weapon picked.' : `${nf.format(n)} standout weapons picked.`) : 'None picked yet.';
   function standoutSection(G, picks) {
@@ -3903,7 +3903,9 @@
           'Buy the gun in the game, or add it under Add guns and save. Then they can be picked here.') : '')
         + (odd.length ? mg3Problem('guns-standout-odd', `<span>These can’t be added, because the gun they go under isn’t laid out the way the game writes it:</span>
           <span class="mg3-names" data-no-i18n>${esc(odd.map(g => g.label).join(', '))}</span>`, 'Nothing to do here: pick them up in the game.') : '');
-      body = `<p class="help">${help}</p>${ctl}${left}`;
+      // 1.56.0 (#194): a story weapon among them (engine guns.STORY_STANDOUT, Gil's Kalinga .50): the story gives it
+      const storyNote = ready.some(g => g.id === '64572c77') ? '<p class="note">Gil’s Kalinga .50 is the pistol from the safe-cracking training in Chapter 3: the story gives it to Lucia and Jason. Add it only if you finished that training and didn’t get it.</p>' : '';
+      body = `<p class="help">${help}</p>${storyNote}${ctl}${left}`;
     }
     return `<details class="plat-more guns-exp" data-keep="standout" ${S.keep.standout || picked.size ? 'open' : ''}><summary><span class="pm-text"><span>Standout weapons</span>${riskTag('experimental')}</span></summary>
         <div class="plat-more-body"><p class="note">Each one is added the way picking it up in the world does.</p>
@@ -6437,6 +6439,19 @@
   // how many tattoos a character's parlours sell, and how many are picked (the category list's counts)
   const ttOffered = (file, who) => (S.items[file]?.tattoos?.offer || []).filter(o => o.who === who).length;
   const ttPicked = (file, who) => Object.values(draftOf(file).tattoos || {}).filter(p => p.owner === who).length;
+  // 1.56.0: how many tattoos the character wears after the picks, and how many parts its base look then holds
+  // (engine tattoos.read 'lookKits', HOW MANY AT ONCE): a tattoo put on adds a part, one taken off removes its part
+  function ttAfter(file, who) {
+    const c = S.items[file]?.tattoos?.characters?.[who], d = draftOf(file).tattoos || {};
+    let worn = Object.values(c?.have || {}).filter(h => h.worn).length + Object.values(c?.otherHave || {}).filter(h => h.worn).length, kits = c?.lookKits || 0;
+    for (const p of Object.values(d)) {
+      if (p.owner !== who) continue;
+      const h = c?.have?.[p.item] || c?.otherHave?.[p.item];
+      if (ttOp(p) === 'add' && !h?.worn) { worn++; kits++; }
+      else if (ttOp(p) === 'remove' && h?.worn) { worn--; kits--; }
+    }
+    return {worn, kits};
+  }
   // the state a tattoo has after the picks: {owned, worn} now, and what the switches show
   function ttState(c, d, who, id) {
     const h = c?.have?.[id] || c?.otherHave?.[id] || {owned: false, worn: false}, p = d[`${who}:${id}`];
@@ -6516,9 +6531,17 @@
     if (!c || c.problem) return head + intro + wd3Problem({title: `${whoName(who)}’s tattoos can’t be changed in this save`, what: esc(ERR['save_' + (c?.problem || 'tattoo_layout')] || ERR.save_layout_changed) + (c?.detail ? ` <span data-no-i18n>${esc(c.detail)}</span>` : ''), fix: 'Play past the start of the Prologue, save in the game and download the save again. If it stays, send the save with a report.'}) + how;
     const have = Object.values(c.have || {}), owned = have.filter(h => h.owned).length, rowsOnly = have.filter(h => h.owned && !h.worn).length;
     const f = W.ttF || 'all';
+    // 1.56.0 (nebula_lx: "all tattoos on at once: none render"; engine tattoos.py HOW MANY AT ONCE): each worn tattoo is
+    // one more part of the character's look. No save the game wrote holds more than R.seenMost tattoos or R.kitsMost
+    // parts in a look, so past either the page warns (nothing is refused: the game's limit isn't known)
+    const tt = ttAfter(s.file, who), many = R.seenMost && (tt.worn > R.seenMost || tt.kits > (R.kitsMost || Infinity));
+    const manyNote = many ? `<div class="callout danger" role="note">${esc(who === 'jason'
+      ? `With the changes picked here, Jason wears ${nf.format(tt.worn)} tattoos. No save the game wrote has more than ${nf.format(R.seenMost)} on one character, or more than ${nf.format(R.kitsMost)} parts in a look, and a player who put every tattoo on at once saw none of them show. Add a few at a time and check them in the game.`
+      : `With the changes picked here, Lucia wears ${nf.format(tt.worn)} tattoos. No save the game wrote has more than ${nf.format(R.seenMost)} on one character, or more than ${nf.format(R.kitsMost)} parts in a look, and a player who put every tattoo on at once saw none of them show. Add a few at a time and check them in the game.`)}</div>` : '';
     const tools = `<div class="finder wd-tools tt-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search tattoos, like “rose”" aria-label="Search tattoos" value="${esc(W.ttQ || '')}" data-tt-q></span>
         <label class="tt-filter"><span>Show</span> <select data-tt-f aria-label="Show">${TT_FILTERS.map(([k, l]) => `<option value="${k}"${k === f ? ' selected' : ''}>${esc(T(l))}</option>`).join('')}</select></label></div>
       <p class="note">${esc(`${whoName(who)} has ${nf.format(owned)} of ${nf.format(ttOffered(s.file, who))} tattoos.`)}</p>${c.other?.length ? `<p class="note">${esc(`${nf.format(c.other.length)} more aren’t from ${whoName(who)}’s parlours: they are listed at the end, and can only be taken off.`)}</p>` : ''}
+      ${manyNote}
       ${rowsOnly ? `<div class="callout info"><div>${esc(`${nf.format(rowsOnly)} owned tattoos aren’t worn: an older edit added them without the part the game wears, which can stop the tattoo parlour working. Turn Worn on to add it, or Owned off to take them out.`)}</div></div>` : ''}
       ${wdExp() ? '' : `<p class="note">Tattoos not seen in a game save, and taking a tattoo off, are experimental options. ${esc(WD_EXP_GO)}</p>`}`;
     return head + intro + how + tools + `<div id="tt-items">${ttList(s, who)}</div>` + ttOtherList(s, who);
@@ -7521,7 +7544,9 @@
         return {id, name: name(id), sub: kind(id), rm: true, st, isNew: edited && !origIds.has(id), rest: st.k === 'no' && st.why === 'own' ? oeRest(c, id, kits.map(k => k[0]))?.length || 0 : 0,
         act: `<button type="button" class="w3e-icon" data-act="oe-remove" data-id="${esc(id)}" title="${esc(T('Remove'))}" aria-label="${esc(`${T('Remove')} ${name(id)}`)}">${ic('trash')}</button>`}; });
       const trunkSet = new Set(D_.trunkPieces || []), trunkHit = kits.some(([id]) => trunkSet.has(id)), maskHit = oeHasMask(s.file, kits);
-      const top = `${maskHit ? maskTipNote() : trunkHit ? `<p class="w3e-note">${ic('info')}<span>${esc(TRUNK_TIP)}</span></p>` : ''}${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
+      // 1.56.0 (ARMOUR TIP, engine outfits.armour_ids): torso armour other than the shop's vest shares the vest's place
+      const armourSet = new Set(D_.armourPieces || []), armourHit = kits.some(([id]) => armourSet.has(id));
+      const top = `${maskHit ? maskTipNote() : trunkHit ? `<p class="w3e-note">${ic('info')}<span>${esc(TRUNK_TIP)}</span></p>` : ''}${armourHit ? `<p class="w3e-note">${ic('info')}<span>${esc(ARMOUR_TIP)}</span></p>` : ''}${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
         ${c.slots[i].unknown ? `<p class="w3e-note">${ic('info')}<span>${esc('Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).')}</span></p>` : ''}
         ${staged ? `<div class="w3e-note is-info">${ic('info')}<div><p>${esc(staged.by === 'clear' ? 'Saved outfits will empty this outfit when you save.'
           : `Saved outfits will put ${staged.name} here when you save${staged.by === 'replace' ? ', in place of what is here' : ''}.`)}
@@ -8217,6 +8242,9 @@
   // the pieces, in its Save box, in the bar at the bottom of the page and when a mask is put on
   const MASK_TIP = 'Masks stay on when you wear the outfit from your car trunk: add the outfit to the trunk and change there.';
   const oeMasks = file => new Set(OE.data[file]?.maskPieces || []);
+  // 1.56.0 (oosf_ on Discord; engine outfits.py ARMOUR TIP): body armour bought in the game goes where this outfit's
+  // armour is, as a look wears one piece of torso armour at a time
+  const ARMOUR_TIP = 'This outfit has armour, such as the sheriff or SWAT armour. Body armour bought in the game takes its place: a player found the sheriff armour gone after buying armour, and some saved outfits lost too. Keep a copy of your save before you buy armour.';
   const oeHasMask = (file, kits) => { const m = oeMasks(file); return (kits || []).some(k => m.has(Array.isArray(k) ? k[0] : k?.id ?? k)); };
   const maskTipNote = () => `<div class="w3e-note is-trunk" role="note">${ic('car')}<div><p class="w3e-trunk-h"><strong>Keep the mask on</strong></p><p>${esc(MASK_TIP)}</p></div></div>`;
   // an edited outfit of this save that holds a mask (the bar's line)

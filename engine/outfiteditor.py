@@ -500,7 +500,8 @@ def read(b):
     can only be emptied), and 'problem'/'problemDetail' when PlayerSavedOutfits can't be edited at all. 'trunkPieces'
     (1.53.0): the garments Saved Outfits takes off and a car trunk keeps (outfits.trunk_ids), for the page's tip. 'maskPieces'
     (1.55.0): those that are masks or face covers (outfits.mask_ids), for the page's car trunk tip (MASK TIP). 'layers'
-    (1.53.1): LAYERS, the wardrobe slot pairs the picker keeps together."""
+    (1.53.1): LAYERS, the wardrobe slot pairs the picker keeps together. 'armourPieces' (1.56.0): torso armour other than
+    the shop's vest (outfits.armour_ids), for the page's ARMOUR TIP."""
     s = fl.Save(b)
     try:
         t = s.text(SEC)
@@ -556,6 +557,7 @@ def read(b):
         chars.append(c)
     # the pieces Saved Outfits takes off and a car trunk keeps (outfits.trunk_piece, 1.53.0): the page's trunk tip
     return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'trunkPieces': O.trunk_ids(), 'maskPieces': O.mask_ids(),
+            'armourPieces': O.armour_ids(),
             'layers': [sorted(_hex(x) for x in p) for p in LAYERS], 'risk': 'experimental'}
 
 
