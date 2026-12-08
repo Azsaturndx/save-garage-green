@@ -120,8 +120,9 @@ class ThePage(unittest.TestCase):
         self.assertIn("['studio', 'Mod shop', 'wrench'", app)
         self.assertIn("sub === 'studio' ? geEditor(s, plan)", app)
         self.assertIn("if (main.querySelector('[data-ge3d-host]')) geMount(); else if (GE.viewer || S.ga.ge.want) geClose();", app)
-        # the request garage.py MODS takes: parked cars by record id, an add's own mods, Experimental with them
-        self.assertIn('({key, set: {...set}})', app)
+        # the request garage.py MODS takes: parked cars by record id, an add's own mods, Experimental with them;
+        # a parked car's mods carry the force flag (MODS FORCE) when the user turned it on for that car
+        self.assertIn('({key, set: {...set}, ...(g.modsForce?.[key] ? {force: true} : {})})', app)
         self.assertIn("{mods: {...a.mods}}", app)
         self.assertIn("if (Object.keys(g.mods || {}).length || Object.keys(g.swaps || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;", app)
         self.assertIn('not tested on a PS5', app)
