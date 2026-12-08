@@ -6486,5 +6486,7 @@
 "Nothing else in the save changes.": "세이브의 다른 부분은 바뀌지 않습니다.",
 "Monty’s intel can be added in this save": "이 세이브에서 Monty의 정보를 추가할 수 있습니다",
 "Cell towers and Monty’s intel can be added in this save": "이 세이브에서 기지국과 Monty의 정보를 추가할 수 있습니다",
-"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Monty의 정보는 The Cartel Heist가 진행 중일 때, The Missing Link 이후 피날레 전에만 추가할 수 있습니다."
+"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Monty의 정보는 The Cartel Heist가 진행 중일 때, The Missing Link 이후 피날레 전에만 추가할 수 있습니다.",
+"Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "Save Garage가 이 컴퓨터에 설정된 프록시를 사용했습니다(자세히 보기 참고). 프록시를 쓰지 않는다면 그 설정을 지우고 Save Garage를 다시 시작하세요.",
+"If websites open but this keeps happening, copy the details below and add them to your report.": "웹사이트는 열리는데 이 문제가 계속되면, 아래 자세한 내용을 복사해 신고에 덧붙이세요."
 }

@@ -6486,5 +6486,7 @@
 "Nothing else in the save changes.": "Rien d’autre ne change dans la sauvegarde.",
 "Monty’s intel can be added in this save": "Les infos de Monty peuvent être ajoutées dans cette sauvegarde",
 "Cell towers and Monty’s intel can be added in this save": "Des antennes relais et les infos de Monty peuvent être ajoutées dans cette sauvegarde",
-"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Les infos de Monty ne peuvent être ajoutées que pendant The Cartel Heist, après The Missing Link et avant le final."
+"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Les infos de Monty ne peuvent être ajoutées que pendant The Cartel Heist, après The Missing Link et avant le final.",
+"Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "Save Garage a utilisé un proxy réglé sur cet ordinateur (voir Afficher les détails). Si tu n’utilises pas de proxy, supprime ce réglage et relance Save Garage.",
+"If websites open but this keeps happening, copy the details below and add them to your report.": "Si les sites web s’ouvrent mais que ça continue, copie les détails ci-dessous et ajoute-les à ton signalement."
 }

@@ -2,7 +2,7 @@
 # the additional terms in NOTICE. See LICENSE.
 """GarlicSaves client: decrypt, encrypt and transfer-key derivation, and the sign-in that gets this installation its
 worker key. Uses curl because Cloudflare blocks Python's own HTTP fingerprint."""
-import json, math, select, subprocess, time, urllib.request, urllib.parse, shutil, os, re, socket, threading, unicodedata, uuid, zipfile
+import json, math, select, subprocess, sys, time, urllib.request, urllib.parse, shutil, os, re, socket, threading, unicodedata, uuid, zipfile
 from pathlib import Path
 
 DEFAULT_SERVER = 'https://garlicsaves.com'
@@ -10,6 +10,10 @@ DEFAULT_SERVER = 'https://garlicsaves.com'
 # engine/app.py keeps the key it gives in config.json in the data folder. For development and tests only, a key can
 # come from this environment variable instead.
 DEV_KEY_ENV = 'SAVEGARAGE_DEV_WORKER_KEY'
+# The User-Agent of every request to GarlicSaves (GitHub #190: some networks get curl's own turned away). engine/app.py
+# puts the version in (user_agent()). Nothing about the user or the computer.
+PROJECT_URL = 'https://github.com/NotHGM/save-garage'
+USER_AGENT = 'SaveGarage (+%s)' % PROJECT_URL
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 # GarlicSaves takes at most so many jobs a minute from each worker key. A rate limit that comes without a Retry-After is
 # taken to last this many seconds.
@@ -38,6 +42,52 @@ DENIED = {'access_denied', 'denied', 'authorization_denied', 'rejected', 'declin
 def valid_key(v):
     """Whether v can be a worker key."""
     return isinstance(v, str) and TOKEN_RE.fullmatch(v) is not None
+
+
+def user_agent(version):
+    """Save Garage's User-Agent for GarlicSaves: its name and version and where it comes from."""
+    v = str(version or '')
+    return 'SaveGarage/%s (+%s)' % (v, PROJECT_URL) if re.fullmatch(r'[0-9A-Za-z.+-]{1,32}', v) else USER_AGENT
+
+
+def curl_env():
+    """The environment curl runs with, or None for this process's own. The packaged Linux app (PyInstaller) runs with
+    LD_LIBRARY_PATH pointing at its bundled libraries; a system curl that inherited it would load the bundled libssl
+    instead of the one it was built for and fail before sending anything (as the browser opener did in 1.51.0, see
+    engine/app.py open_browser). curl gets the library path the app was started with (LD_LIBRARY_PATH_ORIG), or none."""
+    if not (sys.platform.startswith('linux') and getattr(sys, 'frozen', False)):
+        return None
+    e = dict(os.environ)
+    orig = e.get('LD_LIBRARY_PATH_ORIG')
+    if orig:
+        e['LD_LIBRARY_PATH'] = orig
+    else:
+        e.pop('LD_LIBRARY_PATH', None)
+    return e
+
+
+# What Show details may say about curl's own words: no address, host name (but GarlicSaves'), user name or token.
+_IPV4 = re.compile(r'(?<![\w.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![\w.])')
+_IPV6 = re.compile(r'(?<![\w:])(?=[0-9A-Fa-f:]*[0-9A-Fa-f])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%[\w.-]+)?(?![\w:])')
+_HOST = re.compile(r'(?<![\w./-])((?:[A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z0-9-]*[A-Za-z])(?![\w-])')
+_USERINFO = re.compile(r'(://)[^/\s@]*@')
+
+
+def scrub_net(text, secrets=()):
+    """curl's words for Show details: no worker key or device code (secrets), no user name or password in an address,
+    no IP address, no host name other than GarlicSaves' (a proxy's or this computer's name), the home folder as ~."""
+    s = str(text)
+    for t in secrets:
+        if t:
+            s = s.replace(t, '<token>')
+    s = _USERINFO.sub(r'\1<user>@', s)
+    home = os.path.expanduser('~')
+    if len(home) > 3:
+        s = s.replace(home, '~')
+    s = _IPV4.sub('<address>', s)
+    s = _IPV6.sub('<address>', s)
+    s = _HOST.sub(lambda m: m.group(1) if re.fullmatch(r'(?:[\w-]+\.)*garlicsaves\.com', m.group(1), re.I) else '<host>', s)
+    return s
 
 
 def clean_username(v):
@@ -101,10 +151,11 @@ class SignInError(GarlicError):
     request), unavailable (a 5xx), expired (the code ran out first, or GarlicSaves said so), refused (GarlicSaves turned
     the sign-in down), bad_link (a sign-in link that isn't an http or https address), bad_answer (an answer Save Garage
     doesn't understand) or cancelled. status: the HTTP status of the answer it stopped at, if any. Its text is these two
-    only, never GarlicSaves' words, which could quote a key."""
+    only, never GarlicSaves' words, which could quote a key. detail: for unreachable, what curl did (Garlic.diagnose:
+    its exit code and scrubbed words, which curl, whether a proxy was used), for Show details; never in the text."""
 
-    def __init__(self, code, status=None):
-        self.code, self.status = code, status
+    def __init__(self, code, status=None, detail=None):
+        self.code, self.status, self.detail = code, status, detail
         super().__init__('GarlicSaves sign-in: %s%s' % (code, ' (HTTP %d)' % status if status is not None else ''))
 
 
@@ -185,7 +236,12 @@ class Cancelled(Exception):
 
 class NetworkError(GarlicError):
     """No answer from GarlicSaves at all: curl failed (no connection, a timeout with nothing received, a DNS or proxy
-    failure). Its text starts with 'network: ' and never holds the worker key."""
+    failure). Its text starts with 'network: ' and never holds the worker key. exit: curl's exit code, None when curl
+    didn't run or didn't end (timeout); stderr: curl's own words, the key taken out."""
+
+    def __init__(self, text, exit=None, stderr=''):
+        super().__init__(text)
+        self.exit, self.stderr = exit, stderr
 
 
 DOWN_TRIES = 4      # tries in a row of a job's request (_submit), status check (_wait) or result download (_result) that may
@@ -430,7 +486,13 @@ class Garlic:
     def __init__(self, server=None, key=None, proxy=None):
         self.server = (server or DEFAULT_SERVER).rstrip('/')
         self.key = key or None                  # the worker key: from the sign-in (engine/app.py), None while signed out
-        self.proxy = proxy if proxy is not None else self.detect_proxy()
+        # the proxy: config.json's "proxy" (engine/app.py), else the one the environment sets for the server's scheme
+        self.proxy_from = 'config.json' if proxy else None
+        if proxy is None:
+            proxy, self.proxy_from = self.detect_proxy(self.server, with_source=True)
+        self.proxy = proxy
+        self.user_agent = USER_AGENT            # engine/app.py puts the version in (user_agent())
+        self._curl_version = None               # curl --version's first line, read once when a sign-in got no answer
         # on Windows the curl Windows ships: a curl.exe in the current folder, which Windows would look in first, must never run
         self.curl = (os.path.join(os.environ.get('SystemRoot') or r'C:\Windows', 'System32', 'curl.exe') if os.name == 'nt'
                      else shutil.which('curl') or 'curl')
@@ -442,12 +504,18 @@ class Garlic:
         self.health = Health()                  # how it has been answering lately, from these requests' timings
 
     @staticmethod
-    def detect_proxy():
-        p = urllib.request.getproxies()
-        v = p.get('https') or p.get('http') or ''
+    def detect_proxy(server=DEFAULT_SERVER, with_source=False):
+        """The proxy the environment sets for the server's scheme, as curl picks it: https_proxy (or HTTPS_PROXY) for an
+        https:// server, http_proxy for an http:// one. Before 1.56.0 an https:// server fell back to http_proxy, which
+        curl itself never uses for HTTPS: with only http_proxy set (to a proxy that is off, or one that can't do HTTPS),
+        Save Garage went to the proxy while curl in a terminal went straight to GarlicSaves (GitHub #190). curl still
+        honours NO_PROXY for a proxy given with -x. with_source: (proxy, the variable's name or None)."""
+        scheme = 'http' if str(server).lower().startswith('http://') else 'https'
+        v = urllib.request.getproxies().get(scheme) or ''
         if v and '://' not in v:
             v = 'http://' + v
-        return v
+        src = next((n for n in (scheme + '_proxy', scheme.upper() + '_PROXY') if os.environ.get(n)), scheme + '_proxy') if v else None
+        return (v, src) if with_source else v
 
     HEAD = re.compile(rb'HTTP/[^\r\n]*\r?\n(?:[^\r\n]+\r?\n)*\r?\n')    # a response's status line and headers
 
@@ -468,7 +536,8 @@ class Garlic:
             conf.append('header = "X-Worker-Key: %s"' % k)
         if data is not None:
             conf.append('data-raw = "%s"' % data.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n'))
-        cmd = [self.curl, '-q', '-sS', '-m', str(timeout if stall else timeout - 10), '-D', '-', '-w', r'\n%{http_code}', '-K', '-']
+        cmd = [self.curl, '-q', '-sS', '-m', str(timeout if stall else timeout - 10), '-D', '-', '-w', r'\n%{http_code}', '-K', '-',
+               '-A', self.user_agent]
         if stall:
             cmd += ['--connect-timeout', str(min(self.CONNECT_TIMEOUT, timeout)), '--speed-limit', '1', '--speed-time', str(int(stall))]
         if self.proxy:
@@ -476,12 +545,13 @@ class Garlic:
         cmd += args
         try:
             r = subprocess.run(cmd, input=''.join(c + '\n' for c in conf).encode('utf-8'), capture_output=True,
-                               timeout=timeout + 5, creationflags=NOWIN)
+                               timeout=timeout + 5, env=curl_env(), creationflags=NOWIN)
         except subprocess.TimeoutExpired:
-            raise NetworkError('network: no answer in %g s' % timeout) from None
+            raise NetworkError('network: no answer in %g s' % timeout, stderr='no answer in %g s' % timeout) from None
         if r.returncode != 0:
             err = r.stderr.decode('utf-8', 'replace').strip()
-            raise NetworkError('network: ' + (err.replace(k, '<worker key>') if k else err)[:200])
+            err = (err.replace(k, '<worker key>') if k else err)[:400]
+            raise NetworkError('network: ' + err[:200], r.returncode, err)
         out, _, code = r.stdout.rpartition(b'\n')
         headers, m = {}, self.HEAD.match(out)
         while m:                                # the last response's headers count
@@ -535,10 +605,10 @@ class Garlic:
 
     def reachable(self):
         try:
-            cmd = [self.curl, '-sS', '-m', '10', '-o', os.devnull, '-w', '%{http_code}']
+            cmd = [self.curl, '-q', '-sS', '-m', '10', '-o', os.devnull, '-w', '%{http_code}', '-A', self.user_agent]
             if self.proxy:
                 cmd += ['-x', self.proxy]
-            r = subprocess.run(cmd + [self.server + '/'], capture_output=True, timeout=15, creationflags=NOWIN)
+            r = subprocess.run(cmd + [self.server + '/'], capture_output=True, timeout=15, env=curl_env(), creationflags=NOWIN)
             return r.stdout.strip() == b'200'
         except Exception:
             return False
@@ -817,16 +887,60 @@ class Garlic:
         return self._image_result('resign', z, out_path)
 
     # ---- the sign-in: GarlicSaves' device authorisation ----
+    def curl_version(self):
+        """curl --version's first line (version, libcurl, TLS library), '' when curl can't tell. Read once."""
+        if self._curl_version is None:
+            try:
+                r = subprocess.run([self.curl, '--version'], capture_output=True, timeout=10, env=curl_env(), creationflags=NOWIN)
+                line = r.stdout.decode('utf-8', 'replace').strip().splitlines()[0] if r.stdout.strip() else ''
+                self._curl_version = line if len(line) <= 240 else line[:240].rsplit(' ', 1)[0] + ' ...'
+            except (subprocess.SubprocessError, OSError, IndexError):
+                self._curl_version = ''
+        return self._curl_version
+
+    def diagnose(self, e, secrets=()):
+        """Show details for a sign-in request that got no answer (GitHub #190: "Error code: signin_unreachable" and
+        nothing else told nobody why): curl's exit code and its words, which curl and its version, and whether a proxy
+        was used and where it was set. Plain English lines, scrubbed (scrub_net): no address, host name but GarlicSaves',
+        token, nor the proxy's address itself."""
+        if isinstance(e, NetworkError) and e.exit is not None:
+            said = 'curl exit code: %d' % e.exit
+        elif isinstance(e, NetworkError):
+            said = 'curl exit code: none (curl did not finish)'
+        elif isinstance(e, OSError):
+            said = 'curl exit code: none (curl could not be started: %s)' % (e.strerror or type(e).__name__)
+        elif isinstance(e, subprocess.TimeoutExpired):
+            said = 'curl exit code: none (curl did not finish in time)'
+        elif e is None:
+            said = 'curl exit code: 0, but no HTTP status in what it printed'
+        else:
+            said = 'curl exit code: none (%s)' % type(e).__name__
+        lines = [said]
+        err = (getattr(e, 'stderr', '') or '').strip()
+        if err:
+            lines.append('curl said: ' + ' / '.join(x.strip() for x in err.splitlines() if x.strip()))
+        ver = self.curl_version()
+        lines.append('curl: %s (%s)' % (self.curl, ver or 'curl --version gave nothing'))
+        said = scrub_net('\n'.join(x[:300] for x in lines), (self.key,) + tuple(secrets))
+        if self.proxy:                          # never the proxy's address, which can hold a user name and password
+            scheme = self.proxy.split('://', 1)[0].lower() if '://' in self.proxy else 'http'
+            how = 'yes, %s, from %s' % (re.sub(r'[^a-z0-9]', '', scheme)[:10] or '?', self.proxy_from or 'the environment')
+        else:
+            how = 'none' + (', ALL_PROXY is set (curl uses it)' if os.environ.get('ALL_PROXY') or os.environ.get('all_proxy') else '')
+        return said + '\nproxy: ' + how
+
     def _device(self, path, obj):
         """POST obj as JSON to one of GarlicSaves' device endpoints, without the worker key. Returns (HTTP status,
-        headers, the answer when it is a JSON object, else None). No answer at all raises SignInError('unreachable')."""
+        headers, the answer when it is a JSON object, else None). No answer at all raises SignInError('unreachable'),
+        its detail what curl did (diagnose)."""
+        secrets = [v for v in obj.values() if isinstance(v, str) and v != DEVICE_NAME]
         try:
             status, headers, body = self._curl(['-X', 'POST', '-H', 'Content-Type: application/json', '-H', 'Accept: application/json',
                                                 self.server + path], timeout=40, key=False, data=json.dumps(obj))
-        except (GarlicError, subprocess.SubprocessError, OSError):   # curl's own words can name this computer's address
-            raise SignInError('unreachable') from None
+        except (GarlicError, subprocess.SubprocessError, OSError) as e:   # curl's own words are scrubbed (diagnose)
+            raise SignInError('unreachable', detail=self.diagnose(e, secrets)) from None
         if not 100 <= status <= 599:
-            raise SignInError('unreachable')
+            raise SignInError('unreachable', detail=self.diagnose(None, secrets))
         try:
             ans = json.loads(body)
         except ValueError:

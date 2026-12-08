@@ -6486,5 +6486,7 @@
 "Nothing else in the save changes.": "セーブのそれ以外は変わりません。",
 "Monty’s intel can be added in this save": "このセーブではMontyの情報を追加できます",
 "Cell towers and Monty’s intel can be added in this save": "このセーブでは基地局とMontyの情報を追加できます",
-"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Montyの情報を追加できるのは、The Cartel Heistの進行中で、The Missing Linkの後かつフィナーレの前だけです。"
+"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Montyの情報を追加できるのは、The Cartel Heistの進行中で、The Missing Linkの後かつフィナーレの前だけです。",
+"Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "Save Garage はこのコンピューターに設定されたプロキシを使いました（「詳細を表示」を参照）。プロキシを使っていない場合は、その設定を削除して Save Garage を起動し直してください。",
+"If websites open but this keeps happening, copy the details below and add them to your report.": "Web サイトは開けるのにこれが続く場合は、下の詳細をコピーして報告に添えてください。"
 }

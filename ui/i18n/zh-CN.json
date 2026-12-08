@@ -6489,5 +6489,7 @@
 "Nothing else in the save changes.": "存档中的其他内容都不会改变。",
 "Monty’s intel can be added in this save": "此存档可以添加 Monty 的情报",
 "Cell towers and Monty’s intel can be added in this save": "此存档可以添加信号塔和 Monty 的情报",
-"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Monty 的情报只能在 The Cartel Heist 进行中、The Missing Link 之后且终章之前添加。"
+"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Monty 的情报只能在 The Cartel Heist 进行中、The Missing Link 之后且终章之前添加。",
+"Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "Save Garage 使用了这台电脑上设置的代理（见“显示详情”）。如果你不用代理，请删除该设置，然后重新启动 Save Garage。",
+"If websites open but this keeps happening, copy the details below and add them to your report.": "如果网站能打开但问题仍然出现，请复制下面的详情并附在你的报告里。"
 }

@@ -113,6 +113,7 @@ def stored_signin(cfg):
 
 ACCOUNT = {'signin': stored_signin(CFG)}                     # the stored sign-in, or None
 G = garlic.Garlic(CFG.get('serverUrl'), DEV_KEY or (ACCOUNT['signin'] or {}).get('key'), CFG.get('proxy'))
+G.user_agent = garlic.user_agent(VERSION)                   # GitHub #190: Save Garage's own, not curl's
 
 
 def _codec_keys():
@@ -778,7 +779,9 @@ def run_tool(args, timeout=120):
 # One sign-in at a time, in a thread: status idle, starting (asking for a code), waiting (the code is shown until the
 # user approves it on GarlicSaves), done or error (with the reason and HTTP status). Each run has a number, so a run that
 # was cancelled or replaced changes nothing when it ends.
-SIGNIN = {'run': 0, 'status': 'idle', 'code': None, 'link': None, 'until': None, 'error': None, 'http': None, 'stop': None}
+# detail: for an unreachable GarlicSaves, what curl did (garlic.Garlic.diagnose, scrubbed), for Show details (GitHub #190).
+SIGNIN = {'run': 0, 'status': 'idle', 'code': None, 'link': None, 'until': None, 'error': None, 'http': None, 'detail': None,
+          'stop': None}
 # the jobs that go through GarlicSaves (the key relay, decrypt, encrypt): refused with not_signed_in without a key
 NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/retry-decrypt', '/api/patch', '/api/patch-many', '/api/upload', '/api/cloud-fix')
 
@@ -789,15 +792,17 @@ def signin_start():
         if SIGNIN['status'] in ('starting', 'waiting'):
             return
         stop = threading.Event()
-        SIGNIN.update(run=SIGNIN['run'] + 1, status='starting', code=None, link=None, until=None, error=None, http=None, stop=stop)
+        SIGNIN.update(run=SIGNIN['run'] + 1, status='starting', code=None, link=None, until=None, error=None, http=None, detail=None,
+                      stop=stop)
         run = SIGNIN['run']
     threading.Thread(target=signin_run, args=(run, stop), daemon=True).start()
 
 
-def signin_end(run, status, error=None, http=None):
+def signin_end(run, status, error=None, http=None, detail=None):
     with LOCK:
         if SIGNIN['run'] == run:
-            SIGNIN.update(status=status, code=None, link=None, until=None, error=error, http=http)
+            SIGNIN.update(status=status, code=None, link=None, until=None, error=error, http=http,
+                          detail=scrub(detail)[:1200] if detail else None)
 
 
 def signin_run(run, stop):
@@ -814,7 +819,9 @@ def signin_run(run, stop):
         if e.code == 'cancelled':
             signin_end(run, 'idle')
         else:
-            signin_end(run, 'error', e.code, e.status)
+            signin_end(run, 'error', e.code, e.status, e.detail)
+            if e.detail:                        # in the terminal too: before 1.56.0 nothing showed there (GitHub #190)
+                print('GarlicSaves sign-in: %s\n%s' % (e.code, scrub(e.detail)), file=sys.stderr, flush=True)
         return
     except Exception:
         signin_end(run, 'error', 'internal')
@@ -827,7 +834,7 @@ def signin_run(run, stop):
         except (Fail, OSError):                 # config.json couldn't be written: nothing is kept
             signin_end(run, 'error', 'not_saved')
             return
-        SIGNIN.update(status='done', code=None, link=None, until=None, error=None, http=None)
+        SIGNIN.update(status='done', code=None, link=None, until=None, error=None, http=None, detail=None)
 
 
 def keep_signin(got):
@@ -843,7 +850,7 @@ def signin_cancel():
     with LOCK:
         if SIGNIN['status'] in ('starting', 'waiting'):
             SIGNIN['stop'].set()
-            SIGNIN.update(run=SIGNIN['run'] + 1, status='idle', code=None, link=None, until=None, error=None, http=None)
+            SIGNIN.update(run=SIGNIN['run'] + 1, status='idle', code=None, link=None, until=None, error=None, http=None, detail=None)
 
 
 def sign_out():
@@ -856,7 +863,7 @@ def sign_out():
         save_config(remove=(SIGNED_IN,))
         ACCOUNT['signin'] = None
         G.key = DEV_KEY
-        SIGNIN.update(status='idle', error=None, http=None)
+        SIGNIN.update(status='idle', error=None, http=None, detail=None)
 
 
 def garlic_state():
@@ -869,7 +876,7 @@ def garlic_state():
             'devKey': bool(DEV_KEY), 'refused': G.refused(),
             'signin': {'status': s['status'], 'code': s['code'] if waiting else None, 'link': s['link'] if waiting else None,
                        'expiresIn': max(0, math.ceil(s['until'] - time.monotonic())) if waiting and s['until'] else None,
-                       'error': s['error'], 'http': s['http']}}
+                       'error': s['error'], 'http': s['http'], 'detail': s['detail'] if s['status'] == 'error' else None}}
 
 
 def garlic_health():
