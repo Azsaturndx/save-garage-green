@@ -132,7 +132,7 @@ class ThePolicy(unittest.TestCase):
         on = dict(p.split(' ', 1) for p in models3d.page_csp(html, {'models3d': {'assetsBase': 'https://savegarage.dev/web3d/'}}).split('; '))
         self.assertNotIn('wasm', on['script-src'])
         self.assertNotIn('eval', on['script-src'])
-        self.assertEqual((on['worker-src'], on['connect-src']), ("'none'", "'self' blob: https://savegarage.dev"))
+        self.assertEqual((on['worker-src'], on['connect-src']), ("'none'", "'self' blob: https://discord.com https://savegarage.dev"))
         # GTA VI Explorer's files still never pass with meshopt
         self.assertIn('EXT_meshopt_compression', models3d.NEEDS_DECODER)
 

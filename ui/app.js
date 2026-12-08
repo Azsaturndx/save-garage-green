@@ -8522,7 +8522,10 @@
     yellow_hi_vis: '(yellow hi-vis)', cream_suit: '(cream suit)', bandana: '(bandana)', chapter_2_jacket: '(Chapter 2 jacket)',
     cap_vest_jeans: '(cap, vest, jeans)', blacked_out: '(blacked-out biker)', hospital_gown: '(hospital gown)',
     waitress: '(waitress)', bunny_pyjamas: '(bunny pyjamas)', blue_crop_jeans: '(blue crop top, jeans)', blue_crop_shorts: '(blue crop top, shorts)'};
-  const OF_DISCORD = 'https://discord.gg/7EMQKtMX48';   // the Save Garage Discord (README), whose outfit showcase shows every outfit
+  // the Save Garage Discord invite (README), whose outfit showcase shows every outfit. The URL comes from discord-invite.js
+  // (window.SGDiscord): the vanity invite, with a failover to the older permanent invite when the vanity can't be resolved.
+  // Links are tagged data-sg-discord so SGDiscord updates them in place once the check returns.
+  const dcInvite = () => (window.SGDiscord ? window.SGDiscord.url() : 'https://discord.gg/savegarage');
   const ofLimit = file => ofData(file)?.limit || 10;   // the most saved outfits the game lists a character
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };
   // the outfit slot the character wears directly (outfits.py THE OUTFIT BEING WORN): never removed or replaced
@@ -8802,7 +8805,7 @@
         <p class="wd3-lead">Put ready-made or story outfits into the character’s outfit slots. Each one goes into a free slot when you save.</p>
         ${wd3Fold('wd3-of-about', 'How it works', `<p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and ${nf.format(ps5('lucia') || 18)} of Lucia’s and ${nf.format(ps5('jason') || 7)} of Jason’s that were tested on a PS5. Each outfit goes into an empty outfit slot, up to the ${nf.format(lim)} the game shows, and a slot you already use can be emptied or replaced with any of them below.</p>
         <p class="note">Add an outfit to a car trunk (Add to trunk) to keep props like goggles, tanks, masks and bandanas.</p>
-        <p class="note"><a href="${OF_DISCORD}" target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p>
+        <p class="note"><a href="${esc(dcInvite())}" data-sg-discord target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p>
         <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O?.slots || 11)} outfit slots at most, starting from the first empty one.</p>`)}</div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
@@ -15882,7 +15885,7 @@
     return `
       <section class="title-card"><h1>Credits</h1>
         <p>Save Garage builds on the work of the projects and people below.</p>
-        <p class="note">Come say hello in the Save Garage community: ${outLink('https://discord.gg/7EMQKtMX48', 'Join our Discord')}</p></section>
+        <p class="note">Come say hello in the Save Garage community: <a href="${esc(dcInvite())}" data-sg-discord target="_blank" rel="noopener noreferrer">${esc('Join our Discord')}</a></p></section>
       <div class="credits">
         <section aria-labelledby="cr-code"><h2 id="cr-code">Built on</h2>
           <ul class="made">${made}</ul></section>

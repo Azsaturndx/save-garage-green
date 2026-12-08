@@ -183,16 +183,16 @@ class Endpoints(unittest.TestCase):
         digest = base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode()
         parts = dict(p.split(' ', 1) for p in csp.split('; '))
         self.assertEqual(parts['script-src'], "'self' 'sha256-%s'" % digest)
-        self.assertEqual(parts['connect-src'], "'self' blob: https://savegarage.dev")   # the default assets
+        self.assertEqual(parts['connect-src'], "'self' blob: https://discord.com https://savegarage.dev")   # the default assets
         self.assertEqual(parts['img-src'], "'self' data: blob: https://savegarage.dev")  # their garment pictures
         self.assertNotIn('six.mics.dev', csp)
         app.CFG['models3d'] = {'assetsBase': ''}
         csp = request('GET', '/')[1]['Content-Security-Policy']
-        self.assertEqual(dict(p.split(' ', 1) for p in csp.split('; '))['connect-src'], "'self' blob:")
+        self.assertEqual(dict(p.split(' ', 1) for p in csp.split('; '))['connect-src'], "'self' blob: https://discord.com")
         self.assertNotIn('unsafe-eval', csp)
         app.CFG['models3d'] = {'assetsBase': 'https://savegarage.dev/web3d/'}
         csp = request('GET', '/')[1]['Content-Security-Policy']
-        self.assertEqual(dict(p.split(' ', 1) for p in csp.split('; '))['connect-src'], "'self' blob: https://savegarage.dev")
+        self.assertEqual(dict(p.split(' ', 1) for p in csp.split('; '))['connect-src'], "'self' blob: https://discord.com https://savegarage.dev")
         self.assertEqual(request('GET', '/app.js')[1].get('Content-Security-Policy'), None)
 
     def test_no_inline_handlers_in_the_page(self):
