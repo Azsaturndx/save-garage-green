@@ -246,6 +246,10 @@ or for pieces outside them, the one it was tested with. The gloves `d63d6549` ar
 
 ## Bags (after 1.54.0, experimental)
 
+> Update (owner's PS5 test, 8 Dec 2026): the waist bags were removed. A waist bag added by a save edit does not appear
+> on the character in game, so Save Garage no longer offers them. Only the scuba air tank colours remain. The survey
+> below is kept for the record.
+
 Asked: can Jason and Lucia have and wear backpacks? Read from the game's files (Xbox 1.0.2.1: ped parts and wardrobe
 resources, the item database `catalog_sp`, the garment tables), GTA VI Explorer's item table and the 39 distinct
 game-written and edited saves on the development machine (the `saves` folder and the backups' decrypted originals).
@@ -302,6 +306,10 @@ game-written and edited saves on the development machine (the `saves` folder and
   searches it as "glove" and "Gloves".
 
 ## Masks (1.55.0, experimental)
+
+> Update (owner's PS5 test, 8 Dec 2026): the neck gaiters (`wrapneckgaiter`, worn by cartel characters) were removed.
+> The colour variants do not stay on, and every gaiter row was a colour variant (no plain, colourless gaiter exists for
+> the model), so the whole set was dropped. The game's own shop Neck Gaiter items are unaffected.
 
 The owner's PS5 (7 Dec 2026): masks stay on when the outfit is worn from the car trunk (Add to trunk in the wardrobe, up
 to five outfits a character). Wardrobe > Saved Outfits takes them off (1.53.0 above). That is the most asked question

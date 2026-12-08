@@ -91,11 +91,13 @@ QUERIES = [
     ['firefighter', {'first_name': r'(?i)firefighter', 'full': True}],
     ['maid outfit', {'first_item': '38a6b07a', 'full': True}],
     ['devil horns', {'first_name': r'(?i)demon horns', 'full': True}],
-    # after 1.54.0: the bags (tryonpieces.py BAGS) and the game's own air tanks; a bag search lists no gloves
+    # after 1.54.0: the game's own air tanks (the try-on waist bags were removed after the owner's PS5 test); a bag
+    # search lists no gloves. "fanny pack"/"bum bag" no longer resolve (they were the removed waist bags' search words);
+    # "waist bag" still finds the game's own Yellow waist bag costume piece (bb95c020, a named garment, not addable)
     ['backpack', {'first_name': r'(?i)air tank', 'full': True, 'no_type': 'gloves'}],
     ['scuba tank', {'first_name': r'(?i)air tank', 'full': True}],
-    ['fanny pack', {'first_name': r'(?i)waist bag', 'full': True, 'no_type': 'gloves'}],
-    ['bum bag', {'first_name': r'(?i)waist bag', 'full': True}],
+    ['fanny pack', {'full': False}],
+    ['bum bag', {'full': False}],
     ['waist bag', {'first_name': r'(?i)waist bag', 'full': True}],
     ['bag', {'first_name': r'(?i)bag|backpack', 'full': True, 'no_type': 'gloves'}],
     ['bags', {'first_name': r'(?i)bag|backpack', 'full': True, 'no_type': 'gloves'}],
@@ -148,7 +150,7 @@ console.log(JSON.stringify(out));"""
                 if 'first_words' in want:
                     self.assertIn(want['first_words'], F.FAMILIES[top['k']][5])
                 if 'no_type' in want:
-                    self.assertFalse([r for r in res if F.FAMILIES[r['k']][2].startswith(want['no_type'])], res)
+                    self.assertFalse([r for r in res if (F.FAMILIES[r['k']][2] or '').startswith(want['no_type'])], res)
 
     def test_category_words_are_the_pages(self):
         src = APP[APP.index('const GG3_CAT_WORD = '):]

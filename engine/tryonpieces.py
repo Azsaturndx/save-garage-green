@@ -24,7 +24,11 @@ WHERE THE FACTS COME FROM
   from a car trunk (Discord, 6 Dec 2026): the mascot heads get no trunk tip ('trunk' False); the other masks get the
   tip any mask gets (outfits.trunk_piece).
 
-BAGS (after 1.54.0, experimental, not tested on a PS5; docs/outfit-notes.md "Bags" has the whole survey)
+BAGS (after 1.54.0; the waist bags were removed after the owner's PS5 test, 8 Dec 2026; docs/outfit-notes.md "Bags" has
+the whole survey)
+  The waist bags (beltattachmentfannypack) are no longer offered: the owner's PS5 (8 Dec 2026) found a waist bag added
+  by a save edit does not appear on the character in game. Only the scuba air tank colours stay. The text below still
+  describes the whole bag survey for the record.
   The only bags the game has as clothes for Jason's and Lucia's bodies are waist bags (beltattachmentfannypack, at the
   belt) and the scuba air tank (backpacktank, the kit slot the game's character customiser calls "Bag"). The backpack,
   duffle, tote and military bag models of the two bodies (backpackcasual, backpackhiking, backpacksling,
@@ -41,7 +45,11 @@ BAGS (after 1.54.0, experimental, not tested on a PS5; docs/outfit-notes.md "Bag
   hold nothing: a garment is no inventory item (none of these is in the item database), so wearing one is for looks
   only, whatever it is. The tanks get the car trunk tip, as the game's tank does (outfits.TRUNK_KINDS).
 
-MASKS (1.55.0, experimental, not tested in an outfit on a PS5; docs/outfit-notes.md "Masks" has the survey)
+MASKS (1.55.0; the neck gaiters were removed after the owner's PS5 test, 8 Dec 2026; docs/outfit-notes.md "Masks" has
+the survey)
+  The neck gaiters (wrapneckgaiter, worn by cartel characters) are no longer offered: the owner's PS5 (8 Dec 2026) found
+  the colour variants do not stay on, and every gaiter row was a colour variant (there is no plain, colourless gaiter for
+  the model), so the whole set was removed. The game's own shop Neck Gaiter items are unaffected.
   The owner's PS5 (7 Dec 2026): masks stay on when the outfit is worn from the car trunk (Saved Outfits takes them off,
   outfits.py). Two groups, all at 'hats' > 'masks' (the picker's Hats & masks > Masks) with the trunk tip (MASK_TIP):
   * The masks the owner's PS5 dropped from the wardrobe after a load (2 Dec 2026, garmentdrops.DROPPED; the Leonida
@@ -101,7 +109,6 @@ _MASK = ['mask', 'costume', 'halloween']
 _MERMAN = ['merman', 'mermaid', 'fish', 'sea', 'costume', 'animal']
 
 
-_WAIST = ['bag', 'bags', 'waist bag', 'fanny pack', 'bum bag', 'belt bag', 'hip bag', 'pouch']
 _TANK = ['air tank', 'scuba tank', 'oxygen tank', 'tank', 'scuba', 'diving', 'diver', 'backpack', 'bag', 'bags']
 
 
@@ -124,17 +131,9 @@ def _bag(id, who, kind, colour, rgb=None, worn=(), internal=None):
 
 
 # kind -> (name, model, drawable, what, words, trunk tip)
+# The waist bags (beltattachmentfannypack) were removed after the owner's PS5 test (8 Dec 2026): a waist bag added by a
+# save edit does not appear on the character in game, so Save Garage no longer offers them. The scuba air tanks stay.
 BAG_KINDS = {
-    'waist_j0': ('Waist bag', 'beltattachmentfannypack_mr1_000', 'beltattachmentfannypack_mr1_000_regular_ws00_full',
-                 'A waist bag worn at the belt', _WAIST, False),
-    'waist_j2': ('Sports waist bag', 'beltattachmentfannypack_mr1_002', 'beltattachmentfannypack_mr1_002_regular_ws01_full',
-                 'A two-pocket sports waist bag on a buckled strap', _WAIST + ['sports'], False),
-    'waist_l1': ('Small waist bag', 'beltattachmentfannypack_fr1_001', 'beltattachmentfannypack_fr1_001_small_ws00_full',
-                 'A small waist bag worn at the belt', _WAIST + ['small'], False),
-    'waist_l2': ('Sports waist bag', 'beltattachmentfannypack_fr1_002', 'beltattachmentfannypack_fr1_002_regular_ws01_full',
-                 'A two-pocket sports waist bag on a buckled strap', _WAIST + ['sports'], False),
-    'waist_l4': ('Crescent waist bag', 'beltattachmentfannypack_fr1_004', 'beltattachmentfannypack_fr1_004_regular_ws01_full',
-                 'A crescent-shaped waist bag with a front zip pocket', _WAIST + ['crescent', 'sling bag'], False),
     'tank_j0': ('Air tank backpack', 'backpacktank_mr1_000', 'backpacktank_mr1_000_regular_ws00_full',
                 'The scuba air tank on its harness, the model of Jason’s own (d28a15ab) in another colour', _TANK, True),
     'tank_j1': ('Air tank backpack, model 2', 'backpacktank_mr1_001', 'backpacktank_mr1_001_regular_ws00_full',
@@ -147,7 +146,6 @@ BAG_KINDS = {
 # ---------------------------------------------------------------- MASKS (1.55.0, module docstring)
 MASK_TIP = 'Masks stay on when you wear the outfit from your car trunk: add the outfit to the trunk and change there.'
 _SKI = ['ski mask', 'balaclava', 'mask', 'heist', 'robber']
-_GAITER = ['neck gaiter', 'gaiter', 'face cover', 'snood', 'buff', 'mask']
 _DIVE = ['diving mask', 'dive mask', 'scuba mask', 'scuba', 'snorkel', 'diving', 'diver', 'mask']
 _TAC = ['tactical mask', 'tactical', 'mask']
 _RESP = ['respirator', 'gas mask', 'mask', 'tactical']
@@ -211,8 +209,6 @@ MASK_KINDS = {
                'A balaclava with eye and mouth holes, the model of the 3 Hole Ski Mask, in a colour no shop sells', _SKI + ['3 hole'], None),
     'ski2_j': ('Ski mask, model 2', 'wrapbalaclava_mr1_002', 'wrapbalaclava_mr1_002_large_ws00_full',
                'A balaclava on a larger model no shop sells', _SKI, None),
-    'gaiter_j': ('Neck gaiter', 'wrapneckgaiter_mr1_000', 'wrapneckgaiter_mr1_000_regular_ws00_full',
-                 'A neck gaiter, the model of the Neck Gaiter, in a colour no shop sells', _GAITER, None),
     'dive_j': ('Diving mask', 'masksdiving_mr1_000', 'masksdiving_mr1_000_ud_un_full',
                'A diving mask, the model of the Diving Mask, in a colour no shop sells', _DIVE, None),
     'dive1_j': ('Diving mask, model 1', 'masksdiving_mr1_001', 'masksdiving_mr1_001_ud_un_full',
@@ -240,8 +236,6 @@ MASK_KINDS = {
                'A balaclava with eye and mouth holes, the model of the 3 Hole Ski Mask, in a colour no shop sells', _SKI + ['3 hole'], None),
     'ski2_l': ('Ski mask, model 2', 'wrapbalaclava_fr1_002', 'wrapbalaclava_fr1_002_large_ws00_full',
                'A balaclava on a larger model no shop sells', _SKI, None),
-    'gaiter_l': ('Neck gaiter', 'wrapneckgaiter_fr1_000', 'wrapneckgaiter_fr1_000_regular_ws00_full',
-                 'A neck gaiter, the model of the Neck Gaiter, in a colour no shop sells', _GAITER, None),
     'dive_l': ('Diving mask', 'masksdiving_fr1_000', 'masksdiving_fr1_000_ud_un_full',
                'A diving mask, the model of the Diving Mask, in a colour no shop sells', _DIVE, None),
 }
@@ -504,65 +498,13 @@ PIECES = [
        'A loose short-sleeved nightgown', ['nightgown', 'nightie', 'nightdress', 'pyjamas', 'sleepwear', 'dress', 'costume',
        'pink'], colour='pink', rgb='#e1b4e3', worn=['Rita']),
     # ---------------------------------------------------------------- bags (BAGS above): Jason (mr1)
-    # waist bag, model 000: one kit per colour word (the item table gives no RGB for this model)
-    _bag('551843d6', 'jason', 'waist_j0', 'black', worn=['Donnie', 'Zach']),
-    _bag('e2827e36', 'jason', 'waist_j0', 'brown'),
-    _bag('26c7df6d', 'jason', 'waist_j0', 'yellow', worn=['Donnie']),
-    _bag('b8e54e75', 'jason', 'waist_j0', 'blue', worn=['Donnie']),
-    _bag('0f309fb2', 'jason', 'waist_j0', 'navy'),
-    _bag('3e5592e2', 'jason', 'waist_j0', 'white'),
-    _bag('b8463f2b', 'jason', 'waist_j0', 'red'),
-    # sports waist bag, model 002: every kit (colour words from the item table's RGB where its tag repeats)
-    _bag('4d37f5e4', 'jason', 'waist_j2', 'black', '#212121'),
-    _bag('052cbd28', 'jason', 'waist_j2', 'charcoal', '#22222b'),
-    _bag('b43104ab', 'jason', 'waist_j2', 'burgundy', '#6b3b37'),
-    _bag('0b099dbe', 'jason', 'waist_j2', 'red', '#9d0711'),
-    _bag('2c67e0f0', 'jason', 'waist_j2', 'rust', '#af4127', internal='garment_beltattachmentfannypack_mr1_002_002_001'),
-    _bag('03fd6c1a', 'jason', 'waist_j2', 'brown', '#483322'),
-    _bag('f5297aad', 'jason', 'waist_j2', 'white', '#f0e5d3', worn=['Donnie']),
-    _bag('82e277db', 'jason', 'waist_j2', 'yellow', '#c69a00'),
-    _bag('e918956a', 'jason', 'waist_j2', 'teal', '#448f94'),
-    _bag('ce34983d', 'jason', 'waist_j2', 'aqua', '#5dc0c9', worn=['Donnie']),
-    _bag('67d4c6ed', 'jason', 'waist_j2', 'navy', '#0f213e'),
-    _bag('c5499d8d', 'jason', 'waist_j2', 'slate blue', '#4d6b93'),
-    # the air tank in other colours, and a second tank model
+    # The waist bags (beltattachmentfannypack) were dropped after the owner's PS5 test (8 Dec 2026): they do not appear
+    # on the character after a save edit. Only the scuba air tanks are offered now.
     _bag('4dae84cd', 'jason', 'tank_j0', 'black', worn=['Chart Friend']),
     _bag('846ee34e', 'jason', 'tank_j0', 'green'),
     _bag('0d04898d', 'jason', 'tank_j1', None, internal='garment_backpacktank_mr1_001_002_001'),
     # ---------------------------------------------------------------- bags: Lucia (fr1)
-    _bag('f50ee0e8', 'lucia', 'waist_l1', 'white'),
-    _bag('1b069848', 'lucia', 'waist_l1', 'black'),
-    _bag('724c33d6', 'lucia', 'waist_l1', 'brown'),
-    _bag('acb84e77', 'lucia', 'waist_l1', 'blue'),
-    _bag('9cfcb00e', 'lucia', 'waist_l1', 'red'),
-    _bag('533ca1d4', 'lucia', 'waist_l1', 'yellow'),
-    _bag('77936551', 'lucia', 'waist_l1', 'navy'),
-    _bag('06d14b15', 'lucia', 'waist_l2', 'black', '#212121'),
-    _bag('d50249fd', 'lucia', 'waist_l2', 'charcoal', '#22222b'),
-    _bag('d83ffcb6', 'lucia', 'waist_l2', 'white', '#d9d7d6'),
-    _bag('b3722a58', 'lucia', 'waist_l2', 'red', '#900000'),
-    _bag('cc18a7c8', 'lucia', 'waist_l2', 'burgundy', '#6b3b37'),
-    _bag('bf781927', 'lucia', 'waist_l2', 'brown', '#422e23'),
-    _bag('94b0f9cf', 'lucia', 'waist_l2', 'terracotta', '#c9744f'),
-    _bag('1daab031', 'lucia', 'waist_l2', 'cream', '#f0e5d3'),
-    _bag('818b88a5', 'lucia', 'waist_l2', 'mustard', '#a88615'),
-    _bag('efefe0cd', 'lucia', 'waist_l2', 'teal', '#448f94'),
-    _bag('0769974b', 'lucia', 'waist_l2', 'navy', '#192a40'),
-    _bag('2b571c01', 'lucia', 'waist_l2', 'sky blue', '#71a1de'),
-    _bag('f51add9f', 'lucia', 'waist_l4', 'black', '#27272f'),
-    _bag('0934fec2', 'lucia', 'waist_l4', 'cream', '#bcbcab'),
-    _bag('bfc8679d', 'lucia', 'waist_l4', 'beige', '#bcb9ab'),
-    _bag('2bc75848', 'lucia', 'waist_l4', 'white', '#d5d4d2'),
-    _bag('d6a0bae9', 'lucia', 'waist_l4', 'burgundy', '#6b3b37'),
-    _bag('ef5fe514', 'lucia', 'waist_l4', 'red', '#a20000'),
-    _bag('a52e2212', 'lucia', 'waist_l4', 'dark brown', '#3e2916'),
-    _bag('b4b62931', 'lucia', 'waist_l4', 'brown', '#6d421a'),
-    _bag('c532f149', 'lucia', 'waist_l4', 'chestnut', '#6c3721'),
-    _bag('a9a3612c', 'lucia', 'waist_l4', 'yellow', '#d8a51c'),
-    _bag('860ebcec', 'lucia', 'waist_l4', 'teal', '#21798d'),
-    _bag('423bcc6c', 'lucia', 'waist_l4', 'sky blue', '#71a1de'),
-    _bag('4c1d4626', 'lucia', 'waist_l4', 'pink', '#d35682'),
-    _bag('6f1f9fdd', 'lucia', 'waist_l4', 'light pink', '#fec7e6'),
+    # Waist bags dropped (owner's PS5 test, 8 Dec 2026, as above); only the air tanks remain.
     _bag('be75df73', 'lucia', 'tank_l0', 'black'),
     _bag('2d717649', 'lucia', 'tank_l0', 'green'),
     _bag('99de687d', 'lucia', 'tank_l0', 'silver'),
@@ -621,24 +563,10 @@ PIECES = [
     _mask('b8024552', 'jason', 'ski2_j', 'blue', worn=['Gabriel']),
     _mask('30e97fb6', 'jason', 'ski2_j', 'pink', worn=['Emilio Rayos']),
     _mask('c4539598', 'jason', 'ski2_j', 'red'),
-    _mask('393838e6', 'jason', 'gaiter_j', 'black', '#0c0c0c', worn=['Thiago']),
-    _mask('4d020a96', 'jason', 'gaiter_j', 'black', '#212121', label='black, Raul', worn=['Raul']),
-    _mask('ee35cf73', 'jason', 'gaiter_j', 'black', label='black, Ricky Miller', worn=['Ricky Miller']),
-    _mask('0770934e', 'jason', 'gaiter_j', 'blue', '#5e9ee5'),
-    _mask('575aad44', 'jason', 'gaiter_j', 'brown', '#7a6c52'),
-    _mask('2c050ae2', 'jason', 'gaiter_j', 'dark grey', '#454545', worn=['EJ']),
-    _mask('21cb8de1', 'jason', 'gaiter_j', 'green', '#85c5ab'),
-    _mask('c6fe90eb', 'jason', 'gaiter_j', 'grey', '#75787d'),
-    _mask('97486910', 'jason', 'gaiter_j', 'light blue', '#c7dfeb'),
-    _mask('c4576c9e', 'jason', 'gaiter_j', 'light grey', '#bebec0'),
-    _mask('e7d53873', 'jason', 'gaiter_j', 'navy'),
-    _mask('b2629c89', 'jason', 'gaiter_j', 'olive'),
-    _mask('2898601f', 'jason', 'gaiter_j', 'pink', '#ea62ac'),
-    _mask('61321e11', 'jason', 'gaiter_j', 'red', '#900000'),
-    _mask('6bca0c3f', 'jason', 'gaiter_j', 'sand', '#d2bb9b'),
-    _mask('5ff9bc59', 'jason', 'gaiter_j', 'tan', '#bc9e5e'),
-    _mask('d4ecd25d', 'jason', 'gaiter_j', 'white', '#ececea'),
-    _mask('0f167ff5', 'jason', 'gaiter_j', 'yellow', '#f4a738'),
+    # The neck gaiters (wrapneckgaiter, worn by cartel characters Thiago, Raul, Ricky Miller, EJ) were dropped after the
+    # owner's PS5 test (8 Dec 2026): the colour variants do not stay on. Every gaiter row here was a colour variant (no
+    # plain, colourless gaiter exists for the model), so the whole set is removed. The game's own shop Neck Gaiter items
+    # are unaffected.
     _mask('a47368b8', 'jason', 'dive_j', 'blue'),
     _mask('dc3fb7e1', 'jason', 'dive_j', 'brown'),
     _mask('16ab09f8', 'jason', 'dive_j', 'charcoal', '#2b2b2b'),
@@ -669,23 +597,7 @@ PIECES = [
     _mask('208fb72a', 'lucia', 'ski3_l', 'white'),
     _mask('d0f91787', 'lucia', 'ski2_l', 'black'),
     _mask('58ca7cb0', 'lucia', 'ski2_l', 'pink', worn=['Andrea']),
-    _mask('9d752d98', 'lucia', 'gaiter_l', 'black', '#26221f'),
-    _mask('176b8e6e', 'lucia', 'gaiter_l', 'blue', '#7bb4c7'),
-    _mask('5536a31b', 'lucia', 'gaiter_l', 'brown', '#443427'),
-    _mask('ffac5c27', 'lucia', 'gaiter_l', 'dark grey', '#454545'),
-    _mask('894b1d03', 'lucia', 'gaiter_l', 'green', '#85c5ab'),
-    _mask('63e1ae94', 'lucia', 'gaiter_l', 'grey', '#75787d'),
-    _mask('8d239730', 'lucia', 'gaiter_l', 'light blue', '#c7dfeb'),
-    _mask('ed6a8acb', 'lucia', 'gaiter_l', 'light grey', '#bebec0'),
-    _mask('16996de3', 'lucia', 'gaiter_l', 'light purple', '#beb0d1'),
-    _mask('8fbd774f', 'lucia', 'gaiter_l', 'navy', '#112741'),
-    _mask('44e44527', 'lucia', 'gaiter_l', 'pink', '#dc0f91'),
-    _mask('bd4b46ed', 'lucia', 'gaiter_l', 'purple', '#532a62'),
-    _mask('53d39448', 'lucia', 'gaiter_l', 'red', '#900000'),
-    _mask('5ede673a', 'lucia', 'gaiter_l', 'sand', '#d2bb9b'),
-    _mask('8c38b649', 'lucia', 'gaiter_l', 'tan', '#bc9e5e'),
-    _mask('9a1b97ac', 'lucia', 'gaiter_l', 'white', '#ececea'),
-    _mask('4f2fa82a', 'lucia', 'gaiter_l', 'yellow', '#e0af2b'),
+    # Lucia's neck gaiters dropped (owner's PS5 test, 8 Dec 2026, as above): colour variants only, none stay on.
     _mask('605a72f3', 'lucia', 'dive_l', 'blue'),
     _mask('635da1f8', 'lucia', 'dive_l', 'dark grey', '#2b2b2b'),
     _mask('c98adb3b', 'lucia', 'dive_l', 'green'),
