@@ -6664,5 +6664,14 @@
 "Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "Save Garage が Xbox クラウドストレージに問い合わせましたが、時間内に応答がありませんでした。接続が遅いか途切れているか、Xbox クラウドストレージが今遅くなっています。",
 "Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "有線接続にするかルーターの近くに移動し、このネットワークでの大きなダウンロードや配信を一時停止してください。",
 "Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "ほかのデバイスがこのセーブデータを使用中です。Xbox で GTA VI を終了し（GTA VI を起動している PC があればそちらも）、1 分待ってからもう一度送信してください。",
-"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Xbox クラウドストレージが時間内に応答しませんでした。1 分待ち、できれば有線接続か強い Wi-Fi 信号を使ってから、もう一度お試しください。"
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Xbox クラウドストレージが時間内に応答しませんでした。1 分待ち、できれば有線接続か強い Wi-Fi 信号を使ってから、もう一度お試しください。",
+"Save Garage couldn’t connect to savegarage.dev, where the 3D models and pictures are. A firewall, antivirus web protection, a proxy or a DNS filter on this PC or network may be blocking it.": "Save Garage は、3D モデルと画像がある savegarage.dev に接続できませんでした。この PC やネットワークのファイアウォール、ウイルス対策ソフトの Web 保護、プロキシ、DNS フィルターがブロックしている可能性があります。",
+"savegarage.dev answered, but something between this PC and the site changed the answer, so the page can’t read it. This is usually antivirus web protection that checks secure connections, a proxy or a network filter.": "savegarage.dev は応答しましたが、この PC とサイトの間で何かが応答を書き換えたため、ページが読み取れません。多くの場合、安全な接続を検査するウイルス対策ソフトの Web 保護、プロキシ、ネットワークフィルターが原因です。",
+"The download of the 3D models list from savegarage.dev stopped part way. The connection may be slow or unsteady.": "savegarage.dev からの 3D モデル一覧のダウンロードが途中で止まりました。接続が遅いか不安定な可能性があります。",
+"The 3D models list from savegarage.dev took too long to download. The connection may be very slow.": "savegarage.dev からの 3D モデル一覧のダウンロードに時間がかかりすぎました。接続がとても遅い可能性があります。",
+"savegarage.dev answered with an error, so the 3D models list didn’t load.": "savegarage.dev がエラーを返したため、3D モデル一覧を読み込めませんでした。",
+"What came back from savegarage.dev isn’t the 3D models list. A network filter or a sign-in page (on public Wi-Fi, say) may have answered in its place.": "savegarage.dev から返ってきたのは 3D モデル一覧ではありません。ネットワークフィルターやログインページ（公共 Wi-Fi など）が代わりに応答した可能性があります。",
+"The 3D models list from savegarage.dev didn’t load.": "savegarage.dev の 3D モデル一覧を読み込めませんでした。",
+"This PC seems to be offline, so the 3D models list from savegarage.dev didn’t load.": "この PC はオフラインのようです。そのため savegarage.dev の 3D モデル一覧を読み込めませんでした。",
+"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "ブラウザーで savegarage.dev が開ける場合は、ファイアウォールやウイルス対策ソフトで Save Garage と msedgewebview2.exe（Windows アプリの Web ビュー）を許可してください。"
 }

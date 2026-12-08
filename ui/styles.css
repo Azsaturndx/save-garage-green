@@ -1239,6 +1239,10 @@ button.wd-3d-link { font-family: inherit; cursor: pointer; }
 .w3e-flat-img { width: 100%; max-height: 60vh; object-fit: contain; display: block; }
 .w3e-flat-empty { display: grid; place-items: center; gap: .6rem; padding: var(--sg-space-6); text-align: center; color: var(--sg-text-2); }
 .w3e-flat-empty .icon { width: 2.4rem; height: 2.4rem; color: var(--sg-text-3); }
+/* why the 3D models didn't load, and Try again (1.56.0) */
+.w3e-flat-empty .w3e-fine { max-width: 52ch; }
+.m3d-fail .m3d-fail-line { display: block; margin-bottom: .35rem; }
+.m3d-fail .btn { margin-top: .2rem; }
 
 /* what is worn */
 .w3e-wearing, .w3e-picker-body { display: grid; gap: .7rem; align-content: start; padding: var(--sg-space-3) var(--sg-space-4); border-radius: var(--sg-radius-lg); border: 1px solid var(--sg-line-1); background: var(--sg-surface-1); }

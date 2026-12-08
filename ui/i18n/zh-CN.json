@@ -6667,5 +6667,14 @@
 "Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "Save Garage 向 Xbox 云存储发出了请求，但没有及时收到响应。可能是连接太慢或时断时续，也可能是 Xbox 云存储现在很慢。",
 "Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "改用网线，或靠近路由器，并暂停这个网络上的大型下载或串流。",
 "Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "另一台设备正在使用这个存档。在 Xbox 上关闭 GTA VI（以及正在运行它的任何电脑），等一分钟，然后重新发送。",
-"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Xbox 云存储没有及时响应。等一分钟，尽量改用网线或更强的 Wi-Fi 信号，然后再试一次。"
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Xbox 云存储没有及时响应。等一分钟，尽量改用网线或更强的 Wi-Fi 信号，然后再试一次。",
+"Save Garage couldn’t connect to savegarage.dev, where the 3D models and pictures are. A firewall, antivirus web protection, a proxy or a DNS filter on this PC or network may be blocking it.": "Save Garage 无法连接到 savegarage.dev，3D 模型和图片都在那里。可能是这台电脑或网络上的防火墙、杀毒软件的网页防护、代理或 DNS 过滤在拦截它。",
+"savegarage.dev answered, but something between this PC and the site changed the answer, so the page can’t read it. This is usually antivirus web protection that checks secure connections, a proxy or a network filter.": "savegarage.dev 已经回应，但这台电脑和网站之间的某个东西改动了回应，所以页面无法读取。通常是检查安全连接的杀毒软件网页防护、代理或网络过滤器。",
+"The download of the 3D models list from savegarage.dev stopped part way. The connection may be slow or unsteady.": "从 savegarage.dev 下载 3D 模型列表时中途停止了。连接可能很慢或不稳定。",
+"The 3D models list from savegarage.dev took too long to download. The connection may be very slow.": "从 savegarage.dev 下载 3D 模型列表用时太长。连接可能非常慢。",
+"savegarage.dev answered with an error, so the 3D models list didn’t load.": "savegarage.dev 返回了错误，所以 3D 模型列表没有加载。",
+"What came back from savegarage.dev isn’t the 3D models list. A network filter or a sign-in page (on public Wi-Fi, say) may have answered in its place.": "从 savegarage.dev 返回的不是 3D 模型列表。可能是网络过滤器或登录页面（例如公共 Wi-Fi）替它作出了回应。",
+"The 3D models list from savegarage.dev didn’t load.": "savegarage.dev 的 3D 模型列表没有加载。",
+"This PC seems to be offline, so the 3D models list from savegarage.dev didn’t load.": "这台电脑似乎处于离线状态，所以 savegarage.dev 的 3D 模型列表没有加载。",
+"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "如果 savegarage.dev 能在浏览器中打开，请在防火墙或杀毒软件中允许 Save Garage 和 msedgewebview2.exe（Windows 应用的网页视图）。"
 }
