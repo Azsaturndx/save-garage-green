@@ -323,7 +323,7 @@ class PlatformApi(unittest.TestCase):
         self.with_keys()
         # a title-folder backup reads as Whiplash's, but it may be VIctory's data folder: the player says so
         info = self.inspect('7952987A.zip', zip_of(self.entries, '7952987A/'))
-        self.assertEqual((info['platform'], sorted(info['platforms'])), ('whiplash', ['victory', 'whiplash', 'xbox']))
+        self.assertEqual((info['platform'], sorted(info['platforms'])), ('whiplash', ['pcport', 'victory', 'whiplash', 'xbox']))
         code, st = self.call('POST', '/api/platform/open', {'id': info['id'], 'save': 0, 'platform': 'victory'})
         self.assertEqual(code, 200, st)
         self.assertEqual((st['platform']['source'], st['platform']['kind']), ('victory', 'backup'))
@@ -374,6 +374,71 @@ class PlatformApi(unittest.TestCase):
         self.assertEqual((bad['supported'], bad['why']), (False, 'platform_bad_zip'))
         code, e = self.call('POST', '/api/platform/open', {'id': bad['id'], 'save': 0})
         self.assertEqual((code, e['error']), (409, 'platform_no_such_save'))
+
+    def test_a_pc_port_save_opens_edits_and_writes_back(self):
+        # a VIctory-layout PC-port save is the game's 7952987A title folder, plain on disk, zipped here for upload
+        self.with_keys()
+        backup = zip_of(self.entries, '7952987A/', [('7952987A/crashes.log', b'private')])
+        info = self.inspect('7952987A.zip', backup)
+        self.assertEqual(info['kind'], 'backup')
+        self.assertIn('pcport', info['platforms'])                 # offered as a neutral source for the Xbox build
+        code, st = self.call('POST', '/api/platform/open', {'id': info['id'], 'save': 0, 'platform': 'pcport'})
+        self.assertEqual(code, 200, st)
+        self.assertEqual((st['platform']['source'], st['platform']['kind'], st['platform']['slot']), ('pcport', 'backup', 'SARC0003'))
+        # unchanged, it goes back 1 to 1 in the same layout, every other entry kept
+        out, data = self.export(st, target='pcport')
+        self.assertEqual((out['mode'], out['summary']['whole'], out['summary']['unchanged']), ('backup', True, True))
+        got = entries_of(data)
+        base = '7952987A/' + P.SAVES + P.container_folder('SARC0003') + '/v3/'
+        self.assertNotIn('7952987A/crashes.log', got)              # what isn't part of a save stays out
+        self.assertTrue(all(k.startswith('7952987A/') or k == P.README for k in got))
+        self.assertEqual(got[base + '0'], self.xbox)
+        for k, v in self.entries.items():
+            self.assertEqual(got['7952987A/' + k], v, k)           # saves, profile, storage and settings all kept
+        self.assertNotIn('—', got[P.README].decode('utf-8'))  # no em dashes in user-facing text
+        # edited: the editor's save in that slot, dated now so the game lists it as newest, the rest byte for byte
+        edited = self.save_edit(st, 4321)
+        out, data = self.export(st, target='pcport')
+        got = entries_of(data)
+        self.assertFalse(out['summary']['unchanged'])
+        self.assertTrue(out['summary']['dated'])
+        self.assertEqual(X.decode(got[base + '0'], KEYS)[0], edited)
+        self.assertEqual(got[base + '1'], X.save_game_header(got[base + '0']))
+        self.assertEqual(got['7952987A/' + P.SAVES + P.container_folder('SARC0015') + '/v3/0'], self.auto)
+        self.assertTrue(out['name'].endswith('PC port.zip'))
+        self.assertEqual((out['experimental'], out['tested']), (True, False))
+        # written back, it opens again as a PC-port save and gives the edited save
+        again = self.inspect('7952987A.zip', data)
+        self.assertIn('pcport', again['platforms'])
+        self.assertEqual(P.extract('7952987A.zip', data, 0, KEYS)['jsav'], edited)
+
+    def test_a_pc_port_slot_folder_without_a_backup(self):
+        # the save container within the folder, on its own: no backup, so one slot's folder goes back
+        self.with_keys()
+        info, st = self.open('0', self.xbox)
+        self.assertIn('pcport', st['platform']['platforms'])
+        out, data = self.export(st, target='pcport')
+        self.assertEqual((out['mode'], out['summary']['version']), ('folder', P.MERGE_VERSION))
+        got = entries_of(data)
+        self.assertEqual(sorted(k for k in got if k != P.README),
+                         sorted('7952987A/' + P.SAVES + P.container_folder('SARC0003') + '/v%d/' % P.MERGE_VERSION + k
+                                for k in ('0', '1', 'manifest')))
+        self.assertNotIn('—', got[P.README].decode('utf-8'))
+
+    def test_a_wrong_folder_is_refused_and_an_ordinary_xbox_save_still_opens(self):
+        self.with_keys()
+        # a wrong or empty folder: nothing of GTA VI's 7952987A in it
+        empty = zip_of({}, extra=[('7952987A/crashes.log', b'x'), ('7952987A/readme.txt', b'y')])
+        bad = self.inspect('7952987A.zip', empty)
+        self.assertEqual((bad['supported'], bad['why']), (False, 'platform_no_saves'))
+        code, e = self.call('POST', '/api/platform/open', {'id': bad['id'], 'save': 0, 'platform': 'pcport'})
+        self.assertEqual((code, e['error']), (409, 'platform_no_such_save'))
+        self.assertFalse(app.STATE.get('localEdit'))
+        # an ordinary Xbox save still opens as an Xbox save and goes back unchanged, byte for byte
+        info, st = self.open('Save Game Data', self.xbox)
+        self.assertEqual((st['platform']['source'], st['platform']['kind']), ('xbox', 'asav'))
+        out, data = self.export(st, target='xbox')
+        self.assertEqual(entries_of(data)['SARC0003/Save Game Data'], self.xbox)
 
     def test_other_computers_are_refused_even_when_allowed(self):
         h = app.H.__new__(app.H)

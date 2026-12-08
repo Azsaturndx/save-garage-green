@@ -2126,6 +2126,12 @@ the player puts in place. None of it has been tried on an Xbox, VIctory or Whipl
 a PS5: every answer says `"experimental": true` and `"tested": false`, and the page shows "Experimental, not tested yet".
 Story saves only (`SARC0000` to `SARC0015`).
 
+Other PC ports of the same leaked Xbox build keep the same save, the Xbox container in a `7952987A/` title folder plain
+on disk, so Save Garage can open a PC-port save a player already has: point it at the port's `7952987A` folder (its data
+folder for GTA VI) or the save file inside, say it is from a `pcport`, edit it, and write it back as that folder with the
+one slot changed (or as the one slot's folder). Keep a copy of the folder first. Save Garage does not host, link or name
+any port, and only opens a save the player already has. Not tested on a real port yet.
+
 **An edited save goes back onto a retail Xbox Series console only through the experimental Windows-only Xbox cloud
 transfer** (pull request #120, "Windows Xbox cloud branch" below; the page says so, on Windows with how to choose it,
 elsewhere that it needs Save Garage on Windows). Xbox cloud storage refuses uploads from other apps (HTTP 403 for every
@@ -2151,7 +2157,7 @@ UTF-8 names), with only the files a save is made of: a slot's blobs and manifest
 | `slayer` | a GarlicSaves `chives.dat` holding a PS5 container | `ps5` |
 | `xbox-zip` | an Xbox cloud save download: `SARCnnnn/Save Game Data` (with its `Save Game Header`), as Save Garage writes it and as the downloaders' `reconstructed/` folder has it, or their `wgs/` folder (`containers.index` version 14, `container.N`, blobs named by GUID) | `xbox` |
 | `profile` | a VIctory profile zip: F1 > EXPORT SAVE's zip of `saves/` and `storage/`, or a "backup before import" zip; `saves/` or `storage/` may have folders around them, or the zip may start at the player's, the title's or a container's folder, as VIctory's import takes them | `victory` |
-| `backup` | a title-folder backup: the game's `7952987A/` folder with `saves/` and `storage/` | `whiplash` |
+| `backup` | a title-folder backup: the game's `7952987A/` folder with `saves/` and `storage/`, as a PC port of the Xbox build keeps it | `whiplash` |
 | `ps5-zip` | a PS5 save folder zipped (`sdimg_SAVEDATASARCnnnn/SARCnnnn`, `sdimg_sce_sdmemory/memory.dat`, with `chives.dat` and `param.sfo`) | `ps5` |
 | `files` | a zip of loose save files of the kinds above | from their versions |
 
@@ -2161,7 +2167,7 @@ The answer is kept (the newest 12 uploads, in the data folder's `platform/upload
 {
   "id": "<24 hex digits>", "fileName": "GTA VI saves export.zip", "created": 1795000000, "size": 2531840,
   "kind": "profile", "platform": "victory",          // where it most likely comes from
-  "platforms": ["victory", "whiplash", "xbox"],       // where it could come from: the page lets the player say
+  "platforms": ["victory", "whiplash", "xbox", "pcport"],   // where it could come from: the page lets the player say; "pcport" (a neutral PC port of the Xbox build) is offered for every Xbox-format save
   "profile": {"player": true, "settings": false, "storage": true, "containers": 4, "wrapper": "", "skipped": 0},   // profile and backup only
   "supported": true, "why": null,                     // why: a refusal code when no save can be opened
   "experimental": true, "tested": false,
@@ -2183,7 +2189,7 @@ While it is open, `state.platform` says where it came from:
 
 ```jsonc
 {
-  "source": "victory", "platforms": ["victory", "whiplash", "xbox"], "kind": "profile",
+  "source": "victory", "platforms": ["victory", "whiplash", "xbox", "pcport"], "kind": "profile",
   "slot": "SARC0001", "name": "SARC0001", "title": "Hidden Charges", "fileName": "GTA VI saves export.zip",
   "container": true,          // the game's own container is kept, so an unchanged save goes back 1 to 1
   "base": {"kind": "profile", "profile": {…}, "saves": [{"slot", "name", "title", "percent", "supported"}]},   // or null
@@ -2200,13 +2206,13 @@ the game's container from the slot's `chives.dat`, so it can go to another platf
 
 `POST /api/platform/export` with:
 
-- `target`: `xbox`, `victory`, `whiplash`, `ps5-file` or `ps5-container`;
+- `target`: `xbox`, `victory`, `whiplash`, `pcport`, `ps5-file` or `ps5-container`;
 - either `selectionId` (the file open on its own, as saved: unsaved edits are left out) or `file` (a save of the open PS5
   download, edited or not, e.g. `sdimg_SAVEDATASARC0001`);
 - `slot`: the story slot it takes there (default: its own);
 - `mode`: `xbox` `blobs`; `victory` `profile` (into the player's profile zip, with every other save kept), `alone`
-  (this save only: VIctory's import then replaces all their saves) or `folder` (the slot's folder only); `whiplash`
-  `backup` (the same title-folder backup with only this slot changed) or `folder`;
+  (this save only: VIctory's import then replaces all their saves) or `folder` (the slot's folder only); `whiplash` and
+  `pcport` `backup` (the same title-folder backup with only this slot changed) or `folder`;
 - `base`: the profile or backup to write into, `source` (the one the save came from: the default), an upload's `id`
   (a profile or backup zip the player gave at export time), or `none`.
 
@@ -2217,6 +2223,8 @@ the game's container from the slot's `chives.dat`, so it can go to another platf
 | `victory` `alone` | the same zip with this one save | The same; every other save the player has on VIctory goes |
 | `victory` or `whiplash` `folder` | `Save Garage - SARC0003 folder.zip`: `7952987A/saves/…/SARC0003~<hash>/v<N>/` with a version above any the player has (1000 when the profile isn't known) | With the game closed, copy `7952987A` into the game's data folder and let it merge; the game reads the newest version |
 | `whiplash` `backup` | `Save Garage - SARC0003 for Whiplash.zip`: the same title-folder backup, settings and `storage/` too, with only that slot changed | With the game closed, rename the old `7952987A` folder (to `7952987A-before`), put this one in its place. Whiplash has no published import; a build with F1 > IMPORT SAVE takes the VIctory zip |
+| `pcport` `backup` | `Save Garage - SARC0003 PC port.zip`: the same `7952987A/` title-folder backup, settings and `storage/` too, with only that slot changed (the neutral form for any PC port of the Xbox build) | With the game closed, keep a copy of the old `7952987A` folder, then put this one in its place |
+| `pcport` `folder` | `Save Garage - SARC0003 folder.zip`: the one slot's folder, like `victory`/`whiplash` `folder` | With the game closed, copy `7952987A` into the game's data folder and let it merge; the game reads the newest version |
 | `ps5-file` | the decrypted file (`SARC0003`, or `memory.dat` for the Autosave), ending with the zero bytes the game writes after its JSON | Into a PS5 download's save through `/api/recover-slot` (below). Not into a save mounted on a jailbroken PS5: the game reads the container there, not the decrypted file |
 | `ps5-container` | the file as the PS5 keeps it inside its save image: the container, version 1, with the current time; `SARC0003`, or for the Autosave a `memory.dat` of exactly 2 MiB. Needs the key file. An Autosave over 2,080,000 bytes is `save_autosave_too_big` | On a jailbroken PS5 with the game closed, in Garlic Manager: mount the slot's save (`sdimg_SAVEDATASARC0003`, `sdimg_sce_sdmemory`), replace the file of that name, unmount |
 

@@ -6786,5 +6786,10 @@
 "Use the Save Garage pool to unlock and lock saves": "Używaj puli Save Garage do odblokowywania i blokowania zapisów",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Twój zaszyfrowany zapis i jego identyfikator konta PlayStation są odszyfrowywane i szyfrowane na konsoli PS5 z jailbreakiem należącej do wolontariusza ze społeczności, nad którą nie masz kontroli. Pozostają tylko w pamięci tej konsoli na czas zadania i nie są zapisywane ani rejestrowane. To co innego niż własna usługa zapasowa Save Garage powyżej. Zostaw to wyłączone, jeśli wolisz, by twój zapis nigdy nie przechodził przez konsolę obcej osoby.",
 "A community console in the Save Garage pool is working on it": "Konsola społeczności w puli Save Garage nad nim pracuje",
-"Trying a community console in the Save Garage pool": "Próba na konsoli społeczności w puli Save Garage"
+"Trying a community console in the Save Garage pool": "Próba na konsoli społeczności w puli Save Garage",
+"Your 7952987A folder, with this save in it": "Twój folder 7952987A, z tym zapisem w środku",
+"Everything else in your 7952987A folder stays as it is.": "Cała reszta w folderze 7952987A pozostaje bez zmian.",
+"A save from a PC port of the Xbox build": "Zapis z portu PC wersji Xbox",
+"Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "Save Garage może otworzyć zapis z portu PC wersji Xbox. Wskaż mu folder danych GTA VI danego portu, ten o nazwie 7952987A, albo plik zapisu w jego wnętrzu, i edytuj go jak zapis z Xbox.",
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "Zachowaj kopię folderu 7952987A, zanim wstawisz z powrotem edytowany zapis. To funkcja eksperymentalna i nie była jeszcze wypróbowana na prawdziwym porcie."
 }

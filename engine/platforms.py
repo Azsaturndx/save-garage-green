@@ -71,6 +71,11 @@ CONTAINER_RE = re.compile(r'(.+)~([0-9a-f]{16})')
 VERSION_RE = re.compile(r'v([1-9][0-9]{0,15})')
 PLATFORMS = ('ps5', 'xbox', 'victory', 'whiplash')
 XBOX_FORMAT = ('victory', 'whiplash', 'xbox')      # the platforms that keep the Xbox format
+PCPORT = 'pcport'                                  # a neutral PC port of the Xbox Series build: it keeps the same leaked
+#     Xbox build's save, the ASAV container (version 2) in a VIctory-layout title folder (<data>/7952987A/saves/... and
+#     storage/...), plain on disk. Save Garage opens and writes it the same way as the Xbox-format platforms above, so
+#     'pcport' is offered as a source a player may say an Xbox-format save is from, and as an export target (a title
+#     folder with one slot changed, or one slot's folder). It is never a platform inspect() picks on its own.
 MAX_UPLOAD = 64 * 1024 * 1024                      # one upload: a file, or a zip of a profile or backup
 MAX_UNPACKED = 96 * 1024 * 1024                    # what the entries of a zip that are read may unpack to, together
 MAX_ENTRIES = 4096
@@ -393,6 +398,13 @@ def _platform_of_version(version, guess):
     return guess if guess in XBOX_FORMAT else 'xbox'
 
 
+def _xbox_picks(default):
+    """The platforms a player may say an Xbox-format save is from: the detected one first, then the other named ones,
+    then PCPORT (a neutral PC port of the Xbox Series build, opened and written like a VIctory-layout save). The default
+    inspect() picks stays unchanged; PCPORT is only ever an option the player chooses."""
+    return [default] + [p for p in XBOX_FORMAT if p != default] + [PCPORT]
+
+
 def inspect(name, data):
     """What an upload is, without the key values: {'kind', 'platform', 'platforms', 'saves': [...], ...}. kind: jsav
     (a decrypted PS5 save), asav (a container: PS5, or Xbox format), slayer (a GarlicSaves chives.dat), xbox-zip (Save
@@ -441,7 +453,7 @@ def _inspect_file(name, data):
         elif base == '0' and guess not in XBOX_FORMAT:
             guess = 'victory'                          # a VIctory or Whiplash slot's data file
         platform = _platform_of_version(h.version, guess)
-        return {'kind': 'asav', 'platform': platform, 'platforms': ['ps5'] if platform == 'ps5' else list(XBOX_FORMAT),
+        return {'kind': 'asav', 'platform': platform, 'platforms': ['ps5'] if platform == 'ps5' else _xbox_picks(platform),
                 'saves': [_save_of_header(h, len(data))]}
     if data.startswith(b'SLAYER1\0'):
         inner = X.unwrap_slayer(data)
@@ -482,7 +494,7 @@ def _inspect_zip(name, data):
             item['folder'] = s['folder']
             saves.append(item)
         return {'kind': 'backup' if backup else 'profile', 'platform': platform,
-                'platforms': [platform] + [p for p in XBOX_FORMAT if p != platform], 'saves': saves,
+                'platforms': _xbox_picks(platform), 'saves': saves,
                 'profile': profile_summary(profile)}
     if any(any(x.startswith('sdimg_') for x in p) for p in names):
         return _inspect_ps5_zip(z, members)
@@ -586,7 +598,7 @@ def _inspect_xbox_zip(z, members):
                     got = next((files[k] for k in ('/'.join(base + [folder, g]).casefold() for g in guids) if k in files), None)
                     if got is not None:
                         add('/'.join(got[0]), reader.read(got[1]))
-    return {'kind': 'xbox-zip', 'platform': 'xbox', 'platforms': list(XBOX_FORMAT), 'saves': saves}
+    return {'kind': 'xbox-zip', 'platform': 'xbox', 'platforms': _xbox_picks('xbox'), 'saves': saves}
 
 
 def _ps5_slots(z, members):
@@ -684,7 +696,7 @@ def _inspect_files_zip(z, members, hint):
     if saves:
         versions = {s.get('version') for s in saves}
         platform = 'ps5' if versions <= {None, X.PS5} else (hint if hint in XBOX_FORMAT else 'xbox')
-    return {'kind': 'files', 'platform': platform, 'platforms': ['ps5'] if platform == 'ps5' else list(XBOX_FORMAT), 'saves': saves}
+    return {'kind': 'files', 'platform': platform, 'platforms': ['ps5'] if platform == 'ps5' else _xbox_picks(platform), 'saves': saves}
 
 
 # ---------------------------------------------------------------- one save out of an upload

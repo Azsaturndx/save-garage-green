@@ -1887,14 +1887,16 @@
   // from the player's own cloud storage, downloaded with a read-only tool Save Garage links to and never runs. Xbox cloud
   // storage refuses uploads from other apps, so the only way back onto an Xbox is the experimental Xbox cloud transfer
   // (pull request #120), which works only where SGPlatformChoice.isSupported(): Windows, on the PC itself.
-  const PLAT = {ps5: 'PS5', xbox: 'Xbox Series', victory: 'VIctory', whiplash: 'Whiplash'};
-  const XBOX_FORMAT = ['xbox', 'victory', 'whiplash'];
+  const PLAT = {ps5: 'PS5', xbox: 'Xbox Series', victory: 'VIctory', whiplash: 'Whiplash', pcport: 'PC port (Xbox build)'};
+  // 'pcport' is a neutral PC port of the Xbox build (platforms.PCPORT): the same leaked Xbox save in a 7952987A title
+  // folder, opened and written like a VIctory-layout save. Experimental, not tested on a real port yet.
+  const XBOX_FORMAT = ['xbox', 'victory', 'whiplash', 'pcport'];
   const XBOX_TOOL = 'https://github.com/ardax12/xbox-cloud-save-downloader';
   const KEYS_REPO = 'https://github.com/alfizari/GTA-6-Save-decrypt';
   const STORY_SLOTS = [...Array.from({length: 15}, (_, i) => 'SARC' + String(i).padStart(4, '0')), 'SARC0015'];
   const otherPlatform = p => !!p && p !== 'ps5';
   // a platform's name as a tag the translation leaves alone: a console, or a computer for the PC builds
-  const platTag = p => `<span class="plat-tag" data-no-i18n>${ic(p === 'victory' || p === 'whiplash' ? 'pc' : 'console')}${esc(PLAT[p] || p)}</span>`;
+  const platTag = p => `<span class="plat-tag" data-no-i18n>${ic(p === 'xbox' || p === 'ps5' ? 'console' : 'pc')}${esc(PLAT[p] || p)}</span>`;
   // a story slot as the game numbers it: SARC0015 is the Autosave on every platform
   const slotText = slot => slot === 'SARC0015' ? 'Autosave' : /^SARC[0-9]{4}$/.test(slot || '') ? slotLabel(slot) : '';
   // what went wrong, in the page's words; a slot gone from the open download reads as what's open having changed
@@ -2123,6 +2125,9 @@
   }
   // under the file picker: the way from an Xbox to a PS5, and the key file
   const platGuides = () => `<div class="plat-guides">
+      <details class="plat-more" data-keep="pcportGuide" ${S.keep.pcportGuide ? 'open' : ''}><summary><span class="pm-text"><span>A save from a PC port of the Xbox build</span>${riskTag('platform')}</span></summary>
+        <div class="plat-more-body"><p>Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.</p>
+          <div class="callout">Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.</div></div></details>
       <details class="plat-more" data-keep="xboxGuide" ${S.keep.xboxGuide ? 'open' : ''}><summary><span class="pm-text"><span>From an Xbox to a PS5</span>${riskTag('platform')}</span></summary>
         <div class="plat-more-body">${journey('get', 'xbox')}<p class="note">${xboxOneWay()}</p></div></details>
       <details class="plat-more" data-keep="keys" ${S.keep.keys ? 'open' : ''}><summary><span class="pm-text"><span>The key file for Xbox, VIctory and Whiplash saves</span><span data-keys-pill>${keysPill()}</span></span></summary>
@@ -2150,7 +2155,9 @@
                           ['alone', 'This save only', 'VIctory replaces all your saves with it.'],
                           ['folder', 'Only its slot folder', BY_HAND]],
                 whiplash: [['backup', 'Your backup, with this save in it', 'Everything else in the backup stays as it is.'],
-                           ['folder', 'Only its slot folder', BY_HAND]]};
+                           ['folder', 'Only its slot folder', BY_HAND]],
+                pcport: [['backup', 'Your 7952987A folder, with this save in it', 'Everything else in your 7952987A folder stays as it is.'],
+                         ['folder', 'Only its slot folder', BY_HAND]]};
   const platHow = P => (HOWS[P.dest] || []).some(([k]) => k === P.how) ? P.how : (HOWS[P.dest] || [[null]])[0][0];
   const platTarget = dest => dest === 'ps5' ? 'ps5-container' : dest;      // what /api/platform/export calls it
   function destBody(where) {
