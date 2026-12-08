@@ -290,6 +290,7 @@
     xbox_confirm_needed:'Confirm the send first.',
     xbox_cloud_failed:'The Xbox cloud step failed. Check that the Xbox app is signed in, close and reopen Save Garage, then try again. If it fails again, restart the PC. Show details says what went wrong.',
     xbox_folder_failed:'The backup directory could not be selected.',
+    xbox_open_folder_failed:'Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.',
     xbox_app_missing:'Save Garage couldn’t start inside the Xbox app. Install or update the Xbox app from the Microsoft Store, open it once, then try again.',
     xbox_gaming_services:'The Xbox app’s sign-in parts are missing or out of date. Update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again.',
     xbox_signed_out:'No account is signed in to the Xbox app. Open the Xbox app, sign in with the account that plays GTA VI, then try again.',
