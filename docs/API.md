@@ -1389,6 +1389,7 @@ piece, and with all 112 Ahol pieces found completes `streetartahol`. The pieces 
 
 ```jsonc
 "completion": {"heistPrep": {"towers": 3}}
+"completion": {"heistPrep": {"intel": true}}                 // Monty's intel, the Story fix (1.56.0, issue #13)
 ```
 
 `heistPrep` in GET /api/completion reads ScriptHeist: for the bank and airport heists their `state` (`not_started`,
@@ -1398,6 +1399,14 @@ piece, and with all 112 Ahol pieces found completes `streetartahol`. The pieces 
 bank heist is the active one, before its finale, with one or two towers recorded: otherwise `towers_not_now` (detail:
 `not_active`, `heist_done`, `no_towers`, `all_towers`, `out_of_step`). A save with that many towers already is left
 as it is.
+
+`intel` (`have`, `canAdd`, `why`) is Monty's intel from The Missing Link: the bank unlock `fa0ce8b8`, which the game
+writes right after The Missing Link's own `d27a069b` when Monty answers Raul's questions, and leaves out when he dies
+before that. The Cartel Heist's lines about the cartel's lockboxes depend on it. `"intel": true` adds it the way the game
+writes it, one `{heists_bank, fa0ce8b8}` record right after `{heists_bank, d27a069b}`. Only while the bank heist is the
+active one, before its finale, with The Missing Link recorded: otherwise `intel_not_now` (detail: `heist_done`,
+`not_active`, `no_missing_link`, `out_of_step`). A save that has it already is left as it is. Both keys can be sent
+together. Experimental, not tested on a PS5.
 
 ### Robberies (Completion tab)
 

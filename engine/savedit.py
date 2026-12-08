@@ -874,7 +874,7 @@ COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities
 # 'hideoutWatches' (hideoutwatches.py, the experimental gang hideout watch repair, issue #116) only takes luxury watch
 # garments out of the wardrobe and changes no 100% line either.
 # 'heistPrep' (heistprep.py, 1.55.0, experimental) adds cell towers rigged in Hidden Charges (issue #123) before The
-# Cartel Heist's finale; it changes no 100% line either.
+# Cartel Heist's finale, and (1.56.0) the Story fix Monty's intel (issue #13); it changes no 100% line either.
 COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats', 'missedEvents', 'awards', 'storyFixes', 'hideoutWatches', 'heistPrep')
 # Discovery section categories for each stunt type (their found bits mirror numfound.<type> in every game save)
 STUNT_DISCOVERY = {'jumps': 0x07b59c95, 'base': 0xec841e35, 'bridges': 0x0f25b442, 'knife': 0xc8c1866f}
