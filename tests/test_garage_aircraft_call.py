@@ -125,7 +125,7 @@ class Synthetic(Mixin, unittest.TestCase):
     def test_ui_text_translated(self):
         en = ['Call it with ScooterBrothers (experimental)', 'Road car’s slot', 'Called as {0}',
               'ScooterBrothers lists it under this name.',
-              'It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.',
+              'In ScooterBrothers, look for the road car’s name (for example Banshee), not the aircraft’s. Call it outside in a wide open area, away from buildings. Don’t open the garage door where it’s parked: it can explode.',
               'Only an aircraft, military vehicle or other vehicle the game keeps out of garages can be called with ScooterBrothers, and only in a road car’s slot. Nothing was written.']
         app = (ROOT / 'ui' / 'app.js').read_text('utf-8')
         for s in en:

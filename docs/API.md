@@ -1720,7 +1720,10 @@ again, every other byte as it was) and the tracker row under the car, nothing el
 parked in a garage spot with a record of its own: `stale_item` (no car has that record id), `record_shared` (two rows
 have it), `read_only` (a car it can't take the tracker out of); a car without one is skipped. `untrack` runs after
 `remove` and `replace` and before the other edits. `read()` gives each vehicle `trackerKind` (`advanced`, `integrated`
-or `null`), `trackerEdit` and `trackerWhy` (`not_parked`, `no_record`, `shared` or `layout`). A car the game builds
+or `null`), `trackerEdit` and `trackerWhy` (`impound`, `not_parked`, `parking`, `no_record`, `shared` or `layout`;
+up to 1.55.0 an impounded car or one in a safehouse's parking was `not_parked`). Since 1.56.0 a car in a spot of a
+safehouse's parking (`trackerWhy` `parking`, `trackerExp` true) has its tracker taken out with `"experimental": true`
+(`experimental_only` without it); not tested on a PS5 there. A car the game builds
 for the first time may still get a tracker of its own (someasshole's finding); order it once in the game, save, and
 take it out then. Tested on a PS5 (5 Dec 2026): a Toros, a V-STR and a police '19 Buffalo added on a save from before
 Randy's Mamba mission each went into a mod shop with no tracker message; `untrack` on a Toros 1.49.0 added with its

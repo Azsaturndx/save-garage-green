@@ -263,7 +263,7 @@ eval(take('  const gaDraft =', '  // a plate as read()') + take('  const gaCallO
   assert.ok(html.includes('<option value="66666666" selected>Comet</option>') && html.includes('data-ga-call-slot="s:x"'));
   assert.ok(!html.includes('data-ga-call="') && !html.includes('data-ga-armed'));
   assert.ok(!gaArmedOk({byId: new Map([['b79c1bf5', {armed: true}]])}, a));          // a standout is never armed
-  assert.ok(gaStandoutNotes(gaIndex(), a).includes('Call it outside in an open area.'));
+  assert.ok(gaStandoutNotes(gaIndex(), a).includes('Call it outside in a wide open area, away from buildings.'));   // 1.56.0 wording
 `);
 // the cards of the 1.55.0 lists: an aircraft standout with its call warning, a mission look with its parts left out and
 // its 3D view on the mission version's own model, each under its own heading and out of the DKSus17 list
