@@ -6738,5 +6738,12 @@
 "A camo the game has for any gun. Not tested on a PS5. Add all and Add everything leave these out, so add the ones you want one at a time.": "游戏中适用于任何武器的迷彩。未在 PS5 上测试。“全部添加”和“添加全部”会跳过它们，请逐个添加你想要的。",
 "Nothing a character has already is added again, and nothing is worn: do that in the game.": "角色已有的物品不会再次添加，也不会穿戴任何物品：请在游戏中操作。",
 "A gun part for a slot with nothing fitted is fitted, as the game fits a part you buy.": "用于未安装任何配件的槽位的武器配件会被安装，就像游戏安装你购买的配件一样。",
-"The parts, camos and platings fitted on the gun’s own kit stay as well, only not in use: to put that kit back in use, open Wardrobe and gear, Weapon parts, pick the gun, and use What this gun has in this save.": "武器自身套件上安装的配件、迷彩和镀层也会保留，只是不再使用：要让该套件重新投入使用，请打开“衣柜和装备”中的“武器配件”，选择武器，然后使用“这把武器在此存档中的内容”。"
+"The parts, camos and platings fitted on the gun’s own kit stay as well, only not in use: to put that kit back in use, open Wardrobe and gear, Weapon parts, pick the gun, and use What this gun has in this save.": "武器自身套件上安装的配件、迷彩和镀层也会保留，只是不再使用：要让该套件重新投入使用，请打开“衣柜和装备”中的“武器配件”，选择武器，然后使用“这把武器在此存档中的内容”。",
+"The Save Garage pool is a group of jailbroken PS5s that community volunteers run. A console in it does the same work GarlicSaves’ consoles do. It only ever helps when GarlicSaves is down or slow, and you can turn it off here at any time.": "Save Garage 池是一组由社区志愿者运行的越狱 PS5。池中的主机做的工作与 GarlicSaves 的主机相同。它只在 GarlicSaves 宕机或过慢时帮忙，你可以随时在这里将其关闭。",
+"Use the Save Garage pool for transfer keys": "使用 Save Garage 池获取传输密钥",
+"Only the 32-byte pairing handshake goes to a community console. No save, no PlayStation account ID and no sign-in are sent. This helps pairing, downloading and sending back when GarlicSaves’ key service is busy.": "只有 32 字节的配对握手会发往社区主机。不会发送存档、PlayStation 账号 ID 或登录信息。当 GarlicSaves 的密钥服务繁忙时，这有助于配对、下载和传回。",
+"Use the Save Garage pool to unlock and lock saves": "使用 Save Garage 池来解锁和锁定存档",
+"Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "你的加密存档及其 PlayStation 账号 ID 会在一位你无法掌控的社区志愿者的越狱 PS5 上被解密和加密。它们仅在任务期间保留在该主机的内存中，不会被存储或记录。这与上面 Save Garage 自己的备用服务是不同的。如果你宁愿自己的存档永远不经过陌生人的主机，请保持关闭。",
+"A community console in the Save Garage pool is working on it": "Save Garage 池中的一台社区主机正在处理它",
+"Trying a community console in the Save Garage pool": "正在尝试 Save Garage 池中的一台社区主机"
 }

@@ -74,7 +74,8 @@ The whole app state, polled about once a second by the UI.
              "signin": {"status": "idle", "code": null, "link": null, "expiresIn": null, "error": null, "http": null,
                         "detail": null}},
   "garlicHealth": {"state": "busy", "kind": "keys", "seconds": 35, "minutes": 2} | {"state": "limited", "minutes": 58} | null,
-  "backupService": {"available": true, "on": true}
+  "backupService": {"available": true, "on": true},
+  "pool": {"available": true, "keys": false, "crypt": false}
 }
 ```
 
@@ -105,11 +106,27 @@ while GarlicSaves still had it queued, the next jobs in the 120 seconds after go
 too after 30 seconds or at once if the backup fails. A busy (503) or rate-limited (429) answer, or none, to a hedge holds
 hedges off for 300 seconds. `/api/cancel` stops both at once (`cancelled`). The job log says each time the backup is
 asked, whether it did the step, and when GarlicSaves finished first or goes on with the job instead. `job.backup` lists
-the operations it finished (`"decrypt"`, `"encrypt"`, or `"resign"`). `job.crypto` (1.51.0) has one entry per save job
-running, by the save's file name: `{"op", "service": "garlic" | "backup" | "both", "status": "sending" | "queued" |
-"running" | ..., "position", "eta", "elapsed"}`, `position` and `eta` (seconds) only when GarlicSaves gives them,
-`elapsed` the seconds since the job started. "Save edits to all saves" encrypts two saves at a time and imports them in
-order.
+the operations it finished (`"decrypt"`, `"encrypt"`, or `"resign"`), whichever off-device service did them (the
+maintainer backup or a community console in the pool), and `job.backupBy` names the latest such service. `job.crypto`
+(1.51.0) has one entry per save job running, by the save's file name: `{"op", "service": "garlic" | "backup" | "both",
+"by", "status": "sending" | "queued" | "running" | ..., "position", "eta", "elapsed"}`, `by` the name of the fallback
+service working when `service` is `backup` or `both` (so a community console in the pool reads as such, not as the
+maintainer backup), `position` and `eta` (seconds) only when GarlicSaves gives them, `elapsed` the seconds since the job
+started. "Save edits to all saves" encrypts two saves at a time and imports them in order.
+
+`pool` is the volunteer PS5 pool (engine/poolrouting.py, engine/relayworker.py `PoolWorker`/`PoolCrypto`;
+ps5-pool/01, 03 and ps5-crypto/05 step C): savegarage.dev's own worker pool, the same relay endpoints as the backup
+service but with each job routed by the coordinator to a volunteer's jailbroken console rather than the maintainer's
+one box. `available` is `true` only in an official build (there is a token to sign with). The two consents are both off
+by default and separate from the backup switch, because the privacy facts differ: `keys` lets transfer keys
+(`ppr_derive`, which sends no save, no account ID, no sign-in) route through a community console, and `crypt` lets the
+save crypto (decrypt, encrypt, re-sign) route through one, which sends the encrypted save and its PSN account ID to a
+community member's console, held in that console's memory only, not stored or logged. `crypt` is never implied by
+`keys` or by the backup switch. Set with `/api/pool/settings` (`{"keys"?, "crypt"?}`). When a consent is on, the pool
+is tried before the maintainer backup, still only while GarlicSaves is down or slow, through the same
+`garlic.OracleRelay`/`garlic.FailoverGarlic` paths (no save ever goes to the pool without `crypt`, and no keys without
+`keys`). Requests are signed with a per-install token once the build has enrolled with the coordinator (engine/
+installtoken.py), falling back to the shared release token until then so old builds keep working.
 
 `garlicHealth` says how GarlicSaves has been answering lately, from Save Garage's own requests only (nothing is sent to
 find out): `state` is `ok`, `slow` (keys took 10 s or more, or a decrypt, encrypt or re-sign job waited a minute or more
@@ -893,6 +910,7 @@ World tab sets the levels in it).
 | `/api/pair` | none | Starts pairing (once per console and firmware) |
 | `/api/pair/settings` | `{"remember": true \| false}` | Saves `rememberPairing` in `config.json` (default `true`; `false` stores pairings in a private temp folder deleted on exit) and returns the updated state |
 | `/api/backup/settings` | `{"on": true \| false}` | Lets Save Garage's backup service step in when GarlicSaves can't do a decrypt, encrypt or re-sign, or is slow to (`true`, the default; see `backupService` above), or keeps it out (`false`, saved as `"backupService": false` in `config.json`); returns `backupService` |
+| `/api/pool/settings` | `{"keys"?: bool, "crypt"?: bool}` | The two volunteer-pool consents, both off by default and separate from the backup switch (see `pool` above): `keys` routes transfer keys through a community console (no save sent), `crypt` routes the save crypto through one (the save and its PSN account ID). Saved under `"pool"` in `config.json` (only the `true` ones are kept); returns `pool` |
 | `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
 | `/api/download` | optional `{"reuse": true}` | Downloads and backs up the GTA VI saves, and decrypts the one the page opens first (`reuse`: see [Download reuse](#download-reuse); the others: see decrypt on demand under the state above) |
 | `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that has no story save decrypted yet (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |
