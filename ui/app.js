@@ -3155,6 +3155,9 @@
     for (const [who, v] of Object.entries(a.equip || {})) if (v && typeof v === 'object') d.equip[who] = JSON.parse(JSON.stringify(v));
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     for (const p of a.removeItems?.remove || []) d.removeItems[`${p.owner}:${p.item}`] = p;
+    if (a.gunGear && typeof a.gunGear === 'object') d.gunGear = {remove: Object.fromEntries((a.gunGear.remove || []).map(p => [ggRmKey(p), p])),
+      use: Object.fromEntries((a.gunGear.use || []).map(p => [ggRmKey(p), p])),
+      reset: Object.fromEntries((a.gunGear.reset || []).map(p => [`${p.owner}|${p.gun}`, p]))};   // saved with items taken out from under a gun
     if (a.removeClothing) d.removeClothes = {all: [...(a.removeClothing.all || [])], pick: Object.fromEntries((a.removeClothing.remove || []).map(p => [`${p.owner}:${p.item}`, p]))};
     if (a.fixVariants === true) d.fixVariants = true;              // saved with the weapon variants made equippable
     if (Array.isArray(a.fixInventory?.characters)) d.fixInventory = [...a.fixInventory.characters];   // saved with an inventory repaired
@@ -3222,6 +3225,7 @@
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
                            ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(rmCount(d.removeItems) ? {removeItems: {remove: Object.values(d.removeItems)}} : {}),
                            ...(rcCount(d.removeClothes) ? {removeClothing: rcEdit(d.removeClothes)} : {}),
+                           ...(ggCount(d.gunGear) ? {gunGear: ggEdit(d.gunGear)} : {}),
                            ...(d.fixVariants ? {fixVariants: true} : {}),
                            ...(fiCount(d.fixInventory) ? {fixInventory: {characters: [...d.fixInventory]}} : {}),
                            ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
@@ -3292,7 +3296,7 @@
   const gunCount = g => ['lucia', 'jason'].reduce((n, w) => n + gunPicksOf(g, w).length, 0) + armoryCount(g) + legendaryCount(g)
     + (Array.isArray(g?.standout) ? g.standout.length : 0);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
-                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
+                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ggCount(d.gunGear) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
                          + shCount(d.storyHair) + ttCount(d.tattoos) + bbCount(d.barber) + fiCount(d.fixInventory)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
@@ -3312,7 +3316,7 @@
   const rmKey = r => (r?.remove || []).map(p => `${p.owner}:${p.item}`).sort().join(',');
   const rcKey = r => [...(r?.all || [])].sort().join(',') + '/' + rmKey(r);    // Remove owned clothing ({all, remove}), the same way
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
-    + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + rmKey(e?.removeItems) + '|' + rcKey(e?.removeClothing) + '|' + gaSig(e?.garage)
+    + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + rmKey(e?.removeItems) + '|' + rcKey(e?.removeClothing) + '|' + ggKey(e?.gunGear) + '|' + gaSig(e?.garage)
     + '|' + stable(shEdit(e?.storyHair)) + '|' + ttKey(e) + '|' + stable(bbEdit(e?.barber))
     + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '') + '|' + [...(e?.fixInventory?.characters || [])].sort().join(',');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
@@ -3331,7 +3335,7 @@
     const out = {...d};
     for (const k of DRAFT_PARTS) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     if (out.fixInventory != null && !Array.isArray(out.fixInventory)) delete out.fixInventory;
-    for (const k of ['garage', 'storyHair', 'tattoos', 'barber', 'removeClothes']) if (out[k] != null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) delete out[k];
+    for (const k of ['garage', 'storyHair', 'tattoos', 'barber', 'removeClothes', 'gunGear']) if (out[k] != null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) delete out[k];
     try { norm(draftList(out)); editCount(out, ''); } catch { return null; }
     return out;
   }
@@ -4020,7 +4024,7 @@
     }).join('');
     const n = ['lucia', 'jason'].reduce((m, w) => m + gunModeList(picks, 'legendary', w).length, 0);
     return `<details class="plat-more guns-exp" data-keep="legendary" ${S.keep.legendary || n ? 'open' : ''}><summary><span class="pm-text"><span>Legendary weapons</span>${riskTag('experimental')}</span></summary>
-        <div class="plat-more-body"><p class="note">The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-10 and the Cursed Knife, for one character at a time. Each goes under its gun and is put in use in place of the finish that character had on that gun. A character without the gun gets the gun too. Finishes you already have are never removed.</p>
+        <div class="plat-more-body"><p class="note">The reward and ex-con finishes the game hands out for jobs, secrets and collectibles, such as the Little Friend W-10 and the Cursed Knife, for one character at a time. Each goes under its gun and is put in use in place of the finish that character had on that gun. A character without the gun gets the gun too. Finishes you already have are never removed. The parts, camos and platings fitted on the gun’s own kit stay as well, only not in use: to put that kit back in use, open Wardrobe and gear, Weapon parts, pick the gun, and use What this gun has in this save.</p>
         <p class="note">Marked tested on a PS5: it showed up in the game after Save Garage added it. The others aren’t tested on a PS5 yet. Marked edition: the game may only honour it on the edition that comes with it. Marked not seen in a game save: only edited saves have shown it so far.</p>
         <p class="help">Thanks to vyriith, whose PS5 test showed that a legendary weapon shows up when it is the finish in use.</p>
         <div class="fields">${rows}</div></div></details>`;
@@ -4157,7 +4161,7 @@
     watch: 'Luxury watch: gang hideouts hand these out. Owning one first may stop a hideout’s watch counting as picked up.',
     gamedata: 'Worn in one of the game’s own outfits, but never seen as a wardrobe item in a save: the game may drop it. Not tested on a PS5.',
     itemdb: 'In the game’s own item list, but never seen in a save: the game may drop it. Not tested on a PS5, and left out of the bulk unlocks.',
-    anycamo: 'A camo the game has for any gun, new in this version. Not tested on a PS5. Add everything leaves these out, so add the ones you want one at a time.'};
+    anycamo: 'A camo the game has for any gun. Not tested on a PS5. Add all and Add everything leave these out, so add the ones you want one at a time.'};
   const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
   const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
   let WDX = null;                                // the catalogue, indexed once it has come
@@ -6008,6 +6012,21 @@
   const wdPickCount = (file, who) => wdPicks(file, who).length + ofPicks(file, who).length;
   const wdCount = items => Object.keys(items || {}).length;
   const rmCount = r => Object.keys(r || {}).length;                 // shop cosmetics staged for removal (removeItems draft)
+  // What a gun holds (1.56.0, GitHub #199; engine gungear.py, staged as a gunGear edit): the draft is
+  // {remove: {'who|gun|kit|item': {owner, gun, item, kit?}}, use: {the same}, reset: {'who|gun': {owner, gun}}}, the edit
+  // its values as lists; gun is the engine's gun key (hex, then '#2' for a second row of one gun)
+  const ggRmKey = p => `${p.owner}|${p.gun}|${p.kit || ''}|${p.item}`;
+  const GG_PARTS = ['remove', 'use', 'reset'];
+  const ggCount = g => GG_PARTS.reduce((n, k) => n + Object.keys(g?.[k] || {}).length, 0);
+  const ggCountWho = (g, who) => GG_PARTS.reduce((n, k) => n + Object.values(g?.[k] || {}).filter(p => p.owner === who).length, 0);
+  const ggEdit = g => Object.fromEntries(GG_PARTS.map(k => [k, Object.values(g?.[k] || {})]).filter(([, v]) => v.length));
+  const ggKey = e => [...(e?.reset || []).map(p => `R:${p.owner}|${p.gun}`), ...(e?.remove || []).map(ggRmKey), ...(e?.use || []).map(p => 'U:' + ggRmKey(p))].sort().join(',');
+  const ggReview = g => ['lucia', 'jason'].flatMap(k => {
+    const n = part => Object.values(g?.[part] || {}).filter(p => p.owner === k).length;
+    return [n('reset') && {label: `Guns reset to the standard kit (${whoName(k)})`, value: '', newValue: n('reset')},
+      n('use') && {label: `Gun items put back in use (${whoName(k)})`, value: '', newValue: n('use')},
+      n('remove') && {label: `Gun items removed (${whoName(k)})`, value: '', newValue: n('remove')}].filter(Boolean);
+  });
   // Remove owned clothing (1.52.0, issue #129): {all: [who], pick: {'who:id': {owner, item}}} -> the removeClothing edit
   const rcCount = r => (r?.all?.length || 0) + Object.values(r?.pick || {}).filter(p => !r.all?.includes(p.owner)).length;
   const rcEdit = r => {
@@ -6148,7 +6167,7 @@
     const styleAvail = [...WD_STYLE_SET].reduce((a, cat) => a + (cat === 'tattoos' ? ttOffered(s.file, who) : wdOffered(s.file, who, cat).length), 0);
     const styleStaged = wdPicks(s.file, who).filter(p => WD_STYLE_SET.has(X.byId.get(p.item)?.cat)).length + ttPicked(s.file, who);
     const wepAvail = wdOffered(s.file, who, 'weapons').length + gunsHere.reduce((a, g) => a + wdGear(s.file, who, g).length, 0);
-    const wepStaged = wdPicks(s.file, who).filter(p => { const c = X.byId.get(p.item)?.cat; return c === 'weapons' || c === 'gear'; }).length;
+    const wepStaged = wdPicks(s.file, who).filter(p => { const c = X.byId.get(p.item)?.cat; return c === 'weapons' || c === 'gear'; }).length + ggCountWho(d.gunGear, who);
     const outfitAvail = ofOpen(s.file, who).length;
     const outfitStaged = ofPicks(s.file, who).length + ofClears(s.file, who).length;
     const oc = ofChar(s.file, who), edCount = oc && !oc.problem && oc.inUse != null ? `${nf.format(oc.inUse)}/${nf.format(ofData(s.file)?.slots || 11)}` : '';
@@ -6268,7 +6287,7 @@
     const who = W.who, c = wdChar(s.file, who);
     const head = `<div class="section-head wd3-head"><h2>Wardrobe and gear</h2>${riskTag('caution')}
         <p class="wd3-lead">Give Lucia and Jason clothes, outfits and weapons. Nothing changes in your save until you save your edits.</p>
-        ${wd3Fold('wd3-about', 'How it works', `<p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops. Add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p>`, 'wd3-about')}</div>`;
+        ${wd3Fold('wd3-about', 'How it works', `<p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops. Add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn: do that in the game. A gun part for a slot with nothing fitted is fitted, as the game fits a part you buy. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p>`, 'wd3-about')}</div>`;
     if (!c || c.problem) return head + wd3Who(s, who) + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>` + wdFixInventory(s, who);
     const gunsHere = [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
     if (!gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
@@ -6408,6 +6427,102 @@
     }
     if (!rcCount(r)) delete d.removeClothes;
     wdRender(true);
+  }
+  // ---- What this gun has in this save (1.56.0, GitHub #199, louieuser on Xbox; engine gungear.py, staged as a gunGear
+  // edit; experimental). Under the gun picker of Weapon parts: the save's kits for the gun and, under each, its parts,
+  // camos and finishes with what is fitted, a Remove (or why it stays) on each, and Reset to the standard kit. A gun that
+  // holds what the game itself never writes (gungear._odd: after "give everything" for one gun) opens with a warning.
+  const GG_PAGE = 80;
+  const GG_ODD = {many_kits: 'More than 3 kits on the gun. The game keeps up to 3.', two_kits_in_use: 'Two kits in use at once. The game uses one.',
+    many_parts: 'More than 34 items under one kit. The game keeps up to 34.', nothing_fitted: 'Parts in a slot with none of them fitted. The game always fits one.',
+    two_fitted: 'Two parts fitted in one slot. The game fits one.', many_camos: 'More than one camo. The game keeps one, fitted.',
+    many_in_slot: 'More than 5 parts for one slot. The game keeps up to 5.'};
+  const GG_WHY = {standard_kit: 'Standard kit: stays', factory: 'Standard part: stays', award: 'Found in the game: stays', last_kit: 'Only kit: stays',
+    no_standard_kit: 'In use, no standard kit: stays', with_kit: 'Goes with its kit'};
+  const GG_KIND = {attachment: 'Attachment', camo: 'Camo', finish: 'Finish', part: 'Part'};
+  // one row of the gun (a character can hold two rows of one gun: key is the gun's hex, then '#2', ..., gungear._gun_key)
+  function ggBlock(s, who, key, g, nth) {
+    const d = draftOf(s.file), gg = d.gunGear || {}, rk = `${who}|${key}`, resetOn = !!gg.reset?.[rk];
+    const has = (part, kit, item) => !!gg[part]?.[ggRmKey({owner: who, gun: key, kit, item})];
+    const std = g.kits.find(k => k.standard);
+    // what Reset takes out (gungear._plan): every kit but the standard and found ones, with their parts; under the
+    // standard kit everything but its standard parts
+    const resetGone = (k, p) => resetOn && (p ? (!k.standard && !k.award) || (k.standard && !p.factory) : !k.standard && !k.award);
+    const limit = S.wd.ggLimit || GG_PAGE;
+    const tgl = (act, on, kit, item, off, onLabel, icon) => `<button type="button" class="btn small${on ? '' : ' quiet'}" data-act="${act}" data-who="${who}" data-gun="${esc(key)}" data-item="${esc(item)}"${kit ? ` data-kit="${esc(kit)}"` : ''} aria-pressed="${on}">${ic(on ? 'restore' : icon)}${on ? onLabel : off}</button>`;
+    const rmBtn = (why, on, gone, kit, item) => gone ? '<span class="note">Reset takes it out</span>' : why ? `<span class="note">${esc(GG_WHY[why] || why)}</span>` : tgl('gg-rm', on, kit, item, 'Remove', 'Keep', 'trash');
+    let shown = 0;
+    const rows = g.kits.map(k => {
+      if (shown >= limit) return '';
+      shown++;
+      const kOn = has('remove', null, k.item), kGone = resetGone(k);
+      const kUse = !k.equipped && !kOn && !kGone ? tgl('gg-use', has('use', null, k.item), null, k.item, 'Use this kit', 'Undo', 'check') : '';
+      const parts = k.parts.map(p => {
+        if (shown >= limit) return '';
+        shown++;
+        const rm = has('remove', k.item, p.item), gone = resetGone(k, p) || (kGone && !k.standard);
+        const fit = !p.equipped && !rm && !gone && !kOn ? tgl('gg-use', has('use', k.item, p.item), k.item, p.item, 'Fit', 'Undo', 'check') : '';
+        return `<li class="gg-part${rm || kOn || gone ? ' is-out' : ''}"><span class="gg-nm" data-no-i18n>${esc(p.name)}</span>
+          <span class="gg-tags"><span class="wd-tag">${GG_KIND[p.kind] || 'Part'}</span>${p.equipped ? '<span class="wd-tag wd-tag--game">Fitted</span>' : ''}${p.factory ? '<span class="wd-tag">Standard part</span>' : ''}</span>
+          <span class="gg-act">${fit}${kOn ? '<span class="note">Goes with its kit</span>' : rmBtn(p.remove, rm, gone, k.item, p.item)}</span></li>`;
+      }).join('');
+      return `<li class="gg-kit${kOn || kGone ? ' is-out' : ''}"><div class="gg-row"><span class="gg-nm" data-no-i18n>${esc(k.name)}</span>
+          <span class="gg-tags">${k.standard ? '<span class="wd-tag wd-tag--game">Standard kit</span>' : '<span class="wd-tag">Weapon variant</span>'}${k.equipped ? '<span class="wd-tag wd-tag--game">In use</span>' : ''}${k.award ? '<span class="wd-tag wd-tag--edition">Found in the game</span>' : ''}</span>
+          <span class="gg-act">${kUse}${rmBtn(k.remove, kOn, kGone, null, k.item)}</span></div>
+        ${parts ? `<ul class="gg-parts">${parts}</ul>` : ''}</li>`;
+    }).join('');
+    const odd = (g.odd || []).filter(c => GG_ODD[c]), r = g.reset || {}, total = g.kits.reduce((n, k) => n + 1 + k.parts.length, 0);
+    const resetNote = r.ok ? (resetOn ? 'Reset is picked: when you save, the items marked come out and the standard kit is put back in use.' : `${r.rows === 1 ? '1 item comes out' : `${nf.format(r.rows)} items come out`}, and the standard kit and its parts are put back in use.`)
+      : r.why === 'done' ? 'This gun has only its standard kit and parts already.' : 'This gun has no standard kit in this save, so it can’t be reset. You can still remove items one by one.';
+    return `<div class="gg-gun">${nth ? `<h4 class="h4">${esc(`Copy ${nth + 1} of this gun`)}</h4>` : ''}
+        ${odd.length ? `<div class="callout danger"><p>This gun holds things the game itself never writes for a gun, often after everything was added for it. If the game crashes with this gun, reset it, or remove the extra items:</p><ul>${odd.map(c => `<li>${esc(GG_ODD[c])}</li>`).join('')}</ul></div>` : ''}
+        <div class="row"><button type="button" class="btn${resetOn ? ' quiet' : ''}" data-act="gg-reset" data-who="${who}" data-gun="${esc(key)}" aria-pressed="${resetOn}" ${r.ok || resetOn ? '' : 'disabled'}>${ic(resetOn ? 'restore' : 'refresh')}${resetOn ? 'Keep this gun as it is' : 'Reset to the standard kit'}</button></div>
+        <p class="note">${esc(resetNote)}</p>
+        ${std ? '' : '<p class="note">No standard kit: parts, camos and finishes can’t be added to this gun until it has one.</p>'}
+        <ul class="gg-list">${rows}</ul>
+        ${total > limit ? `<div class="row"><button type="button" class="btn small quiet" data-act="gg-more" data-who="${who}" data-gun="${esc(key)}">${esc(`Show more (${nf.format(total - limit)} left)`)}</button></div>` : ''}</div>`;
+  }
+  function ggPanel(s, who, gun) {
+    const G = S.items[s.file]?.gunGear?.[who];
+    if (!G || G.problem || !gun) return '';
+    const keys = Object.keys(G.guns || {}).filter(k => G.guns[k].weapon === gun).sort((a, b) => G.guns[a].row - G.guns[b].row);
+    if (!keys.length) return '';
+    const gg = draftOf(s.file).gunGear || {};
+    const total = keys.reduce((n, k) => n + G.guns[k].kits.reduce((m, x) => m + 1 + x.parts.length, 0), 0);
+    const odd = keys.some(k => (G.guns[k].odd || []).some(c => GG_ODD[c]));
+    const staged = ['remove', 'use', 'reset'].some(part => Object.values(gg[part] || {}).some(p => p.owner === who && keys.includes(p.gun)));
+    const open = odd || staged || S.keep[`gg:${who}|${gun}`];
+    return `<details class="wd3-fold gg-panel" data-keep="${esc(`gg:${who}|${gun}`)}"${open ? ' open' : ''}><summary>${ic('chevron-down')}<span>What this gun has in this save</span> <span class="n" data-no-i18n>${nf.format(total)}</span>${odd ? ` <span class="risk danger">${sign('danger')}Not as the game writes it</span>` : ''}</summary>
+      <div class="gg-body">
+        <p class="note">Everything the save holds for this gun: its kits and, under each kit, its parts, camos and finishes. Remove takes an item out when you save. Use this kit and Fit put back in use a kit or a part you already own, for example after a legendary weapon took a gun off its own kit. The gun, its standard kit and the standard kit’s own parts stay, and so do weapons the game recorded as found. ${riskTag('experimental')}</p>
+        ${keys.map((k, i) => ggBlock(s, who, k, G.guns[k], i)).join('')}
+      </div></details>`;
+  }
+  // the gg- actions: Remove or Keep one item, Use this kit or Fit one, Reset or keep one gun, Show more
+  function onGunGear(a, b) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const d = draftOf(s.file), who = b.dataset.who, gun = b.dataset.gun;
+    if (!['lucia', 'jason'].includes(who) || !gun) return;
+    S.keep[`gg:${who}|${gun.split('#')[0]}`] = true;
+    if (a === 'gg-more') { S.wd.ggLimit = (S.wd.ggLimit || GG_PAGE) + GG_PAGE * 3; wdRender(true); return; }
+    const g = d.gunGear ||= {};
+    g.remove ||= {}; g.reset ||= {}; g.use ||= {};
+    if (a === 'gg-reset') { const k = `${who}|${gun}`; if (g.reset[k]) delete g.reset[k]; else g.reset[k] = {owner: who, gun}; }
+    else if (a === 'gg-rm' || a === 'gg-use') {
+      const part = a === 'gg-rm' ? 'remove' : 'use', other = a === 'gg-rm' ? 'use' : 'remove';
+      const p = {owner: who, gun, item: b.dataset.item, ...(b.dataset.kit ? {kit: b.dataset.kit} : {})}, k = ggRmKey(p);
+      if (g[part][k]) delete g[part][k];
+      else {
+        g[part][k] = p; delete g[other][k];
+        if (part === 'use') for (const [x, q] of Object.entries(g.use))     // one kit in use per gun: the last one picked
+          if (x !== k && q.owner === who && q.gun === gun && !q.kit && !p.kit) delete g.use[x];
+      }
+    } else return;
+    if (!ggCount(g)) delete d.gunGear;
+    wdRender(true);
+    const sel = `[data-act="${a}"][data-who="${who}"][data-gun="${CSS.escape(gun)}"]` + (b.dataset.item ? `[data-item="${CSS.escape(b.dataset.item)}"]` : '') + (b.dataset.kit ? `[data-kit="${CSS.escape(b.dataset.kit)}"]` : ':not([data-kit])');
+    $(a === 'gg-reset' ? `[data-act="gg-reset"][data-who="${who}"][data-gun="${CSS.escape(gun)}"]` : sel)?.focus({preventScroll: true});
   }
   // "Make added weapon variants equippable": a weapon variant (an edition, character or reward kit) that Save Garage
   // 1.44.0 or earlier added shows under Progress > Weapons > Variants but the weapon locker won't equip it, because its
@@ -6954,6 +7069,7 @@
     const owned = cat === 'gear' ? 0 : cat === 'weapons' ? Object.keys(c.guns || {}).filter(g => X.byId.has(g)).length
       : (X.byCat[cat] || []).filter(e => e.c.includes(who === 'jason' ? 'J' : 'L') && c._have.has(e.id)).length;
     const pickedHere = list.filter(e => d.items[key(e)]).length;
+    const addAllN = list.filter(e => !e.tg.includes('anycamo')).length, addAllPicked = list.filter(e => !e.tg.includes('anycamo') && d.items[key(e)]).length;   // what Add all takes
 
     let picker = '', partBar = '';
     if (cat === 'gear') {
@@ -6985,9 +7101,9 @@
     const viewSwitch = cat === 'weapons' ? `<div class="ga-view" role="group" aria-label="View">
         <button type="button" class="ga-vbtn" data-act="wd-view" data-value="grid" aria-pressed="${W.view !== 'list'}">${ic('grid')}Grid</button>
         <button type="button" class="ga-vbtn" data-act="wd-view" data-value="list" aria-pressed="${W.view === 'list'}">${ic('list')}List</button></div>` : '';
-    const tools = `${picker}${partBar}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="${GG3_CATS.has(cat) ? 'Search all clothes, like “pink ski mask”' : 'Search this category'}" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
+    const tools = `${picker}${cat === 'gear' ? ggPanel(s, who, W.gun) : ''}${partBar}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="${GG3_CATS.has(cat) ? 'Search all clothes, like “pink ski mask”' : 'Search this category'}" aria-label="Search items" value="${esc(W.q)}" data-wd-q><kbd class="kbd" data-no-i18n aria-hidden="true">/</kbd></span>
       ${viewSwitch}
-      <div class="row"><button class="btn small${S.wd.sub === 'clothing' ? '' : ' primary'}" data-act="wd-all" ${list.length && pickedHere < list.length && (cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
+      <div class="row"><button class="btn small${S.wd.sub === 'clothing' ? '' : ' primary'}" data-act="wd-all" ${addAllN && addAllPicked < addAllN && (cat !== 'hair' || W.hairMulti) ? '' : 'disabled'}>Add all in this category</button>
         <button class="btn small quiet" data-act="wd-none" ${pickedHere ? '' : 'disabled'}>Clear</button></div>
       <label class="toggle"><input type="checkbox" role="switch" data-wd-game ${W.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only items seen in a game-written save</label></div>
       ${cat === 'gear' && all.some(wdVariant) ? '<p class="note">Weapon variants are listed with this switch on too: they’re added already unlocked, so the weapon locker equips them (tested on a PS5 by Necrul).</p>' : ''}
@@ -7221,7 +7337,9 @@
   const wdBulkOK = e => (S.wd.story || !e.tg.includes('story')) && (S.wd.watch || !e.tg.includes('watch')) && !e.tg.includes('anycamo');
   function wdAddAll(file, who, cat, gun) {
     if (cat === 'hair' && !S.wd.hairMulti) return;      // one hairstyle per character per edit (wdSalonWarn's switch)
-    const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) if (shown || wdBulkOK(e)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
+    // 1.56.0 (GitHub #199): Add all for one gun leaves the any-gun camos out too; with them it wrote 120 or more camos under
+    // one gun, where the game keeps one
+    const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) if (shown ? !e.tg.includes('anycamo') : wdBulkOK(e)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
     if (cat !== 'all') { add(cat, gun, true); return; }
     add('weapons');
     for (const g of wdGuns(file, who)) add('gear', g);
@@ -7283,7 +7401,7 @@
   }
   // Add all and Clear act on what the list shows; Clear all categories on every pick of the character
   function wdButtons(s) {
-    const W = S.wd, cat = wdActiveCat(), d = draftOf(s.file), list = wdFiltered(s.file, W.who, cat, W.gun);
+    const W = S.wd, cat = wdActiveCat(), d = draftOf(s.file), list = wdFiltered(s.file, W.who, cat, W.gun).filter(x => !x.tg.includes('anycamo'));   // what Add all takes
     const k = list.filter(x => d.items[wdKey(W.who, x.id, cat === 'gear' ? W.gun : x.k === 'weapon_kit' ? x.g?.[0] : '')]).length;
     const all = $('[data-act="wd-all"]'), none = $('[data-act="wd-none"]'), clear = $('[data-act="wd-clear-all"]');
     if (all) all.disabled = !list.length || k >= list.length || (cat === 'hair' && !W.hairMulti);
@@ -15153,7 +15271,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.missingAmmo), consumables: consCount(d.consumables), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world) - (d.world?.teleport ? 1 : 0); n.teleport = d.world?.teleport ? 1 : 0; n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ggCount(d.gunGear) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor) + (d.fixVariants ? 1 : 0) + fiCount(d.fixInventory); n.garage = gaCount(d.garage);
     n.wardrobe += shCount(d.storyHair) + ttCount(d.tattoos) + bbCount(d.barber);   // a story hairstyle (storyhair.py), a tattoo (tattoos.py), the Barber (barber.py)
     n['world-lucia'] = worldWho(d.world, 'lucia'); n['world-jason'] = worldWho(d.world, 'jason');   // the Lucia and Jason columns (1.53.0)
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
@@ -15673,7 +15791,7 @@
   // the part of a refused edit, badRequestMessage below)
   // save_bad_request with the part of the edit the engine refused and what in it (savedit.named, 1.51.0): the part as the
   // page names it, so a report says where to look. The field is the engine's own words, left in English.
-  const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear', removeClothing: 'Wardrobe and gear',
+  const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear', removeClothing: 'Wardrobe and gear', gunGear: 'Weapon parts',
     fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', tattoos: 'Wardrobe and gear', barber: 'Barber', fixVariants: 'Weapon variants', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
     outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
@@ -16891,7 +17009,7 @@
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.count !== 0 ? [{label: 'Weapon variants made equippable', value: '', newValue: S.items[s.file]?.variantStates?.count || 'all'}] : [])
-      .concat(rmReview(d.removeItems), rcReview(d.removeClothes, s.file))
+      .concat(rmReview(d.removeItems), rcReview(d.removeClothes, s.file), ggReview(d.gunGear))
       .concat(shReview(d.storyHair, s.file))
       .concat(ttReview(d.tattoos, s.file))
       .concat(bbReview(d.barber, s.file))
@@ -17613,6 +17731,7 @@
     if (a.startsWith('mammo-')) { onMissingAmmo(a, b); return; }
     if (a.startsWith('of-')) { onOutfits(a, b); return; }
     if (a.startsWith('rc-')) { onRemoveClothes(a, b); return; }
+    if (a.startsWith('gg-')) { onGunGear(a, b); return; }
     if (a.startsWith('eq-')) { onEquip(a, b); return; }
     if (a.startsWith('oe-')) { onOutfitEditor(a, b); return; }
     if (a.startsWith('osh-')) { onShare(a, b); return; }
@@ -18155,7 +18274,7 @@
     if (running()) { saveRefused('busy', STAGE[S.state.job.stage] || S.state.job.stage || ''); return false; }
     S.saveAsk = null;
     const d = draftList(draftOf(s.file));
-    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.removeClothing && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair && !ttCount(d.tattoos) && !bbCount(d.barber);
+    const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.removeItems?.remove?.length && !d.removeClothing && !d.gunGear && !d.fixVariants && !d.fixInventory && !d.garage && !d.consumables && !d.missingAmmo && !d.outfits && !d.equip && !d.outfitEditor && !d.storyHair && !ttCount(d.tattoos) && !bbCount(d.barber);
     if (none && !s.modified) { saveRefused('no_change'); return false; }          // was a silent return
     if (none) {                                // this save's original only: the other saves keep their edits, saved or not
       S.saving = null; S.saveAsk = {file: s.file, kind: 'restore'}; renderPending(); return false;
