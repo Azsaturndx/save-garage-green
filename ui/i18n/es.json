@@ -6816,5 +6816,6 @@
 "Or replace it with a game configuration look": "O reemplázalo por una configuración del juego",
 "The PS5 asked for the save over IPv6, but this computer has no global IPv6 address.": "La PS5 pidió la partida por IPv6, pero este ordenador no tiene una dirección IPv6 global.",
 "The PS5 connected over IPv4, then asked to receive the save over IPv6, and this computer has only a link-local IPv6 address for it, which the PS5 is not reaching.": "La PS5 se conectó por IPv4 y luego pidió recibir la partida por IPv6, pero este ordenador solo tiene para ello una dirección IPv6 de enlace local que la PS5 no alcanza.",
-"Send it over IPv4 instead:": "Envíala por IPv4 en su lugar:"
+"Send it over IPv4 instead:": "Envíala por IPv4 en su lugar:",
+"A recent GTA VI update, the one that fixed invisible character models, can stop a bare or no-clothing look from showing in the game, or drop it from the wardrobe. A few players have reported this since the update. Keep a backup, and avoid relying on bare or invisible pieces until it is confirmed.": "Una actualización reciente de GTA VI, la que corrigió los modelos de personaje invisibles, puede impedir que un look desnudo o sin ropa se muestre en el juego, o quitarlo del vestuario. Algunos jugadores lo han informado desde la actualización. Guarda una copia de seguridad y no dependas de piezas desnudas o invisibles hasta que se confirme."
 }

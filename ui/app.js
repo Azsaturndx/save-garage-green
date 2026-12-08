@@ -7924,7 +7924,8 @@
       const trunkSet = new Set(D_.trunkPieces || []), trunkHit = kits.some(([id]) => trunkSet.has(id)), maskHit = oeHasMask(s.file, kits);
       // 1.56.0 (ARMOUR TIP, engine outfits.armour_ids): torso armour other than the shop's vest shares the vest's place
       const armourSet = new Set(D_.armourPieces || []), armourHit = kits.some(([id]) => armourSet.has(id));
-      const top = `${maskHit ? maskTipNote() : trunkHit ? `<p class="w3e-note">${ic('info')}<span>${esc(TRUNK_TIP)}</span></p>` : ''}${armourHit ? `<p class="w3e-note">${ic('info')}<span>${esc(ARMOUR_TIP)}</span></p>` : ''}${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
+      const bareHit = oeHasBare(s.file, kits);                   // 1.56.0: a bare/Nudist piece a recent game update may stop showing (BARE_UPDATE_NOTE)
+      const top = `${maskHit ? maskTipNote() : trunkHit ? `<p class="w3e-note">${ic('info')}<span>${esc(TRUNK_TIP)}</span></p>` : ''}${armourHit ? `<p class="w3e-note">${ic('info')}<span>${esc(ARMOUR_TIP)}</span></p>` : ''}${bareHit ? `<p class="w3e-note">${ic('info')}<span>${esc(BARE_UPDATE_NOTE)}</span></p>` : ''}${c.slots[i].listed === false ? `<p class="w3e-note">${ic('info')}<span>${esc('The game doesn’t show this outfit at the wardrobe, so changes here won’t show in the game.')}</span></p>` : ''}
         ${c.slots[i].unknown ? `<p class="w3e-note">${ic('info')}<span>${esc('Save Garage doesn’t know this outfit’s record (pieces with no outfit name, probably written by another tool), so it can’t be changed here. Empty this outfit under Advanced options clears it (experimental).')}</span></p>` : ''}
         ${staged ? `<div class="w3e-note is-info">${ic('info')}<div><p>${esc(staged.by === 'clear' ? 'Saved outfits will empty this outfit when you save.'
           : `Saved outfits will put ${staged.name} here when you save${staged.by === 'replace' ? ', in place of what is here' : ''}.`)}
@@ -7963,7 +7964,8 @@
             <div class="w3e-adv-row"><button class="btn small quiet" data-act="oe-clear" ${t ? '' : 'disabled'}>${ic('trash')}<span>Empty this outfit</span></button>
               <button class="btn small quiet" data-act="oe-bare" ${c.barePreset ? '' : 'disabled'}>${ic('shirt', 1)}<span>Remove all clothing</span></button>
               <button class="btn small quiet" data-act="oe-restore" ${edited ? '' : 'disabled'}>${ic('restore')}<span>Put back the original</span></button></div>
-            ${c.barePreset ? `<p class="w3e-fine">${riskTag('experimental')} Sets this outfit to the game’s bare look (its Nudist costume), which undresses the character. The body stays covered and the game may put underwear back after a load or cutscene. Keep a backup. To dress again, pick clothes or press Undo.</p>` : ''}</div>
+            ${c.barePreset ? `<p class="w3e-fine">${riskTag('experimental')} Sets this outfit to the game’s bare look (its Nudist costume), which undresses the character. The body stays covered and the game may put underwear back after a load or cutscene. Keep a backup. To dress again, pick clothes or press Undo.</p>` : ''}
+            ${c.barePreset ? `<p class="w3e-note">${ic('info')}<span>${esc(BARE_UPDATE_NOTE)}</span></p>` : ''}</div>
           <div class="w3e-adv-sec"><h5>Share</h5><p class="w3e-fine">Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.</p>
             <div class="w3e-adv-row"><button class="btn small quiet" data-act="osh-copy" data-key="oe:${who}:${esc(sel)}" ${t?.kits?.length && t.label !== '00000000' ? '' : 'disabled'}>${ic('copy')}<span>Copy code</span></button>
               <button class="btn small quiet" data-act="osh-file" data-key="oe:${who}:${esc(sel)}" ${t?.kits?.length && t.label !== '00000000' ? '' : 'disabled'}>${ic('download')}<span>Download file</span></button>
@@ -8632,6 +8634,13 @@
   // 1.56.0 (oosf_ on Discord; engine outfits.py ARMOUR TIP): body armour bought in the game goes where this outfit's
   // armour is, as a look wears one piece of torso armour at a time
   const ARMOUR_TIP = 'This outfit has armour, such as the sheriff or SWAT armour. Body armour bought in the game takes its place: a player found the sheriff armour gone after buying armour, and some saved outfits lost too. Keep a copy of your save before you buy armour.';
+  // 1.56.0 (several GitHub reports since a GTA VI update whose note says it fixed invisible player character models):
+  // a bare or no-clothing look (Remove all clothing, engine outfiteditor.BARE_PIECES, 'barePieces') may stop showing in
+  // the game or drop from the wardrobe on the updated game. A calm warning, not a block: said on "Remove all clothing"
+  // and on any outfit here that holds a bare piece. Not tested on a PS5 on the updated game.
+  const BARE_UPDATE_NOTE = 'A recent GTA VI update, the one that fixed invisible character models, can stop a bare or no-clothing look from showing in the game, or drop it from the wardrobe. A few players have reported this since the update. Keep a backup, and avoid relying on bare or invisible pieces until it is confirmed.';
+  const oeBarePieces = file => new Set(OE.data[file]?.barePieces || []);
+  const oeHasBare = (file, kits) => { const b = oeBarePieces(file); return (kits || []).some(k => b.has(Array.isArray(k) ? k[0] : k?.id ?? k)); };
   const oeHasMask = (file, kits) => { const m = oeMasks(file); return (kits || []).some(k => m.has(Array.isArray(k) ? k[0] : k?.id ?? k)); };
   const maskTipNote = () => `<div class="w3e-note is-trunk" role="note">${ic('car')}<div><p class="w3e-trunk-h"><strong>Keep the mask on</strong></p><p>${esc(MASK_TIP)}</p></div></div>`;
   // an edited outfit of this save that holds a mask (the bar's line)
