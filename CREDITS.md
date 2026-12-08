@@ -13,7 +13,7 @@ app's Credits view lists the same projects and contributors.
 | Project | By | Licence | What Save Garage uses |
 |---|---|---|---|
 | **[gta6-save-editor](https://github.com/CoreyLyu76/gta6-save-editor)** | [CoreyLyu76](https://github.com/CoreyLyu76) | GPL-3.0 | Save Garage started from it: the local service, the money editor and the GarlicSaves client. |
-| **[GarlicTransfer](https://github.com/earthonion/GarlicTransfer)** | [earthonion](https://github.com/earthonion) | GPL-3.0 | Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does. |
+| **[GarlicTransfer](https://github.com/earthonion/GarlicTransfer)** | [earthonion](https://github.com/earthonion) | GPL-3.0 | Save Garage uses its PS5 Data Transfer code, signs in to GarlicSaves the way it does, and talks to its save helper on your own jailbroken PS5 the way its local worker client does. |
 | **[GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker)** | [EizoVoid](https://github.com/Eizovoid) | GPL-3.0 | Save Garage unlocks the 61 story cheats with its list of where the save keeps each one. |
 | **[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory)** | [Noamb15](https://github.com/Noamb15) | MIT | Save Garage reads and writes the game's save container with code ported from it, for saves from an Xbox, VIctory and Whiplash. |
 | **[SaveRift native vehicle catalog](https://github.com/Joshhooger/HTOS-web/tree/main/static/gta6-cars/native)** | SaveRift contributors | Apache-2.0 | Stock vehicle part lists and configuration hashes (`engine/garagestock.py`) so added garage cars spawn complete with wheels, tyres, doors and bodywork. |
@@ -30,7 +30,10 @@ In detail:
   `engine/garlic.py`) is adapted from the device authorisation flow of its version 0.4.0 (`electron/device_auth.cjs`):
   the same two requests and the same pace, rewritten in Python, with stricter checks of every field GarlicSaves
   answers, the code's own expiry, a slower pace when GarlicSaves asks for one, and its own installation name
-  ("Save Garage").
+  ("Save Garage"). The local worker client (`engine/localworker.py`), which talks to GarlicTransfer's save helper on a
+  player's own jailbroken PS5 (the Sign in step's "Use my own jailbroken PS5", 1.56.0), follows its
+  `electron/local_worker.cjs` (release 0.4.15, commit 803c0e4): the same garlic-local-v1 frames in the same order and
+  the same checks of each one, rewritten in Python.
 - **GTA-VI-61-CheatCodes-Unlocker** (formerly GTA-VI-Early-Cheats): unlocking the 61 story cheats
   (`engine/cheatdata.py`, `challenges.apply_cheats`) uses its mapping of each cheat to its unlock entry, challenge
   tracker and button sequence (cheats.csv at commit 69df6155), and its finding that the story unlock marker lets the
