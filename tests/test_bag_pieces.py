@@ -56,9 +56,11 @@ def game_save():
 
 class Data(unittest.TestCase):
     def test_what_is_offered(self):
-        self.assertEqual(len(BAGS), 58)
-        self.assertEqual(sum(1 for p in BAGS if p['who'] == 'jason'), 22)
-        self.assertEqual(sum(1 for p in BAGS if p['who'] == 'lucia'), 36)
+        # the waist bags were removed after the owner's PS5 test (they don't appear in game); only the air tanks stay
+        self.assertEqual(len(BAGS), 6)
+        self.assertEqual(sum(1 for p in BAGS if p['who'] == 'jason'), 3)
+        self.assertEqual(sum(1 for p in BAGS if p['who'] == 'lucia'), 3)
+        self.assertFalse(any(p['model'].startswith('beltattachmentfannypack') for p in BAGS))
         kinds = {p['model'] for p in BAGS}
         self.assertEqual(kinds, {k[1] for k in P.BAG_KINDS.values()})
         for p in BAGS:
@@ -73,6 +75,19 @@ class Data(unittest.TestCase):
                     self.assertNotIn('—', s)
                 if p['rgb']:
                     self.assertRegex(p['rgb'], r'^#[0-9a-f]{6}$')
+
+    def test_waist_bags_are_no_longer_offered(self):
+        # owner's PS5 test (8 Dec 2026): a waist bag added by a save edit doesn't appear in game, so none is offered
+        for p in P.PIECES:
+            self.assertFalse(p['model'].startswith('beltattachmentfannypack'), p['id'])
+        self.assertFalse(any(k.startswith('waist_') for k in P.BAG_KINDS))
+        for h in ('551843d6', 'ce34983d', 'f50ee0e8', '06d14b15', 'f51add9f'):   # old waist bag ids
+            self.assertNotIn(h, items.TRY_ON)
+            self.assertNotIn(h, P.BY_ID)
+            self.assertIsNone(GN.label(h))
+        # a save that already holds a removed waist bag still reads (the id is just an unknown garment now)
+        save = T.save(jason={EMPTY: (((0x551843d6, BASE),), 0, 0)})
+        self.assertTrue(X.read(save))
 
     def test_no_backpack_or_duffle_model(self):
         # the game has no item for its backpack, duffle, tote or military bag models (docs/outfit-notes.md "Bags")
@@ -102,8 +117,7 @@ class Data(unittest.TestCase):
 
     def test_internal_names(self):
         named = {p['id']: p['internal'] for p in BAGS if p['internal']}
-        self.assertEqual(named, {'2c67e0f0': 'garment_beltattachmentfannypack_mr1_002_002_001',
-                                 '0d04898d': 'garment_backpacktank_mr1_001_002_001'})
+        self.assertEqual(named, {'0d04898d': 'garment_backpacktank_mr1_001_002_001'})
         for h, n in named.items():
             self.assertEqual('%08x' % fl.joaat(n), h)
         self.assertEqual('%08x' % fl.joaat('garment_s01_backpacktank_mr1_000_001'), 'd28a15ab')
@@ -115,7 +129,7 @@ class Data(unittest.TestCase):
             self.assertEqual(items.TRY_ON[p['id']]['sub'], 'bags')
         self.assertNotIn('sub', items.TRY_ON['c98f25b5'])
         self.assertNotIn('sub', items.TRY_ON['408405aa'])
-        self.assertEqual(items.catalog()['tryOn']['551843d6']['sub'], 'bags')
+        self.assertEqual(items.catalog()['tryOn']['846ee34e']['sub'], 'bags')
 
     def test_names_families_notes(self):
         for p in BAGS:
@@ -129,15 +143,16 @@ class Data(unittest.TestCase):
         self.assertEqual(F.family('846ee34e')['items'][0], 'd28a15ab')
         self.assertEqual(F.family('99de687d')['items'][0], '1f0413a1')
         self.assertIn('4dae84cd', F.family('d28a15ab')['items'])
-        self.assertEqual(GN.label('ce34983d'), 'Sports waist bag (aqua)')
-        self.assertIn('Worn in the game by Donnie and Zach', garments.info('551843d6')['note'])
+        self.assertEqual(GN.label('846ee34e'), 'Air tank backpack (green)')
+        self.assertIn('Worn in the game by Chart Friend', garments.info('4dae84cd')['note'])
         self.assertNotIn('For looks only', garments.info('408405aa')['note'])      # a costume piece: no bag line
 
     def test_trunk_tip(self):
+        # every bag offered now is an air tank, which gets the car-trunk tip (the waist bags that didn't are gone)
         for h in ('846ee34e', '0d04898d', '99de687d', 'd28a15ab', '1f0413a1'):
             self.assertTrue(O.trunk_piece(h), h)
-        for h in ('551843d6', 'ce34983d', 'f50ee0e8'):
-            self.assertFalse(O.trunk_piece(h), h)
+        for p in BAGS:
+            self.assertTrue(O.trunk_piece(p['id']), p['id'])
 
 
 class Edit(unittest.TestCase):
@@ -153,11 +168,11 @@ class Edit(unittest.TestCase):
 
     def test_written_with_the_allow_nothing_added_to_a_wardrobe(self):
         b = T.save()
-        kits = [['ce34983d', '44e21c90'], ['846ee34e', '44e21c90']]
+        kits = [['4dae84cd', '44e21c90'], ['846ee34e', '44e21c90']]
         out, log = savedit.apply(b, {'outfitEditor': edit('jason', kits, True)})
         c = next(c for c in X.read(out)['characters'] if c['key'] == 'jason')
         got = next(s for s in c['slots'] if s['slot'] == EMPTY)['kits']
-        self.assertEqual([k['id'] for k in got], ['ce34983d', '846ee34e'])
+        self.assertEqual([k['id'] for k in got], ['4dae84cd', '846ee34e'])
         self.assertFalse([x for x in log if x.get('what') == 'items'])
 
     def test_the_games_own_tank_is_evidence(self):

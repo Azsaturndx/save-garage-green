@@ -56,10 +56,12 @@ def edit(who, kits, allow=None):
 
 class Data(unittest.TestCase):
     def test_what_is_offered(self):
+        # the neck gaiters were removed after the owner's PS5 test (colour variants only, none stay on)
         self.assertEqual(len(DROPPED), 27)
-        self.assertEqual(len(NPC), 96)
-        self.assertEqual(sum(1 for p in MASKS if p['who'] == 'jason'), 79)
-        self.assertEqual(sum(1 for p in MASKS if p['who'] == 'lucia'), 44)
+        self.assertEqual(len(NPC), 61)
+        self.assertEqual(sum(1 for p in MASKS if p['who'] == 'jason'), 61)
+        self.assertEqual(sum(1 for p in MASKS if p['who'] == 'lucia'), 27)
+        self.assertFalse(any('gaiter' in p['model'] for p in MASKS))
         for who, ids in DROPPED_IDS.items():
             self.assertEqual({p['id'] for p in DROPPED if p['who'] == who}, ids)
         self.assertEqual(P.DROPPED_OK, {int(p['id'], 16) for p in DROPPED})
@@ -79,11 +81,24 @@ class Data(unittest.TestCase):
     def test_search_words(self):
         words = lambda kind: {w for p in MASKS if p['model'].startswith(kind) for w in p['words']}  # noqa: E731
         self.assertTrue({'ski mask', 'balaclava'} <= words('wrapbalaclava'))
-        self.assertIn('neck gaiter', words('wrapneckgaiter'))
+        self.assertEqual(words('wrapneckgaiter'), set())          # the neck gaiters were removed (PS5 test)
         self.assertIn('diving mask', words('masksdiving'))
         self.assertIn('gas mask', words('masksrespirator'))
         for p in MASKS:                   # "covid mask" finds the surgical masks (garmentsearch.js PHRASES), not these
             self.assertNotIn('face mask', p['words'], p['id'])
+
+    def test_neck_gaiters_are_no_longer_offered(self):
+        # owner's PS5 test (8 Dec 2026): the gaiter colour variants don't stay on, and no plain gaiter exists, so all go
+        for p in P.PIECES:
+            self.assertFalse(p['model'].startswith('wrapneckgaiter'), p['id'])
+        self.assertFalse(any('gaiter' in k for k in P.MASK_KINDS))
+        for h in ('393838e6', '4d020a96', '9d752d98', '44e44527'):   # old cartel gaiter ids (Thiago, Raul, Lucia's)
+            self.assertNotIn(h, items.TRY_ON)
+            self.assertNotIn(h, P.BY_ID)
+            self.assertIsNone(GN.label(h))
+        # a save that already holds a removed gaiter still reads (the id is just an unknown garment now)
+        save = T.save(jason={EMPTY: (((0x393838e6, 0x44e21c90),), 0, 0)})
+        self.assertTrue(X.read(save))
 
     def test_the_dropped_masks_are_the_ps5s_ids(self):
         for p in DROPPED:
@@ -107,9 +122,9 @@ class Data(unittest.TestCase):
                 self.assertNotIn(i, hides)
                 if p['internal']:
                     self.assertEqual('%08x' % fl.joaat(p['internal']), p['id'])
-        # the item 4 pieces worn by story characters (dev_scratch findings, wearables.md)
-        for h, who in (('457baaa0', "Dre'Quan"), ('30e97fb6', 'Emilio Rayos'), ('b8024552', 'Gabriel'), ('58ca7cb0', 'Andrea'),
-                       ('4d020a96', 'Raul'), ('393838e6', 'Thiago')):
+        # the item pieces worn by story characters (dev_scratch findings, wearables.md); the gaiters Raul and Thiago
+        # wore were removed after the owner's PS5 test
+        for h, who in (('457baaa0', "Dre'Quan"), ('30e97fb6', 'Emilio Rayos'), ('b8024552', 'Gabriel'), ('58ca7cb0', 'Andrea')):
             self.assertIn(who, P.BY_ID[h]['worn'], h)
 
     def test_one_name_per_family(self):
