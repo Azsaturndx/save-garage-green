@@ -1959,27 +1959,51 @@ def _mod_set(raw):
     return out
 
 
-def _check_mods(mh, pairs):
+def _check_mods(mh, pairs, force=False):
     """Refuse a set that the model can't take (MODS): mod_wrong_slot (the model has no such slot, or the part is one of
     its parts of another slot), mod_tracker (a tracker word or the marker, never written: TRACKERS), mod_unknown_part
     (not a part of that slot of the model), mod_no_stock (null on a slot every configuration of the model fills).
-    Returns {slot: (word or None, item or 0)}."""
+    Returns {slot: (word or None, item or 0)}.
+
+    force (the Mod shop's experimental FORCE override, OFFLINE only): let a part through that the model's own data does
+    not list and write it anyway, so the whole shop is editable. It bypasses exactly the three "the model does not
+    support this" refusals -- mod_wrong_slot (a slot the model has no entry for, or a part of another slot),
+    mod_unknown_part (a part that is not an option of its slot) and mod_no_stock (the stock on a slot every
+    configuration fills) -- and nothing else. mod_tracker is STILL raised under force (a tracker word, tracker item or
+    the marker is never written unless it is itself the part asked, which the shop never offers): force overrides model
+    support, never the integrity rules. The caller (_mod_changes / _apply_mods) still keeps the CRC right, refuses a
+    locked slot, and never writes a tracker. A forced part the model has no data for may not show in game or may be
+    dropped on load; that risk is the point of the keep-a-backup warning on the toggle."""
     sl = gmods.slots(mh)
     out = {}
     for slot, part in pairs:
         if slot not in sl:
-            raise fl.FeatureError('mod_wrong_slot')
+            if not force:
+                raise fl.FeatureError('mod_wrong_slot')
+            if part is None:
+                out[slot] = (None, 0)                     # the stock on a slot the model lacks: nothing to write (no-op)
+                continue
+            if part in TRACKER_WORDS or part in TRACKER_ITEMS or part in OMITTED_PARTS \
+                    or gmods.ITEM.get(part, 0) in TRACKER_ITEMS:
+                raise fl.FeatureError('mod_tracker')      # never, not even forced
+            out[slot] = (part, gmods.ITEM.get(part, 0))
+            continue
         if part is None:
-            if not sl[slot]['nullable']:
+            if not sl[slot]['nullable'] and not force:
                 raise fl.FeatureError('mod_no_stock')
             out[slot] = (None, 0)
             continue
         if part in TRACKER_WORDS or part in TRACKER_ITEMS or part in OMITTED_PARTS:
             raise fl.FeatureError('mod_tracker')
         if part not in sl[slot]['options']:
-            if any(part in d['options'] for d in sl.values()) or gmods.LOOSE_SLOT.get(part, slot) != slot:
-                raise fl.FeatureError('mod_wrong_slot')
-            raise fl.FeatureError('mod_unknown_part')
+            if not force:
+                if any(part in d['options'] for d in sl.values()) or gmods.LOOSE_SLOT.get(part, slot) != slot:
+                    raise fl.FeatureError('mod_wrong_slot')
+                raise fl.FeatureError('mod_unknown_part')
+            if gmods.ITEM.get(part, 0) in TRACKER_ITEMS:
+                raise fl.FeatureError('mod_tracker')      # never, not even forced
+            out[slot] = (part, gmods.ITEM.get(part, 0))
+            continue
         item = gmods.ITEM.get(part, 0)
         assert part not in TRACKER_WORDS and item not in TRACKER_ITEMS
         out[slot] = (part, item)
@@ -2086,14 +2110,45 @@ def _plan_mods(req, v, state):
         st = state[r['guid']]
         if st['why'] is not None:
             raise fl.FeatureError('read_only')
-        want = _check_mods(st['model'], e['set'])
+        force = bool(e.get('force'))
+        want = _check_mods(st['model'], e['set'], force)
         swap = _check_partswap(st['model'], e['swap']) if e.get('swap') else {}
         want.update(swap)
+        if force:                                        # FORCE: synthesize a slot state for a forced slot the model
+            st = _forced_slots(st, r, v, want)           # has no entry for, so _mod_changes can write to it
         words, remove, add, changes = _mod_changes(st, want)
         if changes:
             plan.append({'guid': r['guid'], 'row': r, 'state': st, 'words': words, 'remove': remove, 'add': add,
-                         'changes': changes, 'want': want, 'swap': set(swap)})
+                         'changes': changes, 'want': want, 'swap': set(swap), 'force': force})
     return plan
+
+
+def _forced_slots(st, r, v, want):
+    """st (a _car_mods state) adjusted for a forced write (FORCE). Two adjustments, both needed because a forced part is
+    one the model's own data does not list, so _car_mods / _slot_words cannot attribute it to a slot:
+
+      * a slot the model has no entry for gets a synthetic state (no options, so no attributed words), with its child
+        rows read from under the car at slotid_vmod_<model>_base_<slot> as the game keeps one for a bought part;
+      * for ANY forced slot, if the exact word asked is already in the record but is not a word the model attributes to
+        the slot, the slot is taken to hold it already. This is what makes a forced write idempotent: the first write
+        appends (slot the model lacks) or replaces the model's own word (slot the model has); on re-apply the forced
+        word is in the record but unattributed, so without this it would look like stock and be appended a second time.
+
+    Applied only under force, so the normal path is untouched."""
+    name = MODELS[st['model']]['name']
+    kids = v['kids'].get(r['guid'], ())
+    st = dict(st, slots=dict(st['slots']))
+    for slot, (new, _it) in want.items():
+        ss = st['slots'].get(slot)
+        if ss is None:
+            sh = J('slotid_vmod_%s_base_%s' % (name, slot))
+            rows = [k for k in kids if k['slot'] == sh]
+            locked = len(rows) > 1 or any(k['list'] != 1 or v['kids'].get(k['guid']) for k in rows)
+            ss = {'word': None, 'words': [], 'rows': rows, 'slot': sh, 'locked': locked}
+            st['slots'][slot] = ss
+        if new is not None and new not in ss['words'] and new in st['words']:
+            st['slots'][slot] = dict(ss, word=new, words=[new])   # already in the record as a forced part: a no-op now
+    return st
 
 
 def _apply_mods(b, req):
@@ -2148,13 +2203,25 @@ def _apply_mods(b, req):
             raise fl.FeatureError('verify_failed')
         s.set_text(SEC_VEH, vt2)
     out = s.build()
-    # read back: each car where it stood, every slot as asked, its other rows and words as they were, no tracker added
+    # Read back and verify. Two kinds of check, and FORCE draws the line between them:
+    #  * STRUCTURAL INTEGRITY, always enforced (even forced): the save rebuilds; the car is still there as the same
+    #    vehicle row under the same parent (wrong vehicle); its record still parses, _car_mods still reads it (why is
+    #    None) and its FULL word list is exactly what we wrote (the record is well formed and its CRC is right -- the CRC
+    #    itself was already re-checked where _write_record_edits ran); the child rows under the car are exactly the ones
+    #    removed and added, and no tracker item or word slipped in. These do not depend on whether the model "supports" a
+    #    part, so force never relaxes them.
+    #  * MODEL SUPPORT / per-slot read-back, relaxed under force: that each slot reads back holding exactly the part
+    #    asked. A forced part the model's own data does not list cannot be attributed to its slot by _car_mods (and the
+    #    game itself may ignore it or drop it on load), so for a FORCED entry a slot that does not read back as asked is
+    #    recorded as an accepted risk (log 'forcedNotRead') rather than aborting the whole write. Without force this is a
+    #    hard failure, exactly as before.
     s2 = fl.Save(out)
     v2 = _view(s2.text(SEC_INV))
     recs2 = fl.payload(s2.text(SEC_VEH), SEC_VEH)[K_RECORDS]
     after = _car_mods(v2, recs2)
     for p in plan:
         r, st = p['row'], p['state']
+        force = p.get('force')
         r2, st2 = v2['by_guid'].get(r['guid']), after.get(r['guid'])
         gone = {k['guid'] for k in p['remove']}
         changed_slots = {x[0] for x in p['changes']}
@@ -2168,13 +2235,18 @@ def _apply_mods(b, req):
         if sorted((i, sl) for _, i, sl in added) != sorted(p['add']) or [x for x in after_rows if x not in added] != before_rows \
                 or any(i in TRACKER_ITEMS for _, i, _ in added):
             raise fl.FeatureError('verify_failed')
+        forced_not_read = []
         for slot, (word, item) in p['want'].items():
-            ss = st2['slots'][slot]
-            if ss['word'] != word or (slot in changed_slots and
-                                      [k['item'] for k in ss['rows']] != ([item] if word is not None and item else [])):
-                raise fl.FeatureError('verify_failed')
+            ss = st2['slots'].get(slot)
+            ok = ss is not None and ss['word'] == word and not (slot in changed_slots and
+                     [k['item'] for k in ss['rows']] != ([item] if word is not None and item else []))
+            if not ok:
+                if not force:
+                    raise fl.FeatureError('verify_failed')
+                forced_not_read.append(slot)             # the model does not list this part: written, but not read back
         if set(st2['words']) & set(TRACKER_WORDS) - set(st['words']):
             raise fl.FeatureError('verify_failed')
+        p['forcedNotRead'] = forced_not_read
     log = []
     for p in plan:
         r = p['row']
@@ -2188,7 +2260,9 @@ def _apply_mods(b, req):
                     'from': ', '.join('%s %s' % (gmods.LABELS[sl], fl.hexid(o) if o is not None else 'stock') for sl, o, _ in p['changes']),
                     'to': ', '.join('%s %s' % (gmods.LABELS[sl], fl.hexid(n) if n is not None else 'stock') for sl, _, n in p['changes']),
                     'mods': {sl: fl.hexid(n) if n is not None else None for sl, _, n in p['changes']},
-                    'rows': {'added': len(p['add']), 'removed': len(p['remove'])}, 'experimental': True, 'tested': False})
+                    'rows': {'added': len(p['add']), 'removed': len(p['remove'])}, 'experimental': True, 'tested': False,
+                    **({'forced': True, 'forcedNotRead': [gmods.LABELS.get(sl, sl) for sl in p.get('forcedNotRead') or ()]}
+                       if p.get('force') else {})})
         if swapped:                                     # PARTS FROM OTHER CARS: each part's grade, as the page showed it
             log[-1]['partSwaps'] = {sl: {'part': fl.hexid(p['want'][sl][0]), 'grade': partswap_grade(mh, p['want'][sl][0])[0]}
                                     for sl in swapped}
@@ -3246,12 +3320,16 @@ def _choice(choice):
         raise fl.FeatureError('bad_request')
     mods = []
     for x in mods_raw:
-        if not isinstance(x, dict) or set(x) != {'key', 'set'}:
+        # force (FORCE override, EXPERIMENTAL and OFFLINE only, default off): write parts the model's data does not list
+        if not isinstance(x, dict) or not {'key', 'set'} <= set(x) or set(x) - {'key', 'set', 'force'}:
+            raise fl.FeatureError('bad_request')
+        force = x.get('force', False)
+        if not isinstance(force, bool):
             raise fl.FeatureError('bad_request')
         key = _hexid(x['key'], 'bad_request')
         if not key or any(e['key'] == key for e in mods):
             raise fl.FeatureError('bad_request')
-        mods.append({'key': key, 'set': _mod_set(x['set'])})
+        mods.append({'key': key, 'set': _mod_set(x['set']), **({'force': True} if force else {})})
     # partSwaps: parts of other models on parked cars (PARTS FROM OTHER CARS in the module notes), EXPERIMENTAL only;
     # each car's goes with its mods (one plan, one write), a slot named in both refused
     sw_raw = choice.get('partSwaps')

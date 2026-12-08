@@ -6852,5 +6852,8 @@
 "Level 3: Irredeemable (the game makes this permanent)": "Level 3: Irredeemable (the game makes this permanent)",
 "Custom score and level (see below)": "Custom score and level (see below)",
 "Breaking-point level": "Breaking-point level",
-"Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.": "O Save Garage não conseguiu abrir a pasta de downloads. Baixe os saves do Xbox novamente e tente de novo."
+"Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.": "O Save Garage não conseguiu abrir a pasta de downloads. Baixe os saves do Xbox novamente e tente de novo.",
+"Force any part": "Forçar qualquer peça",
+"Write a part even when the game lists no slot or option for it on this model": "Grava uma peça mesmo quando o jogo não tem um encaixe ou opção para ela neste modelo",
+"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "Desligado a menos que você ative. Com isto ligado, o Save Garage grava a peça que você escolher neste carro mesmo quando este modelo não tem um encaixe ou opção para ela. O jogo pode travar, reverter o carro ou simplesmente não mostrar a peça. Somente offline. Mantenha um backup do seu save."
 }
