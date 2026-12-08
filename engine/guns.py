@@ -126,6 +126,14 @@ STANDOUT WEAPONS (1.53.1, experimental; vyriith, save-garage #156). vyriith's Xb
   (standout_character). check_kept allows exactly the kits unequipped here to change their flag.
   Not tested on a PS5 yet: the recipe is the one vyriith's game wrote on an Xbox.
 
+STORY WEAPONS AS STANDOUTS (1.56.0, experimental; GitHub #194). Gil's Kalinga .50 (0x64572c77), the pistol Lucia
+  picks up in the Chapter 3 safe-cracking training, which a player didn't get. The game's award catalogue gives it its
+  own award (0xf02040be) of exactly the standout shape above, and every save on the development machine that holds it
+  has it under both characters' Kalinga .50 with that award id in both AwardIds (tools/gen_weaponawards.py STORY KITS
+  has the counts). So it is in STANDOUT and written as any standout weapon is; read() marks it 'story' (STORY_STANDOUT)
+  so the page can say the story gives it. Not tested on a PS5. A save from just before and just after the training
+  would show whether the game writes anything else for it.
+
 GUNS WITH ONLY A FINISH (1.53.0; PS5 test of 6 Dec 2026 on the owner's "Garage and guns" save: the Kozlov KVGA-12 and
   the Hillinger Heathen added by Everything were not in the weapon wheel, which holds no stored gun; see WHERE ADDED
   GUNS GO). Seven More guns (Kozlov KVGA-12, Hillinger Heathen,
@@ -305,6 +313,8 @@ LEGENDARY_WORKING = True            # 1.53.1: back, written equipped (vyriith's 
 # legendary / standout weapons seen in the game on a PS5 after Save Garage wrote them: kit -> who tested it
 PS5_TESTED = {0x555e2464: 'vyriith', 0xb45b016e: 'vyriith'}     # the Little Friend W-10 and Lyle's H&L .38 (7 Dec 2026)
 STANDOUT = weaponawards.AWARDS      # 1.53.1: kit -> (award id, gun, kit slot), from the game's award catalogue (STANDOUT WEAPONS)
+# 1.56.0: the story kits among them (STORY WEAPONS AS STANDOUTS, tools/gen_weaponawards.py STORY_KITS): the story gives them
+STORY_STANDOUT = frozenset({0x64572c77})                         # Gil's Kalinga .50 (GitHub #194)
 
 
 def held_weapons(b):
@@ -818,6 +828,7 @@ def _standout_read(b, views, invs):
         glabel = _label_hash(gun)[0] or _catalog_label(gun)
         out['weapons'].append({'id': fl.hexid(k), 'label': _standout_label(k), 'gun': fl.hexid(gun), 'gunLabel': glabel,
                                'name': _ITEMS_BY_HASH.get(gun), 'award': fl.hexid(award), 'state': st, 'ps5Tested': k in PS5_TESTED,
+                               'story': k in STORY_STANDOUT,
                                'needs': [NAME[w] for w, s in sides.items() if not s['have'] and s['gun'] is None],
                                'rows': sum(1 for s in sides.values() if not s['have'])})
     out['weapons'].sort(key=lambda x: (x['label'].lower(), x['id']))

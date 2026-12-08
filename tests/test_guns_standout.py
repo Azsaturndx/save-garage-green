@@ -171,13 +171,13 @@ class Table(unittest.TestCase):
         self.assertEqual(guns.STANDOUT[LYLE][0], 0x4d6ecbbf)
 
     def test_every_standout_weapon_has_its_own_award(self):
-        self.assertEqual(len(weaponawards.AWARDS), 65)
+        self.assertEqual(len(weaponawards.AWARDS), 66)                  # 65 reward and ex-con kits, and Gil's Kalinga .50 (1.56.0)
         awards_ = [a for a, _, _ in weaponawards.AWARDS.values()]
         self.assertEqual(len(set(awards_)), len(awards_))
         src = (ROOT / 'engine' / 'weaponawards.py').read_text('utf-8')
         for k in weaponawards.AWARDS:
             name = re.search(r'0x%08x: \(.*\),\s+# (\S+)' % k, src).group(1)
-            self.assertRegex(name, r'^weaponkit_.*_(reward|excon)_', hex(k))
+            self.assertRegex(name, r'^weaponkit_.*_(reward|excon)_|^weaponkit_pistol_fiftycal_character_gil_01$', hex(k))
             self.assertEqual(J(name), k)
 
     def test_generator_in_step_when_the_game_file_is_here(self):

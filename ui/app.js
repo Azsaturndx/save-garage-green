@@ -3791,7 +3791,7 @@
   const standoutItem = (g, on) => {
     const w = weaponArt(g.name, g.gunLabel);
     return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-standout="${esc(g.id)}" ${on ? 'checked' : ''}>
-    <span class="pic${w ? '' : ' is-fallback'}">${weaponPic(g.name, g.gunLabel)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc(g.gunLabel || '')}</span></label></li>`;
+    <span class="pic${w ? '' : ' is-fallback'}">${weaponPic(g.name, g.gunLabel)}</span><span class="nm">${esc(g.label)}</span><span class="kind">${esc([g.gunLabel, g.story ? T('story weapon') : ''].filter(Boolean).join(', '))}</span></label></li>`;
   };
   const standoutSum = (n) => n ? (n === 1 ? '1 standout weapon picked.' : `${nf.format(n)} standout weapons picked.`) : 'None picked yet.';
   function standoutSection(G, picks) {
@@ -3815,7 +3815,9 @@
           'Buy the gun in the game, or add it under Add guns and save. Then they can be picked here.') : '')
         + (odd.length ? mg3Problem('guns-standout-odd', `<span>These can’t be added, because the gun they go under isn’t laid out the way the game writes it:</span>
           <span class="mg3-names" data-no-i18n>${esc(odd.map(g => g.label).join(', '))}</span>`, 'Nothing to do here: pick them up in the game.') : '');
-      body = `<p class="help">${help}</p>${ctl}${left}`;
+      // 1.56.0 (#194): a story weapon among them (engine guns.STORY_STANDOUT, Gil's Kalinga .50): the story gives it
+      const storyNote = ready.some(g => g.id === '64572c77') ? '<p class="note">Gil’s Kalinga .50 is the pistol from the safe-cracking training in Chapter 3: the story gives it to Lucia and Jason. Add it only if you finished that training and didn’t get it.</p>' : '';
+      body = `<p class="help">${help}</p>${storyNote}${ctl}${left}`;
     }
     return `<details class="plat-more guns-exp" data-keep="standout" ${S.keep.standout || picked.size ? 'open' : ''}><summary><span class="pm-text"><span>Standout weapons</span>${riskTag('experimental')}</span></summary>
         <div class="plat-more-body"><p class="note">Each one is added the way picking it up in the world does.</p>
