@@ -6494,5 +6494,10 @@
 "Add-on not seen in this save": "此存档中未见该附加内容",
 "This car comes with an add-on that this save shows no sign of: none of its edition cars and not its garage. Save Garage can’t see what your account owns, so either the add-on isn’t on this account or the game hasn’t given it out in this save yet. Save Garage adds the car anyway only with Experimental on. That isn’t tested: the game may not show a car from an add-on the account doesn’t have.": "这辆车属于一个附加内容，而此存档中没有它的任何痕迹：没有它的版本车辆，也没有它的车库。Save Garage 看不到你的账号拥有什么，所以要么这个账号没有该附加内容，要么游戏在此存档中还没有发放它。Save Garage 只有在开启“实验性”时才会照样添加这辆车。这未经测试：游戏可能不会显示账号未拥有的附加内容中的车辆。",
 "Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "Save Garage 使用了这台电脑上设置的代理（见“显示详情”）。如果你不用代理，请删除该设置，然后重新启动 Save Garage。",
-"If websites open but this keeps happening, copy the details below and add them to your report.": "如果网站能打开但问题仍然出现，请复制下面的详情并附在你的报告里。"
+"If websites open but this keeps happening, copy the details below and add them to your report.": "如果网站能打开但问题仍然出现，请复制下面的详情并附在你的报告里。",
+"Save Garage can’t read what’s inside this save, so it won’t open it. It may not be a story save, or it may be damaged.": "Save Garage 无法读取这个存档里的内容，所以不会打开它。它可能不是剧情存档，也可能已损坏。",
+"Nothing was sent, and no save was changed.": "没有发送任何内容，也没有更改任何存档。",
+"Check that it is a story save: the Autosave or a save you made in the game.": "请确认这是剧情存档：自动存档或你在游戏里保存的存档。",
+"Save Garage can’t read this save": "Save Garage 无法读取这个存档",
+"Download your saves again from the Xbox cloud, then open the editor.": "从 Xbox 云重新下载你的存档，然后打开编辑器。"
 }

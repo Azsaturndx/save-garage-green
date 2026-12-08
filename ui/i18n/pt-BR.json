@@ -6491,5 +6491,10 @@
 "Add-on not seen in this save": "Complemento não visto neste save",
 "This car comes with an add-on that this save shows no sign of: none of its edition cars and not its garage. Save Garage can’t see what your account owns, so either the add-on isn’t on this account or the game hasn’t given it out in this save yet. Save Garage adds the car anyway only with Experimental on. That isn’t tested: the game may not show a car from an add-on the account doesn’t have.": "Este carro vem com um complemento do qual este save não mostra sinal: nenhum dos carros da edição e nem a garagem dela. O Save Garage não consegue ver o que a sua conta tem, então ou o complemento não está nesta conta ou o jogo ainda não o entregou neste save. O Save Garage adiciona o carro mesmo assim só com Experimental ativado. Isso não foi testado: o jogo pode não mostrar um carro de um complemento que a conta não tem.",
 "Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "O Save Garage usou um proxy configurado neste computador (veja Mostrar detalhes). Se você não usa proxy, remova essa configuração e abra o Save Garage de novo.",
-"If websites open but this keeps happening, copy the details below and add them to your report.": "Se os sites abrem mas isso continua acontecendo, copie os detalhes abaixo e adicione ao seu relato."
+"If websites open but this keeps happening, copy the details below and add them to your report.": "Se os sites abrem mas isso continua acontecendo, copie os detalhes abaixo e adicione ao seu relato.",
+"Save Garage can’t read what’s inside this save, so it won’t open it. It may not be a story save, or it may be damaged.": "O Save Garage não consegue ler o que há dentro deste save, então não o abre. Pode não ser um save do modo história, ou pode estar danificado.",
+"Nothing was sent, and no save was changed.": "Nada foi enviado e nenhum save foi alterado.",
+"Check that it is a story save: the Autosave or a save you made in the game.": "Confira se é um save do modo história: o salvamento automático ou um save que você fez no jogo.",
+"Save Garage can’t read this save": "O Save Garage não consegue ler este save",
+"Download your saves again from the Xbox cloud, then open the editor.": "Baixe seus saves de novo da nuvem do Xbox e depois abra o editor."
 }

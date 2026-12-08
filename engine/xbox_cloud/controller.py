@@ -246,7 +246,12 @@ class Controller:
         decoded = []
         for save in self.saves:
             raw = safe_file(self.batch, save['dataPath']).read_bytes()
-            jsav, _ = self.app.xboxsave.decode(raw, keys)
+            try:
+                jsav, _ = self.app.xboxsave.decode(raw, keys)
+            except self.app.xboxsave.XboxSaveError as e:
+                # 1.56.0 (qyyg, Discord, 8 Dec 2026: xbox_not_jsav with no slot): which save of the download it is, so
+                # the report says which one. Nothing was sent or changed: this is only the read.
+                raise self.app.xboxsave.XboxSaveError(e.code, '%s (%s): %s' % (save['slot'], save.get('title') or '', e.detail)) from None
             self.app.validate_recovery(jsav)
             decoded.append((save, jsav))
         if len({s['slot'] for s, _ in decoded}) != len(decoded):

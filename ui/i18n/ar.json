@@ -6491,5 +6491,10 @@
 "Add-on not seen in this save": "الإضافة غير ظاهرة في ملف الحفظ هذا",
 "This car comes with an add-on that this save shows no sign of: none of its edition cars and not its garage. Save Garage can’t see what your account owns, so either the add-on isn’t on this account or the game hasn’t given it out in this save yet. Save Garage adds the car anyway only with Experimental on. That isn’t tested: the game may not show a car from an add-on the account doesn’t have.": "تأتي هذه السيارة مع إضافة لا يظهر لها أي أثر في ملف الحفظ هذا: لا سيارة من سيارات إصدارها ولا مرآبها. لا يستطيع Save Garage رؤية ما يملكه حسابك، لذا إما أن الإضافة ليست على هذا الحساب، وإما أن اللعبة لم تمنحها بعد في ملف الحفظ هذا. يضيف Save Garage السيارة رغم ذلك مع تشغيل «تجريبي» فقط. وهذا غير مُختبَر: قد لا تُظهر اللعبة سيارة من إضافة لا يملكها الحساب.",
 "Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "استخدم Save Garage وكيلًا (Proxy) مضبوطًا على هذا الكمبيوتر (راجع إظهار التفاصيل). إن كنت لا تستخدم وكيلًا، فاحذف هذا الإعداد ثم شغّل Save Garage من جديد.",
-"If websites open but this keeps happening, copy the details below and add them to your report.": "إن كانت المواقع تفتح لكن هذا يتكرر، فانسخ التفاصيل أدناه وأضفها إلى بلاغك."
+"If websites open but this keeps happening, copy the details below and add them to your report.": "إن كانت المواقع تفتح لكن هذا يتكرر، فانسخ التفاصيل أدناه وأضفها إلى بلاغك.",
+"Save Garage can’t read what’s inside this save, so it won’t open it. It may not be a story save, or it may be damaged.": "لا يستطيع Save Garage قراءة محتوى ملف الحفظ هذا، لذا لن يفتحه. قد لا يكون ملف حفظ للقصة، أو قد يكون تالفًا.",
+"Nothing was sent, and no save was changed.": "لم يُرسل شيء، ولم يتغير أي ملف حفظ.",
+"Check that it is a story save: the Autosave or a save you made in the game.": "تأكد أنه ملف حفظ للقصة: الحفظ التلقائي أو ملف حفظ صنعته في اللعبة.",
+"Save Garage can’t read this save": "لا يستطيع Save Garage قراءة ملف الحفظ هذا",
+"Download your saves again from the Xbox cloud, then open the editor.": "نزّل ملفات الحفظ مرة أخرى من سحابة Xbox، ثم افتح المحرر."
 }
