@@ -195,6 +195,13 @@ BARE = {}
 for _o in D.OUTFITS:
     if _o.get('name') == 'Nudist' and not _o.get('flag') and _o['who'] in WHO:
         BARE.setdefault(_o['who'], {'kits': [[g, s] for g, s in _o['kits']], 'label': _o['label']})
+# BARE_PIECES (1.56.0): every garment the game's Nudist (bare) outfits use, both flags and both characters (hex). An
+# outfit here that holds one relies on a bare/undressed look. A GTA VI game update whose note says it "fixed an issue
+# causing player character models to become invisible" has, by several reports since, stopped such looks showing in the
+# game and dropped them from the wardrobe. Save Garage only ever writes the game's own Nudist costume garments (a whole
+# bundled outfit, so nothing unowned), not a fabricated invisible component value, so a normal outfit (no bare piece) is
+# untouched; the page warns on the ones that hold a bare piece. Not tested on a PS5 on the updated game.
+BARE_PIECES = sorted({g for _o in D.OUTFITS if _o.get('name') == 'Nudist' and _o['who'] in WHO for g, _ in _o['kits']})
 # garment and StateName pairs seen in a saved outfit on marczukmichal's PS5 (issue #104), kept by the game after a save and load (3 Dec 2026), that the
 # bundled outfits don't have: a tucked long-sleeved top and T-shirt, the black surgical mask, black tactical and sports gloves
 PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa0a94b, 0x44e21c90), (0x7b3dc03d, 0x44e21c90),
@@ -513,7 +520,9 @@ def read(b):
     (1.55.0): those that are masks or face covers (outfits.mask_ids), for the page's car trunk tip (MASK TIP). 'layers'
     (1.53.1): LAYERS, the wardrobe slot pairs the picker keeps together. 'armourPieces' (1.56.0): torso armour other than
     the shop's vest (outfits.armour_ids), for the page's ARMOUR TIP. 'barePreset' (1.56.0): the game's Nudist look for
-    this character ({'kits', 'label'} | None), what the Outfit editor's "Remove all clothing" writes into a slot (BARE)."""
+    this character ({'kits', 'label'} | None), what the Outfit editor's "Remove all clothing" writes into a slot (BARE).
+    'barePieces' (1.56.0): every garment the game's Nudist (bare) outfits use (BARE_PIECES, see its note), so the page
+    can warn on "Remove all clothing" and on any outfit holding one that a recent game update may stop showing."""
     s = fl.Save(b)
     try:
         t = s.text(SEC)
@@ -570,7 +579,7 @@ def read(b):
         chars.append(c)
     # the pieces Saved Outfits takes off and a car trunk keeps (outfits.trunk_piece, 1.53.0): the page's trunk tip
     return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'trunkPieces': O.trunk_ids(), 'maskPieces': O.mask_ids(),
-            'armourPieces': O.armour_ids(),
+            'armourPieces': O.armour_ids(), 'barePieces': list(BARE_PIECES),
             'layers': [sorted(_hex(x) for x in p) for p in LAYERS], 'risk': 'experimental'}
 
 

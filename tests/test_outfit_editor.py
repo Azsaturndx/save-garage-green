@@ -549,5 +549,51 @@ class BareOutfit(unittest.TestCase):
         self.assertIn('c.barePreset', js)
 
 
+BARE_UPDATE_NOTE = ('A recent GTA VI update, the one that fixed invisible character models, can stop a bare or '
+                    'no-clothing look from showing in the game, or drop it from the wardrobe. A few players have '
+                    'reported this since the update. Keep a backup, and avoid relying on bare or invisible pieces '
+                    'until it is confirmed.')
+
+
+class GameUpdateWarning(unittest.TestCase):
+    """1.56.0 (several reports since a GTA VI update whose note says it fixed invisible player character models): a bare
+    or no-clothing look can stop showing in the game or drop from the wardrobe. read() lists every bare garment
+    ('barePieces', BARE_PIECES) so the page can warn on "Remove all clothing" and on any outfit holding one; a normal
+    outfit (no bare piece) is untouched. Synthetic saves and static checks only; not tested on a PS5 on the updated game."""
+    UI = pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js'
+    I18N = pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'i18n'
+
+    def test_read_lists_every_bare_garment(self):
+        # both characters, both Nudist flags; it is exactly what the presets and the flag-1 Nudist use
+        self.assertEqual(X.BARE_PIECES, ['5de8bb60', 'c0c41438', 'cea5ad51', 'de83cfed'])
+        self.assertTrue(X.BARE_PIECES)
+        b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+        self.assertEqual(X.read(b)['barePieces'], X.BARE_PIECES)
+        # every garment the presets write is in the list; a normal catalogue garment is not
+        for who in X.WHO:
+            for g, _ in X.BARE[who]['kits']:
+                self.assertIn(g, X.BARE_PIECES)
+        self.assertFalse(set(T.OWN) & set(X.BARE_PIECES))
+
+    def test_the_page_warns_on_the_bare_preset_and_bare_outfits(self):
+        js = self.UI.read_text('utf-8')
+        self.assertIn('BARE_UPDATE_NOTE', js)
+        self.assertIn(BARE_UPDATE_NOTE, js)                         # the calm warning text itself
+        self.assertIn("OE.data[file]?.barePieces", js)             # it reads the engine's list
+        self.assertIn('bareHit', js)                               # shown on an outfit that holds a bare piece
+        # shown next to "Remove all clothing": the note is guarded by the same barePreset as the button
+        self.assertEqual(js.count('esc(BARE_UPDATE_NOTE)'), 2)     # the bare-outfit note and the Remove all clothing note
+        self.assertNotIn('—', BARE_UPDATE_NOTE)                    # no em dash in user-facing text
+
+    def test_warning_in_all_twelve_languages(self):
+        files = sorted(self.I18N.glob('*.json'))
+        self.assertEqual(len(files), 12)
+        for p in files:
+            d = json.loads(p.read_text('utf-8'))
+            self.assertIn(BARE_UPDATE_NOTE, d, p.stem)
+            self.assertTrue(d[BARE_UPDATE_NOTE].strip(), p.stem)
+            self.assertNotIn('—', d[BARE_UPDATE_NOTE], p.stem)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -6816,5 +6816,6 @@
 "Or replace it with a game configuration look": "または、ゲームの設定ルックに置き換える",
 "The PS5 asked for the save over IPv6, but this computer has no global IPv6 address.": "PS5 はセーブデータを IPv6 で要求しましたが、このコンピューターにはグローバル IPv6 アドレスがありません。",
 "The PS5 connected over IPv4, then asked to receive the save over IPv6, and this computer has only a link-local IPv6 address for it, which the PS5 is not reaching.": "PS5 は IPv4 で接続した後、セーブデータを IPv6 で受け取るよう要求しましたが、このコンピューターにはそのためのリンクローカル IPv6 アドレスしかなく、PS5 はそれに到達できません。",
-"Send it over IPv4 instead:": "代わりに IPv4 で送信してください:"
+"Send it over IPv4 instead:": "代わりに IPv4 で送信してください:",
+"A recent GTA VI update, the one that fixed invisible character models, can stop a bare or no-clothing look from showing in the game, or drop it from the wardrobe. A few players have reported this since the update. Keep a backup, and avoid relying on bare or invisible pieces until it is confirmed.": "最近のGTA VIのアップデート、キャラクターモデルが透明になる不具合を修正したものによって、裸や服なしの見た目がゲーム内で表示されなくなったり、ワードローブから消えたりすることがあります。アップデート以降、何人かのプレイヤーからこの報告が寄せられています。バックアップを取り、確認が取れるまでは裸や透明のパーツに頼らないようにしてください。"
 }
