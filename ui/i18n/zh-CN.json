@@ -6811,5 +6811,10 @@
 "This outfit is now the game’s bare look.": "这套服装现在是游戏中的裸体外观。",
 "Pick clothes to dress again, or Undo.": "选择衣物以重新穿衣，或按「撤销」。",
 "Read more on savegarage.dev": "在 savegarage.dev 上了解更多",
-"See this step on savegarage.dev": "在 savegarage.dev 上查看此步骤"
+"See this step on savegarage.dev": "在 savegarage.dev 上查看此步骤",
+"Choosing a replacement for": "正在为其选择替换车辆：",
+"pick a configuration below to put in its spot.": "在下方选择一个配置放到它的位置。",
+"A configuration can only replace a car parked inside a standard garage.": "配置只能替换停在普通车库里的车辆。",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "取消这次替换并选择普通车库里的车辆，或者改为把这个配置添加到一个空位。",
+"Or replace it with a game configuration look": "或用游戏配置外观替换它"
 }

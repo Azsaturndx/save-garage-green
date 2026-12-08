@@ -6808,5 +6808,10 @@
 "This outfit is now the game’s bare look.": "この服装はゲームの裸の見た目になりました。",
 "Pick clothes to dress again, or Undo.": "もう一度着せるには服を選ぶか、「元に戻す」を押してください。",
 "Read more on savegarage.dev": "詳しくは savegarage.dev をご覧ください",
-"See this step on savegarage.dev": "この手順は savegarage.dev で確認できます"
+"See this step on savegarage.dev": "この手順は savegarage.dev で確認できます",
+"Choosing a replacement for": "置き換える車を選択中:",
+"pick a configuration below to put in its spot.": "下から設定を選んで、その場所に置きます。",
+"A configuration can only replace a car parked inside a standard garage.": "設定は、通常のガレージに停められている車だけを置き換えられます。",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "この置き換えをキャンセルして通常のガレージの車を選ぶか、代わりにこの設定を空いている場所に追加してください。",
+"Or replace it with a game configuration look": "または、ゲームの設定ルックに置き換える"
 }

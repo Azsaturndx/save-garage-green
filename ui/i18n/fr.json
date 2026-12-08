@@ -6808,5 +6808,10 @@
 "This outfit is now the game’s bare look.": "Cette tenue est maintenant le look dénudé du jeu.",
 "Pick clothes to dress again, or Undo.": "Choisissez des vêtements pour rhabiller, ou appuyez sur Annuler.",
 "Read more on savegarage.dev": "En savoir plus sur savegarage.dev",
-"See this step on savegarage.dev": "Voir cette étape sur savegarage.dev"
+"See this step on savegarage.dev": "Voir cette étape sur savegarage.dev",
+"Choosing a replacement for": "Choix d'un remplacement pour",
+"pick a configuration below to put in its spot.": "choisissez une configuration ci-dessous à mettre à sa place.",
+"A configuration can only replace a car parked inside a standard garage.": "Une configuration ne peut remplacer qu'une voiture garée dans un garage standard.",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "Annulez ce remplacement et choisissez une voiture dans un garage standard, ou ajoutez plutôt cette configuration à une place libre.",
+"Or replace it with a game configuration look": "Ou remplacez-la par une configuration du jeu"
 }

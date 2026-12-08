@@ -6808,5 +6808,10 @@
 "This outfit is now the game’s bare look.": "Deze outfit is nu de blote look van het spel.",
 "Pick clothes to dress again, or Undo.": "Kies kleding om weer aan te kleden, of Ongedaan maken.",
 "Read more on savegarage.dev": "Lees meer op savegarage.dev",
-"See this step on savegarage.dev": "Bekijk deze stap op savegarage.dev"
+"See this step on savegarage.dev": "Bekijk deze stap op savegarage.dev",
+"Choosing a replacement for": "Vervanging kiezen voor",
+"pick a configuration below to put in its spot.": "kies hieronder een configuratie om op die plek te zetten.",
+"A configuration can only replace a car parked inside a standard garage.": "Een configuratie kan alleen een auto vervangen die in een gewone garage staat.",
+"Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "Annuleer deze vervanging en kies een auto in een gewone garage, of voeg deze configuratie in plaats daarvan toe aan een vrije plek.",
+"Or replace it with a game configuration look": "Of vervang hem door een spelconfiguratie"
 }
