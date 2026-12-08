@@ -37,7 +37,7 @@ class FakeRelayKeys:
 def slow_garlic(after=None, key=REMOTE, fail_first=False, error=None):
     """A Garlic.derive stub: tells 'network' for its first request at once when fail_first, then answers `key` after
     `after` seconds, or raises `error` then, or (after None) waits until nobody wants the keys."""
-    def derive(c, s, timeout=None, on_request=None, on_status=None, wanted=None):
+    def derive(c, s, timeout=None, on_request=None, on_status=None, wanted=None, hedges=None):
         if on_request:
             on_request()
         if fail_first and on_status:

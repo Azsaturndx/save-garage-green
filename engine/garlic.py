@@ -463,6 +463,15 @@ class Health:
         state = 'busy' if not left_queue or queued >= self.JOB_BUSY else 'slow' if queued >= self.JOB_SLOW else 'ok'
         self._note('job', state, queued)
 
+    def recent(self, kind):
+        """The newest observation of one kind ('keys' or 'job'): {'state', 'seconds', 'ago'}, or None (none within WINDOW)."""
+        now = self._clock()
+        with self._lock:
+            got = self._newest.get(kind)
+        if not got or now - got[0] > self.WINDOW:
+            return None
+        return {'state': got[1], 'seconds': int(round(got[2])), 'ago': int(now - got[0])}
+
     def state(self):
         """The worst of the newest observations within WINDOW: {'state': 'ok', 'slow' or 'busy', 'kind': 'keys' or
         'job', 'seconds': how long it took, 'ago': seconds since}, or None when there is none."""
@@ -473,6 +482,71 @@ class Health:
             return None
         rank, kind, secs, ago = max(seen)
         return {'state': self.ORDER[rank], 'kind': kind, 'seconds': int(round(secs)), 'ago': int(ago)}
+
+
+class LimitStore:
+    """GarlicSaves' rate limit and Save Garage's pauses for it, kept in a file in the data folder (1.56.0), so a restart
+    doesn't forget them and ask GarlicSaves again at once: on 30 Nov GarlicSaves asked for an hour (Retry-After 3600,
+    issue #49), and a restart of Save Garage asked again straight away. Each is kept as the wall-clock time it ends:
+      limited     a rate limit GarlicSaves announced (Garlic.limited_until)
+      queueBusy   the backup goes first after a long queue or an outage (Garlic.queue_busy_until)
+      relayPause  the key relay asks GarlicSaves nothing after it was too busy twice in a row (OracleRelay.PAUSE)
+    Read back, each is cut to at most MAX seconds from now (each one's own longest span), so a wrong clock, or one set
+    back, can never keep Save Garage from GarlicSaves for longer than GarlicSaves itself could ask. Only times are kept:
+    nothing about the user, the sign-in or a save. A file that can't be read or written is the same as none."""
+    MAX = {'limited': 3600, 'queueBusy': 600, 'relayPause': 30}     # relayPause: OracleRelay.PAUSE
+
+    def __init__(self, path, wall=time.time, mono=time.monotonic):
+        self.path = Path(path)
+        self.wall, self.mono = wall, mono
+        self._lock = threading.Lock()
+
+    def _read(self):
+        """{name: wall-clock end} from the file, the known names with a number only."""
+        try:
+            got = json.loads(self.path.read_text('utf-8'))
+        except (OSError, ValueError):
+            return {}
+        if not isinstance(got, dict):
+            return {}
+        return {k: float(v) for k, v in got.items() if k in self.MAX and not isinstance(v, bool)
+                and isinstance(v, (int, float)) and math.isfinite(v)}
+
+    def load(self):
+        """{name: time.monotonic() it ends} for each one still on, at most MAX[name] seconds from now."""
+        with self._lock:
+            kept = self._read()
+        now_w, now_m, out = self.wall(), self.mono(), {}
+        for k, end in kept.items():
+            left = min(end - now_w, self.MAX[k])
+            if left > 0:
+                out[k] = now_m + left
+        return out
+
+    def put(self, name, until):
+        """Keep that `name` is on until `until` (a time.monotonic() value), or forget it when that has passed. False
+        when the file couldn't be written."""
+        if name not in self.MAX:
+            raise KeyError(name)
+        with self._lock:
+            kept = self._read()
+            now_w = self.wall()
+            kept = {k: v for k, v in kept.items() if v > now_w}            # the ones over are left out
+            left = until - self.mono()
+            if left > 0:
+                kept[name] = round(now_w + min(left, self.MAX[name]), 1)
+            else:
+                kept.pop(name, None)
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.path.with_name(self.path.name + '.tmp')
+                fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+                    fh.write(json.dumps(kept, sort_keys=True))
+                os.replace(tmp, self.path)
+                return True
+            except OSError:
+                return False
 
 
 class Garlic:
@@ -502,6 +576,26 @@ class Garlic:
         self.stop = None                        # a threading.Event that cancels a wait for a save job (engine/app.py CANCEL)
         self.refused_key = None                 # the key GarlicSaves turned down in its latest answer (KeyDisabled)
         self.health = Health()                  # how it has been answering lately, from these requests' timings
+        self.limits = None                      # a LimitStore once keep_limits() is called (engine/app.py: the data folder)
+
+    def keep_limits(self, store):
+        """Keep the rate limit and the backup-first span in store (a LimitStore) from now on, and take up the ones it
+        holds from before a restart (1.56.0)."""
+        self.limits = store
+        got = store.load()
+        self.limited_until = max(self.limited_until, got.get('limited', 0.0))
+        with self._queue_lock:
+            self.queue_busy_until = max(self.queue_busy_until, got.get('queueBusy', 0.0))
+        return got
+
+    def _keep(self, name, until):
+        """Write a limit or span that just changed to the LimitStore, when there is one. Never raises."""
+        store = self.limits
+        if store is not None:
+            try:
+                store.put(name, until)
+            except Exception:
+                pass
 
     @staticmethod
     def detect_proxy(server=DEFAULT_SERVER, with_source=False):
@@ -570,6 +664,7 @@ class Garlic:
         if status == 429:
             wait = retry_after(headers.get('retry-after'))
             self.limited_until = time.monotonic() + (RATE_WINDOW if wait is None else wait)
+            self._keep('limited', self.limited_until)
             raise RateLimited(status, wait)
         if status == 401 or status == 403 and _json_object(body):
             self.refused_key = self.key
@@ -648,6 +743,8 @@ class Garlic:
         for another span, OUTAGE_BACKOFF after GarlicSaves didn't answer), or not."""
         with self._queue_lock:
             self.queue_busy_until = time.monotonic() + (self.QUEUE_BACKOFF if seconds is None else seconds) if busy else 0.0
+            until = self.queue_busy_until
+        self._keep('queueBusy', until)
 
     def _stopped(self, stop=None):
         """Raise Cancelled when the user cancelled (self.stop) or this one job was called off (stop: FailoverGarlic's
@@ -1031,9 +1128,12 @@ class Garlic:
     DERIVE_LIMIT = 42           # seconds a derivation goes on at most, while its asker still waits (the pairing can)
     STATUSES = ('queued', 'running', 'done', 'failed')     # a job's statuses on GarlicSaves, in order
 
-    def derive(self, client_hex, server_hex, timeout=None, on_request=None, on_status=None, wanted=None):
+    def derive(self, client_hex, server_hex, timeout=None, on_request=None, on_status=None, wanted=None, hedges=None):
         """The transfer keys for one connection: a ppr_derive job on GarlicSaves, and at most one more when the first is
-        slow on its worker or ends without keys (see HEDGES above). While GarlicSaves answers none of them, a request with
+        slow on its worker or ends without keys (see HEDGES above). hedges: how many requests that GarlicSaves answered may
+        go out (HEDGES unless given). OracleRelay._race gives 1 when a fallback is asked as well (1.56.0): GarlicSaves
+        can't call a job off, so a second job there while it is slow would only add to its queue, and the fallback is the
+        hedge. Silent requests (see ANSWER above) are still sent again, SILENT times at most, either way. While GarlicSaves answers none of them, a request with
         no answer after ANSWER seconds is sent again, up to SILENT times, without counting as one of those two, and stays
         open: a late answer's job is checked too (see ANSWER above). Gives up after `timeout` seconds in all (DERIVE_LIMIT),
         or as soon as wanted() says nobody waits for the keys any more (the transfer code stopped waiting): then no
@@ -1046,6 +1146,7 @@ class Garlic:
         None, 'key_disabled', 'bad_request'). Without a worker key it raises NotSignedIn and sends nothing."""
         if not self.key:
             raise NotSignedIn()
+        hedges = self.HEDGES if hedges is None else max(1, int(hedges))
         if self.limited():                      # a rate limit GarlicSaves announced is still on: nothing goes out (issue #49)
             left = self.limit_left()
             if on_status:
@@ -1153,7 +1254,7 @@ class Garlic:
             with lock:
                 heard = any(r['answered'] for r in reqs)
                 quiet = [] if heard else [s for s in map(silent_since, reqs) if s is not None and s <= now]
-                if (len(reqs) - min(len(quiet), self.SILENT) >= self.HEDGES or now - start > self.HEDGE_LAST
+                if (len(reqs) - min(len(quiet), self.SILENT) >= hedges or now - start > self.HEDGE_LAST
                         or 'refused' in result or 'v' in result or self.limited()):
                     return None
                 last = reqs[-1]
@@ -1216,13 +1317,20 @@ class OracleRelay:
     GarlicSaves is that busy each try would only add a job to its queue that comes too late. A request that arrives
     meanwhile is held, unsent, until the pause is over (then asked for, if its asker still waits) or its asker gives up.
     A refusal (rate limit, key turned off) is handled by the client itself, and keys in time end the streak."""
-    BUSY_IN_A_ROW, PAUSE = 2, 120
+    # 1.56.0: PAUSE was 120 s. The PS5 waits about 30 s for its keys and tries again by itself about every half minute,
+    # so a 120 s pause left about four of its tries unasked, and the send-back failed (NW-102254-4, "can't transfer
+    # data") for players who had already deleted the save on the PS5. 30 s is one of those tries: the next one is asked.
+    # The requests of one derivation follow PR #173 as before (Garlic.derive: at most HEDGES + SILENT, 4).
+    BUSY_IN_A_ROW, PAUSE = 2, 30
     FAILOVER_PRIMARY_WAIT = 12       # with a local worker set, how long to wait on GarlicSaves before the local one takes over
     # 1.52.0: with a fallback set, how long GarlicSaves has alone before the fallback is asked too, in parallel. Pairing's
     # PS5 gives up within seconds (a pairing failed with "could not reach GarlicSaves (no keys after 4 s, 2 requests)",
     # then EOFError), so the fallback starts at once when GarlicSaves' first request fails or is refused, and after
     # KEY_HEDGE_AFTER seconds when it is merely slow. The first keys to come are used.
     KEY_HEDGE_AFTER = 4
+    # 1.56.0: with a fallback asked as well (_race), the requests GarlicSaves answers for one derivation, at most: one job.
+    # Without a fallback (or while the user keeps it off) Garlic.HEDGES, as before.
+    HEDGES_WITH_FALLBACK = 1
     TICK = 0.05
 
     def __init__(self, garlic, log=lambda m: None, wait=None, local=None, local_allowed=None):
@@ -1232,6 +1340,12 @@ class OracleRelay:
         self.derivations = Derivations()
         self._lock = threading.Lock(); self._busy = 0; self._paused_until = 0.0
         self.local_keys = 0                     # key requests the local worker served (for the usage view)
+        self.limits = getattr(garlic, 'limits', None)     # where the pause is kept across a restart (LimitStore, 1.56.0)
+        if self.limits is not None:
+            try:
+                self._paused_until = self.limits.load().get('relayPause', 0.0)
+            except Exception:
+                pass
         self.sock = socket.socket(); self.sock.bind(('127.0.0.1', 0)); self.sock.listen(8)
         self.port = self.sock.getsockname()[1]
         threading.Thread(target=self._loop, daemon=True).start()
@@ -1302,11 +1416,22 @@ class OracleRelay:
         except Exception:
             return False
 
+    def _keep_pause(self, until):
+        """The pause written to the LimitStore, when there is one. Never raises."""
+        if self.limits is not None:
+            try:
+                self.limits.put('relayPause', until)
+            except Exception:
+                pass
+
     def _served_by_local(self, rec):
         rec.saw(0, 'local', getattr(self.local, 'SERVICE', None))
         with self._lock:
             self.local_keys += 1
+            was = self._paused_until
             self._busy = 0; self._paused_until = 0.0     # the local worker served it: GarlicSaves' streak is moot
+        if was:
+            self._keep_pause(0.0)
 
     def _derive_local(self, c, d, rec, wanted=None):
         """Keys from the local worker (used when GarlicSaves can't). Its timings don't feed GarlicSaves' health; counted
@@ -1378,9 +1503,11 @@ class OracleRelay:
                 with lock:
                     box[which[0] + 'done'] = True
 
+        # one ppr_derive job at GarlicSaves for this derivation (1.56.0): the fallback is the hedge, not a second job
+        # there (Garlic.derive's hedges). A request GarlicSaves doesn't answer at all is still sent again (PR #173).
         threading.Thread(target=run, daemon=True, args=('garlic', lambda: self.g.derive(
             d[:16].hex(), d[16:].hex(), timeout=self.FAILOVER_PRIMARY_WAIT, on_request=rec.sent, on_status=saw,
-            wanted=wanted))).start()
+            wanted=wanted, hedges=self.HEDGES_WITH_FALLBACK))).start()
         local_started = False
         while True:
             with lock:
@@ -1421,6 +1548,7 @@ class OracleRelay:
         health = getattr(self.g, 'health', None)
         if health is not None and (in_time or busy):
             health.keys(rec.seconds, in_time)
+        paused = None
         with self._lock:
             if in_time:
                 self._busy = 0
@@ -1428,8 +1556,11 @@ class OracleRelay:
                 self._busy += 1
                 if self._busy >= self.BUSY_IN_A_ROW:
                     self._busy, self._paused_until = 0, time.monotonic() + self.PAUSE
-                    self.log('Key service: GarlicSaves was too busy for %d tries in a row, so Save Garage asks it nothing '
-                             'for %d s' % (self.BUSY_IN_A_ROW, self.PAUSE))
+                    paused = self._paused_until
+        if paused is not None:
+            self._keep_pause(paused)
+            self.log('Key service: GarlicSaves was too busy for %d tries in a row, so Save Garage asks it nothing '
+                     'for %d s' % (self.BUSY_IN_A_ROW, self.PAUSE))
 
 
 class _Runner:
