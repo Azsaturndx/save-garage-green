@@ -338,7 +338,7 @@ def _garage(dst, choice, skipped):
 
 def _garage_exp_add(garage, a):
     """True for an add only garage.py's experimental lets in (ScooterBrothers calls, no-record adds, unseen models,
-    game data builds, new police looks, police specs)."""
+    game data builds, new police looks, police specs, an add-on's car where the save has no sign of the add-on)."""
     if a.get('slotModel') or a.get('armed') or a.get('record') == 'none':
         return True
     try:
@@ -348,6 +348,8 @@ def _garage_exp_add(garage, a):
         return False
     if a.get('policeSpec') and mh not in garage.POLICE_SPEC_PS5:
         return True
+    if not a.get('edition') and garage.MODELS.get(mh, {}).get('tag') == 'edition':
+        return True                     # an add-on's car: experimental where the save has no sign of it (edition_not_owned)
     if var is not None and garage.gpv.BY_KEY.get(var, {}).get('experimental'):
         return True
     if not a.get('edition') and not a.get('police') and not a.get('policeSpec') \

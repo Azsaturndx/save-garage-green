@@ -305,10 +305,11 @@ class RealSave(unittest.TestCase):
         self.assertTrue(new[0]['record'] and new[0]['key'])
 
     def test_explicit_none_add_still_writes_no_record(self):
-        # experimental-only since the Jugular report (no_parts_record): refused without it, written as asked with it
+        # experimental-only since the Jugular report: refused without it, written as asked with it (a model that has a
+        # record asked for without one is no_record_asked since 1.56.0, GitHub #196)
         with self.assertRaises(fl.FeatureError) as e:
             garage.apply(self.b, {'add': [{'model': self.model, 'record': 'none'}]})
-        self.assertEqual(str(e.exception), 'no_parts_record')
+        self.assertEqual(str(e.exception), 'no_record_asked')
         out, _ = garage.apply(self.b, {'add': [{'model': self.model, 'record': 'none'}], 'experimental': True})
         self.assertEqual(records(out), records(self.b))
         new = [v for v in garage.read(out)['vehicles'] if v['model'] == self.model]

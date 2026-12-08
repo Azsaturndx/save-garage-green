@@ -235,8 +235,12 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     car's component subtree and the car spawns with no tyres and unregistered) without "experimental": true; the curated
     SPECIAL_VEHICLES keep their own opt-in path; a replacement model takes the same check. model_held_back: a model
     Save Garage no longer adds even with "experimental": true (HELD BACK below: the CR5013). no_parts_record: a non-edition car that would go in without a record
-    (SaveKey 0: a model no save or stock build has a record for, like the Jugular, or an explicit "record": "none")
-    without "experimental": true (CARS WITHOUT A RECORD below). edition_not_delivered: the GTA+ Elegy without
+    (SaveKey 0: a model no save or stock build has a record for, like the Jugular) without "experimental": true (CARS
+    WITHOUT A RECORD below). no_record_asked: the same for an explicit "record": "none" on a model that has a record
+    (1.56.0, GitHub #196: the page sent it for an edition's car picked from the list, the '72 Deviant or '55 Stanier,
+    and no_parts_record said no save had a record for it). edition_not_owned: a car of an add-on (catalogue tag
+    "edition": the Ultimate Edition's or the Vintage Vice City Pack's) into a save that shows no sign of that add-on,
+    without "experimental": true (EDITION ADD-ON CARS below). edition_not_delivered: the GTA+ Elegy without
     "experimental": true (GTA+ ELEGY below). no_police_build: "police": true on a model with no police look (POLICE
     LOOK below). no_police_variant: a "variant" that isn't one of that model's police variants (POLICE VARIANTS below;
     since 1.51.0 a police look or variant needs no "experimental", nor does its model when it is garage_unseen).
@@ -810,6 +814,20 @@ PARTS FROM OTHER CARS ("partSwaps": [{"key": record id, "set": {slot: part}}]; 1
   NOT KNOWN: whether the game shows, keeps or drops a part of another model; where a part with a missing mount ends up;
   whether a mod shop visit takes it off. A slot can be put back with MODS (the stock, or one of the model's own parts).
 
+EDITION ADD-ON CARS (edition_not_owned; GitHub #196, 8 Dec 2026, 1.56.0)
+  The catalogue's add-on cars (tag "edition": the Ultimate Edition's '72 Deviant, '70 Riata, '67 Transgressor and Kit Car,
+  the Vintage Vice City Pack's '55 Stanier) are added from Add a car like any car, with their record. Save Garage sees
+  the save, never the account: a save with none of that add-on's edition cars (delivered or waiting) and not its garage
+  (_has_edition, as vehicleshare.has_edition for shared cars) was written by a copy of GTA VI without it. Whether the
+  game shows such a car there is untested, so into such a save it goes only with "experimental": true; read() marks
+  the rows editionMissing and the page lists them only with Experimental on and says the add-on isn't seen in the save.
+  The sign can be missing on a copy that has the add-on: the game never writes the '55 Stanier waiting for delivery
+  (garagedata seen: undelivered 0), and the owner's playthrough B (B7a-B7b) has neither it nor its Port Gellhorn
+  garage while the A saves have both. So the page says the add-on may not be on the account, or not given out yet.
+  The #196 reporter (1.55.0, an Xbox save, no Ultimate Edition or Vintage Vice City Pack) saw no_parts_record with
+  Experimental on: the page had sent these cars "record": "none" without the flag (no_record_asked now), nothing to do
+  with the add-on.
+
 GTA+ ELEGY (edition_not_delivered; GitHub issue #85, 2 Dec 2026, 1.43.7)
   An Elegy added to the GTA+ (Caledonia Boulevard / Crosstown) garage showed on the map as parked there, but the
   garage was empty and its one spot stayed taken. What the game-written saves prove: (1) the game writes this car in
@@ -1021,6 +1039,16 @@ EDITION_EXPERIMENTAL = frozenset({J('elegy')})
 # (Paradise Garage) and the Vintage Vice City '55 Stanier (Port Gellhorn Station Garage). Removing one drops its garage
 # too, which holds nothing else, so it frees nothing useful (1.48.0); the page asks before it removes one.
 EDITION_GARAGE_ONLY = frozenset({J('dominatorbuggy'), J('stanier55')})
+
+
+def _has_edition(v, edition):
+    """True when the save shows the add-on named (an EDITIONS car of it, delivered or waiting, or its garage), as
+    vehicleshare.has_edition reads it. Save Garage sees the save only, never what the account owns: a save with none of
+    them is the sign that the copy of GTA VI that wrote it has no such add-on (EDITION ADD-ON CARS in the module notes)."""
+    for mh, e in EDITIONS.items():
+        if e['edition'] == edition and (e['garage'] in v['owned'] or any(r['item'] == MODELS[mh]['item'] for r in v['vehicles'])):
+            return True
+    return False
 UPGRADE_KEYS = {'upgrades', 'upgrade', 'engine', 'transmission', 'turbo', 'nitrous', 'boost', 'brakes', 'suspension',
                 'armour', 'armor', 'stage', 'mods', 'kers'}
 UPGRADE_KEYS_TOP = UPGRADE_KEYS - {'upgrades', 'mods'}             # 'mods': the mod editor (MODS)
@@ -3948,6 +3976,10 @@ def _plan(req, v, ctx):
                         continue
                 raise fl.FeatureError('spot_taken')
             pick = (g, k)
+        m_ed = MODELS[a['model']]['edition'] if MODELS[a['model']]['tag'] == 'edition' else ''
+        if m_ed and not sh and not req['experimental'] and not _has_edition(v, m_ed):
+            # EDITION ADD-ON CARS: an add-on's car into a save that shows no sign of the add-on, untested (#196)
+            raise fl.FeatureError('edition_not_owned', m_ed)
         if mode == 'donor' and not req['experimental'] and not a.get('police') and not a.get('standout') and not sh and \
                 (_donor(a['model'], False) or {}).get('source') == 'gamedata':
             raise fl.FeatureError('experimental_only')  # GAME VARIANTS: a build from the game's configuration, untested
@@ -3955,7 +3987,9 @@ def _plan(req, v, ctx):
             # no record (SaveKey 0): a shape the game never writes for an owned car, which spawns on its brake discs with
             # no wheels (the Jugular, 1.40.2-1.43.7; CARS WITHOUT A RECORD in the module notes), so only on request. Checked
             # after the no-op cases above, so applying an experimental edit again without the flag still changes nothing.
-            raise fl.FeatureError('no_parts_record')
+            # A model that has a record and was asked for without one says so (no_record_asked, GitHub #196)
+            raise fl.FeatureError('no_record_asked' if a['record'] == 'none' and _donor(a['model'], False) is not None
+                                  else 'no_parts_record')
         g, k = pick
         taken.add((g['pid'], g['ambient'], k))
         adds.append(dict(a, mode=mode, kind='garage', garage=g, k=k))
@@ -5656,6 +5690,10 @@ def read(b):
         child_rows = _vehicle_child_rows(mh)
         cat.append({'model': fl.hexid(mh), 'name': m['name'], 'label': m['label'], 'class': m['class'], 'tag': m['tag'],
                     'seen': m['seen'], 'trunk': m['trunk'], 'edition': m['edition'] or None, 'reason': m['reason'],
+                    # an add-on's car whose add-on this save shows no sign of: added only with experimental
+                    # (edition_not_owned, EDITION ADD-ON CARS in the module notes)
+                    'editionMissing': bool(m['tag'] == 'edition' and m['edition'] and v is not None
+                                           and not _has_edition(v, m['edition'])),
                     'owned': mh in owned_models, 'special': mh in SPECIAL_VEHICLES and d is not None,
                     # added on its own (record 'auto') it would go in without a record: refused unless experimental
                     # (no_parts_record), as it spawns without wheels (CARS WITHOUT A RECORD in the module notes)

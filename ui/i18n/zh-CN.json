@@ -6489,5 +6489,8 @@
 "Nothing else in the save changes.": "存档中的其他内容都不会改变。",
 "Monty’s intel can be added in this save": "此存档可以添加 Monty 的情报",
 "Cell towers and Monty’s intel can be added in this save": "此存档可以添加信号塔和 Monty 的情报",
-"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Monty 的情报只能在 The Cartel Heist 进行中、The Missing Link 之后且终章之前添加。"
+"Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale.": "Monty 的情报只能在 The Cartel Heist 进行中、The Missing Link 之后且终章之前添加。",
+"That car was set to go in without a car record, which Save Garage writes only with Experimental on. It has a car record: set its Record to With a car record under Add a car, then save again.": "这辆车被设为不带车辆记录加入，而 Save Garage 只有在开启“实验性”时才会这样写入。它有车辆记录：在“添加车辆”中把它的“记录”设为“带车辆记录”，然后再保存一次。",
+"Add-on not seen in this save": "此存档中未见该附加内容",
+"This car comes with an add-on that this save shows no sign of: none of its edition cars and not its garage. Save Garage can’t see what your account owns, so either the add-on isn’t on this account or the game hasn’t given it out in this save yet. Save Garage adds the car anyway only with Experimental on. That isn’t tested: the game may not show a car from an add-on the account doesn’t have.": "这辆车属于一个附加内容，而此存档中没有它的任何痕迹：没有它的版本车辆，也没有它的车库。Save Garage 看不到你的账号拥有什么，所以要么这个账号没有该附加内容，要么游戏在此存档中还没有发放它。Save Garage 只有在开启“实验性”时才会照样添加这辆车。这未经测试：游戏可能不会显示账号未拥有的附加内容中的车辆。"
 }

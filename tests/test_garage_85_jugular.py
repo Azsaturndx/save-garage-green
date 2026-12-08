@@ -75,7 +75,7 @@ class NoRecordGate(unittest.TestCase):
     def test_explicit_none_refused_without_experimental(self):
         with self.assertRaises(fl.FeatureError) as e:
             plan(self.b, {'add': [{'model': '%08x' % BALLER, 'record': 'none'}]})
-        self.assertEqual(str(e.exception), 'no_parts_record')
+        self.assertEqual(str(e.exception), 'no_record_asked')        # the Baller has a record (GitHub #196)
 
     def test_jugular_with_experimental_is_the_old_no_record_shape(self):
         mode, _out, nrec, nv, _kids = tr._add_rows(self.b, '%08x' % JUGULAR, record='none', experimental=True)
