@@ -6789,5 +6789,10 @@
 "Use the Save Garage pool to unlock and lock saves": "使用 Save Garage 池来解锁和锁定存档",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "你的加密存档及其 PlayStation 账号 ID 会在一位你无法掌控的社区志愿者的越狱 PS5 上被解密和加密。它们仅在任务期间保留在该主机的内存中，不会被存储或记录。这与上面 Save Garage 自己的备用服务是不同的。如果你宁愿自己的存档永远不经过陌生人的主机，请保持关闭。",
 "A community console in the Save Garage pool is working on it": "Save Garage 池中的一台社区主机正在处理它",
-"Trying a community console in the Save Garage pool": "正在尝试 Save Garage 池中的一台社区主机"
+"Trying a community console in the Save Garage pool": "正在尝试 Save Garage 池中的一台社区主机",
+"Your 7952987A folder, with this save in it": "你的 7952987A 文件夹，里面放入这个存档",
+"Everything else in your 7952987A folder stays as it is.": "你的 7952987A 文件夹中的其他内容保持不变。",
+"A save from a PC port of the Xbox build": "来自 Xbox 版本 PC 移植版的存档",
+"Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "Save Garage 可以打开来自 Xbox 版本 PC 移植版的存档。把它指向该移植版 GTA VI 的数据文件夹，也就是名为 7952987A 的那个，或指向其中的存档文件，然后像编辑 Xbox 存档一样编辑它。",
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "在放回编辑后的存档之前，请保留一份 7952987A 文件夹的副本。这是实验性功能，尚未在真实的移植版上试验过。"
 }

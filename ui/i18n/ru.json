@@ -6786,5 +6786,10 @@
 "Use the Save Garage pool to unlock and lock saves": "Использовать пул Save Garage для расшифровки и зашифровки сохранений",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "Твоё зашифрованное сохранение и идентификатор его учётной записи PlayStation расшифровываются и зашифровываются на взломанной PS5 добровольца из сообщества, которую ты не контролируешь. Они хранятся только в памяти этой консоли на время задачи и не сохраняются и не записываются в журнал. Это не то же самое, что собственный резервный сервис Save Garage выше. Оставь это выключенным, если предпочитаешь, чтобы твоё сохранение никогда не проходило через консоль незнакомца.",
 "A community console in the Save Garage pool is working on it": "Консоль сообщества в пуле Save Garage работает над ним",
-"Trying a community console in the Save Garage pool": "Пробуется консоль сообщества в пуле Save Garage"
+"Trying a community console in the Save Garage pool": "Пробуется консоль сообщества в пуле Save Garage",
+"Your 7952987A folder, with this save in it": "Ваша папка 7952987A с этим сохранением внутри",
+"Everything else in your 7952987A folder stays as it is.": "Всё остальное в папке 7952987A остаётся как есть.",
+"A save from a PC port of the Xbox build": "Сохранение из ПК-порта версии Xbox",
+"Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "Save Garage может открыть сохранение из ПК-порта версии Xbox. Укажите ему папку данных GTA VI этого порта, ту, что называется 7952987A, или файл сохранения внутри неё, и редактируйте его как сохранение Xbox.",
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "Сохраните копию папки 7952987A, прежде чем возвращать отредактированное сохранение. Это экспериментальная возможность, и её ещё не пробовали на настоящем порте."
 }

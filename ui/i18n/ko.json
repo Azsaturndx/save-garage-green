@@ -6786,5 +6786,10 @@
 "Use the Save Garage pool to unlock and lock saves": "세이브 잠금 해제와 잠금에 Save Garage 풀 사용",
 "Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "암호화된 세이브와 그 PlayStation 계정 ID는 당신이 제어할 수 없는 커뮤니티 자원봉사자의 탈옥된 PS5에서 복호화되고 암호화됩니다. 작업 동안에만 해당 콘솔의 메모리에 보관되며 저장되거나 기록되지 않습니다. 이것은 위에 있는 Save Garage 자체 백업 서비스와는 다릅니다. 세이브가 낯선 사람의 콘솔을 절대 거치지 않길 원한다면 이것을 꺼두세요.",
 "A community console in the Save Garage pool is working on it": "Save Garage 풀의 커뮤니티 콘솔이 처리 중입니다",
-"Trying a community console in the Save Garage pool": "Save Garage 풀의 커뮤니티 콘솔을 시도하는 중"
+"Trying a community console in the Save Garage pool": "Save Garage 풀의 커뮤니티 콘솔을 시도하는 중",
+"Your 7952987A folder, with this save in it": "이 세이브가 들어 있는 당신의 7952987A 폴더",
+"Everything else in your 7952987A folder stays as it is.": "7952987A 폴더의 나머지는 모두 그대로 유지됩니다.",
+"A save from a PC port of the Xbox build": "Xbox 빌드의 PC 이식판에서 온 세이브",
+"Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "Save Garage는 Xbox 빌드의 PC 이식판에서 온 세이브를 열 수 있습니다. 이식판의 GTA VI 데이터 폴더, 즉 7952987A라는 이름의 폴더나 그 안의 세이브 파일을 지정한 다음, Xbox 세이브처럼 편집하세요.",
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "편집한 세이브를 되돌려 놓기 전에 7952987A 폴더의 사본을 보관해 두세요. 이 기능은 실험적이며 아직 실제 이식판에서 시험해 보지 않았습니다."
 }

@@ -3673,7 +3673,7 @@ def local_edit_files():
             except (OSError, ValueError):
                 saved = None
             entries.append({'id': f.parents[1].name, 'name': f.name, 'modified': int(f.stat().st_mtime),
-                            'platform': source if source in ('ps5', 'xbox', 'victory', 'whiplash') else None, 'savedAt': saved,
+                            'platform': source if source in ('ps5', 'xbox', 'victory', 'whiplash', 'pcport') else None, 'savedAt': saved,
                             'encrypted': (f.parents[1] / ENC_DIR / 'info.json').is_file()})
     return sorted(entries, key=lambda e: e['modified'], reverse=True)
 
@@ -5313,10 +5313,12 @@ def xbox_zip(data):
 import platforms
 
 PLATFORM_KEEP = 12
-PLATFORM_TARGETS = ('xbox', 'victory', 'whiplash', 'ps5-file', 'ps5-container')
+PLATFORM_TARGETS = ('xbox', 'victory', 'whiplash', 'pcport', 'ps5-file', 'ps5-container')
+# 'pcport' is the neutral PC port of the Xbox build (platforms.PCPORT): it keeps the VIctory-layout title folder, so a
+# save goes back as that folder with one slot changed (whiplash_backup, the universal form), or as one slot's folder.
 PLATFORM_MODES = {'xbox': ('blobs',), 'victory': ('profile', 'alone', 'folder'), 'whiplash': ('backup', 'folder'),
-                  'ps5-file': ('file',), 'ps5-container': ('container',)}
-PLATFORM_NAMES = {'ps5': 'PS5', 'xbox': 'Xbox Series', 'victory': 'VIctory', 'whiplash': 'Whiplash'}
+                  'pcport': ('backup', 'folder'), 'ps5-file': ('file',), 'ps5-container': ('container',)}
+PLATFORM_NAMES = {'ps5': 'PS5', 'xbox': 'Xbox Series', 'victory': 'VIctory', 'whiplash': 'Whiplash', 'pcport': 'PC port'}
 PLATFORM_README = {
     'victory': '''GTA VI story save for VIctory, made by Save Garage {version}: {what}.
 
@@ -5363,6 +5365,27 @@ EXPERIMENTAL: NOT TESTED ON AN XBOX.
 
 On an Xbox the game keeps these two blobs in a connected-storage container named {slot}. There is no known way yet to
 copy a save to or from a retail Xbox Series console, so this is for tools that can, now or later.
+''',
+    'pcport': '''GTA VI story save for a PC port of the Xbox build, made by Save Garage {version}: {what}.
+
+EXPERIMENTAL: NOT TESTED ON A REAL PORT YET. Keep a copy of your 7952987A folder before you replace it.
+
+This is your 7952987A folder with that one save changed: {keeps}
+1. Close the game.
+2. In the game's data folder (the one that holds 7952987A), rename the 7952987A folder (to 7952987A-before, for
+   example), so you keep it.
+3. Put the 7952987A folder from this zip in its place.
+4. Start the game and load the save. To go back, delete the new folder and give the old one its name again.
+
+Save Garage dates an edited save with the time you made it, so it is the newest save the game lists.
+''',
+    'pcport-folder': '''GTA VI story save for a PC port of the Xbox build, made by Save Garage {version}: {what}.
+
+EXPERIMENTAL: NOT TESTED ON A REAL PORT YET. Keep a copy of your saves folder first.
+
+The zip holds one slot's folder, {folder}, with a newer version (v{n}) than the
+one you have. With the game closed, copy the 7952987A folder in this zip into the game's data folder (the one that holds
+7952987A), and let it merge with the folders there or replace that slot's folder. The game reads the newest version.
 '''}
 
 
@@ -5566,10 +5589,11 @@ def platform_export(body):
         keys = xbox_keys()
         if keys is None:
             raise Fail('xbox_keys_missing')
-        profile, _ = platform_base(body, src) if target in ('victory', 'whiplash') else (None, None)
+        profile, _ = platform_base(body, src) if target in ('victory', 'whiplash', 'pcport') else (None, None)
         if mode is None:
             mode = {'xbox': 'blobs', 'ps5-container': 'container', 'victory': 'profile' if profile is not None else None,
-                    'whiplash': 'backup' if profile is not None else 'folder'}[target]
+                    'whiplash': 'backup' if profile is not None else 'folder',
+                    'pcport': 'backup' if profile is not None else 'folder'}[target]
             if mode is None:
                 raise Fail('platform_need_profile')
         if mode in ('profile', 'backup') and profile is None:
@@ -5584,7 +5608,7 @@ def platform_export(body):
         asav = platforms.make_asav(jsav, keys, dest, version, container=container, original=jsav if unchanged else None,
                                    template=template, title=src['title'],
                                    percent=platform_percent(jsav) if container is None and template is None else None)
-        fresh = target in ('victory', 'whiplash') and not (unchanged and dest == src['slot'])
+        fresh = target in ('victory', 'whiplash', 'pcport') and not (unchanged and dest == src['slot'])
         if fresh:          # 1.52.0: an edited save dated now, so the game lists it as the newest (platforms.newest)
             asav = platforms.newest(asav, jsav, keys)
         h = xboxsave.parse_header(asav)
@@ -5597,10 +5621,15 @@ def platform_export(body):
             name = xboxsave.name_for(dest)
         elif mode == 'folder':
             folder = platforms.TITLE_ID + '/' + platforms.SAVES + platforms.container_folder(dest)
-            readme = PLATFORM_README['victory-folder'].format(version=VERSION, what=what, folder=folder,
-                                                               n=platforms.folder_version(profile, dest))
+            readme = PLATFORM_README['pcport-folder' if target == 'pcport' else 'victory-folder'].format(
+                version=VERSION, what=what, folder=folder, n=platforms.folder_version(profile, dest))
             data, summary = platforms.slot_folder_zip(asav, dest, jsav, keys, profile, readme)
             name = 'Save Garage - %s folder.zip' % dest
+        elif target == 'pcport':
+            readme = PLATFORM_README['pcport'].format(version=VERSION, what=what,
+                                                      keeps='every other save, your profile and storage stay as they were in it.')
+            data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
+            name = 'Save Garage - %s PC port.zip' % dest
         elif target == 'victory':
             keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave Save Garage.'
                      if mode == 'profile' else
