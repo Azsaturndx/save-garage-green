@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import uuid
 
 from . import backup, discovery, errors, uploads, workspaces
@@ -39,6 +40,20 @@ def cloud_time(value):
 
 def stamp():
     return datetime.now().astimezone().strftime('%Y-%m-%d_%H-%M-%S_%f')
+
+
+def open_in_file_manager(path):
+    """Open a folder in the desktop's file manager. The Xbox flow is Windows only (os.startfile), but the opener
+    falls back to the platform command elsewhere so it is never a silent no-op and can be exercised off Windows.
+    Raises if the opener itself fails, so the caller can say the folder could not be opened rather than doing
+    nothing (Discord, 1.56.0: "Open download directory does nothing")."""
+    path = str(path)
+    opener = getattr(os, 'startfile', None)
+    if opener is not None:
+        opener(path)                            # Windows: ShellExecute, the real path for the Xbox flow
+        return
+    cmd = ['open', path] if sys.platform == 'darwin' else ['xdg-open', path]
+    subprocess.run(cmd, check=True)
 
 
 class Controller:
@@ -77,7 +92,11 @@ class Controller:
                     'games': [{'id': g['id'], 'name': g['name']} for g in self.games],
                     'connected': self.storage is not None, 'batch': self.batch.name if self.batch else None,
                     'folder': str(self.batch) if self.batch else None, 'backupFolder': str(self.exported) if self.exported else None,
-                    'saves': [{k: v for k, v in s.items() if k in ('container', 'slot', 'title', 'percent', 'savedAt', 'cloudAt', 'replaced')} for s in self.saves],
+                    # newest save first, so a player's latest game save is at the top; a stable sort keeps the
+                    # download's own order for saves written at the same time
+                    'saves': sorted(
+                        [{k: v for k, v in s.items() if k in ('container', 'slot', 'title', 'percent', 'savedAt', 'cloudAt', 'replaced')} for s in self.saves],
+                        key=lambda s: s.get('savedAt') or '', reverse=True),
                     'restored': bool(self.batch and self.restored),
                     'editorActive': bool(self.batch and self.app.STATE.get('xboxCloudSession') == self.batch.name),
                     'keys': self.app.xbox_keys() is not None,
@@ -162,12 +181,26 @@ class Controller:
             try:
                 h = X.parse_header(raw)
                 X.check_story_header(h, len(raw))
-                if h.version != X.XBOX or not h.checksum_ok:
-                    continue
-                if safe_file(folder, atoms[X.BLOB_HEADER]['path']).read_bytes() != X.save_game_header(raw):
-                    continue
             except X.XboxSaveError:
                 continue                    # settings/profile/unknown containers remain in the raw backup
+            # A container that parses as a story save but still fails a later check is dropped from the list. Say
+            # why in the log so a missing save (a player's "latest game saves don't show") can be diagnosed, rather
+            # than it vanishing silently; the raw backup still holds the container untouched.
+            name = c['container'].get('fileName')
+            if h.version != X.XBOX or not h.checksum_ok:
+                self.app.log('Xbox download: story save %s (slot %s) left out of the list: ASAV version %d, checksum %s'
+                             % (name, h.slot, h.version, 'ok' if h.checksum_ok else 'bad'))
+                continue
+            try:
+                expected_header = X.save_game_header(raw)
+            except X.XboxSaveError as e:
+                self.app.log('Xbox download: story save %s (slot %s) left out of the list: %s'
+                             % (name, h.slot, e.detail or e.code))
+                continue
+            if safe_file(folder, atoms[X.BLOB_HEADER]['path']).read_bytes() != expected_header:
+                self.app.log('Xbox download: story save %s (slot %s) left out of the list: its stored Save Game Header '
+                             'does not match the save data (a game update may have changed the header)' % (name, h.slot))
+                continue
             files = next(x['files'] for x in w['containers'] if x['name'] == c['container']['fileName'])
             save = {'container': c['container']['fileName'], 'slot': h.slot,
                     'original': atoms[X.BLOB_DATA]['path'],
@@ -516,10 +549,29 @@ class Controller:
         self.app.stage('xbox_backup_saved')
 
     def open_folder(self, which):
+        """Open the download (or backup) folder in the computer's file manager. If the folder was moved, cleaned up
+        or is on a drive that isn't connected, open the nearest folder Save Garage still has instead of doing
+        nothing, and say clearly when nothing can be opened at all."""
         p = self.exported if which == 'backup' else self.batch
-        if not p or not p.is_dir():
-            raise ToolError('xbox_no_download')
-        os.startfile(str(p))
+        if not p:
+            raise self.app.Fail('xbox_no_download')
+        target = Path(p)
+        if not target.is_dir():
+            # the folder is gone: fall back to the nearest folder we still own, recreating our own downloads root if
+            # that is what went missing, so the button always lands somewhere useful rather than silently failing
+            try:
+                (self.root / 'downloads').mkdir(parents=True, exist_ok=True)
+            except OSError:
+                pass
+            target = next((Path(c) for c in (target.parent, self.root / 'downloads', self.root, self.app.DATA)
+                           if c and Path(c).is_dir()), None)
+            if target is None:
+                raise self.app.Fail('xbox_no_download')
+        try:
+            open_in_file_manager(target)
+        except Exception as e:
+            raise self.app.Fail('xbox_open_folder_failed', repr(e)) from None
+        return {'opened': True, 'path': str(target)}
 
     def dispatch(self, action, body):
         if os.name != 'nt':
@@ -530,8 +582,7 @@ class Controller:
         if action == 'folder':
             if body.get('which') not in ('download', 'backup'):
                 raise self.app.Fail('bad_request')
-            self.open_folder(body.get('which'))
-            return {'opened': True}
+            return self.open_folder(body.get('which'))
         operations = {'signin': self.sign_in, 'confirm': lambda: self.confirm(str(body.get('titleId', ''))),
                       'download': self.download, 'editor': lambda: self.open_editor(body.get('fetchKeys') is True),
                       'upload': self.upload, 'restore': lambda: self.upload(True), 'backup': self.choose_backup,
