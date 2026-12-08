@@ -67,8 +67,11 @@ WHEN MONTY'S INTEL IS OFFERED ('intel': 'canAdd')
   fa0ce8b8 isn't. Otherwise intel_not_now with the reason (has_intel, heist_done, not_active, no_missing_link,
   out_of_step: a {0, fa0ce8b8} record the game never writes). A save that already has it is left as it is.
 
-RISK: experimental, not tested on a PS5. The write shape is the game's own; no PS5 test shows the finale's timer reading
-a tower added this way, or The Cartel Heist reading Monty's intel added this way.
+RISK: experimental. PS5 round-trip confirmed (patriktokos, GitHub #13, PS5 system software 14.40, game 1.003.001):
+a save with the fa0ce8b8 record added loaded and the mission completed, so the single story-record edit survives the
+send-back and loads in game on 14.40. Still unconfirmed: whether the finale's timer reads a tower added this way, and
+whether adding Monty's intel changes the vault time (patriktokos saw 34 to 38 s with no chime, not in the data). Kept
+experimental for those finale effects, not for the round-trip itself.
 """
 import json
 

@@ -2918,8 +2918,10 @@ def _apply_sirens(b, req):
 
 # POLICE SPEC (GitHub #155, ALT-F4-sudo; 1.54.0): the record's spec word (bytes 16-19) set to <model>_police_spec
 # (gvar.POLICE_SPEC) on a car whose model has one, the CRC-32 worked out again, nothing else: the row keeps the model's
-# own item. On a PS5 a Bison 1800 changed this way made traffic yield to its siren. Neon Tide's PS5 test of its "police
-# build" (the same spec) says such a car takes no fuel at a gas station and no mods in a mod shop.
+# own item. On a PS5 a Bison 1800 changed this way made traffic yield to its siren. ALT-F4-sudo (#155) confirmed the
+# police config on an owned car survives a full game restart and a ScooterBrothers delivery of the car. Caveat (also
+# Neon Tide's PS5 test of the same "police build" spec): such a car takes no fuel at a gas station and no mods in a mod
+# shop while on the police config.
 POLICE_SPEC = gvar.POLICE_SPEC
 POLICE_SPEC_PS5 = frozenset({J('bison1800')})          # tested on a PS5 (#155); every other model only with experimental
 
@@ -3852,7 +3854,9 @@ def police_models():
 POLICE_GROUPS = ('police', 'sheriff_highway', 'slicktop', 'police_spec', 'fire_ems', 'other')
 SHERIFF_HIGHWAY = frozenset()          # variant keys known to be a sheriff's or highway patrol look (none yet)
 # the two police looks, tested on the owner's PS5: 1.48.0, both arrive with the look and can be fuelled; 5 Dec 2026 (1.50.0),
-# a trackerless Police '19 Buffalo delivered and went into a mod shop, and Remove tracker on a police Tempesta worked
+# a trackerless Police '19 Buffalo delivered and went into a mod shop, and Remove tracker on a police Tempesta worked.
+# Police Tempesta also confirmed by MartinXJason (GitHub #202, PS5 Pro, 1.55.0): added through Police & emergency it
+# arrives, drives and is callable with ScooterBrothers. Caveat: it does NOT show on the map as a personal vehicle.
 # The Police Lowline (POLICE LOOK THE POLICE LOWLINE): NexusRisen's PS5 (pull request #132), not the owner's
 POLICE_LOOK_PS5 = frozenset({0x1044926f, 0x36f2d2cf, 0x57a536c6})
 
