@@ -5993,7 +5993,6 @@
 "The Police spec switch below puts this car on it.": "مفتاح «مواصفات الشرطة» أدناه يضع هذه السيارة عليها.",
 "That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "هذا الطلاء أو نمط الأضواء أو صوت صفارة الإنذار ليس مما تعطيه اللعبة لطراز هذه السيارة، لذلك لم يُكتب شيء.",
 "Armed (experimental)": "مسلّحة (تجريبي)",
-"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "مسلّحة: نسخة اللعبة المزوّدة بأسلحتها (حاويات المدفع والصواريخ على الـ Buzzard). لم تُختبر على PS5 بعد. تُختار أسلحة المركبة من عجلة الأسلحة.",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "تُختار أسلحة المركبة من عجلة الأسلحة: اضغط مطولًا على زر عجلة الأسلحة وأنت داخل المركبة.",
 "Will be armed": "ستكون مسلّحة",
 "For looks only: a bag worn in an outfit holds nothing.": "للمظهر فقط: الحقيبة التي تُرتدى في زي لا تحمل شيئًا.",
@@ -6349,7 +6348,6 @@
 "Jason’s phone": "هاتف Jason",
 "Lucia’s phone": "هاتف Lucia",
 "Nate’s phone": "هاتف Nate",
-"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "اختُبر على PS5 فقط. على Xbox، تعطّلت اللعبة عندما استُدعيت طائرة P-{0} LAZER بهذه الطريقة أثناء توصيلها، لذا احتفظ بنسخة من حفظك قبل أن تجرّب.",
 "The Xbox app’s sign-in didn’t start on this ARM PC": "لم يبدأ تسجيل الدخول في تطبيق Xbox على هذا الكمبيوتر الذي يعمل بمعالج ARM",
 "Install the latest Windows updates in Settings, then Windows Update.": "ثبّت آخر تحديثات Windows من الإعدادات، ثم Windows Update.",
 "If it still fails, use a PC with an Intel or AMD processor.": "إذا استمر الفشل، فاستخدم كمبيوترًا بمعالج Intel أو AMD.",
@@ -6799,5 +6797,7 @@
 "Amount in pounds": "المبلغ بالجنيه الإسترليني",
 "Tip": "إكرامية",
 "Enter an amount between £{0} and £{1}.": "أدخل مبلغًا بين £{0} و£{1}.",
-"Dismiss": "إغلاق"
+"Dismiss": "إغلاق",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only briefly while on the ground. Not tested on a PS5 yet.": "مسلّحة: نسخة اللعبة المزوّدة بأسلحتها (حاويات المدفع والصواريخ على الـ Buzzard). على جهاز Xbox أكّد أحد اللاعبين أن الـ Valkyrie المسلّحة والـ Buzzard المسلّحة أطلقتا أسلحتهما، التي تُختار من عجلة الأسلحة، لكن لفترة قصيرة فقط أثناء الوقوف على الأرض. لم تُختبر على PS5 بعد.",
+"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "على جهاز Xbox أكّد أحد اللاعبين أن هذا يعمل: وصلت طائرة P-{0} LAZER المستدعاة بهذه الطريقة، وعملت أسلحتها عند اختيارها من عجلة الأسلحة، لكن لفترة قصيرة فقط أثناء الوقوف على الأرض. وكان بلاغ سابق على Xbox قد سجّل تعطّل اللعبة أثناء التوصيل، لذا احتفظ بنسخة من حفظك قبل أن تجرّب."
 }

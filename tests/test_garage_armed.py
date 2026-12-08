@@ -187,8 +187,9 @@ eval(take('  const gaDraft =', '  // a plate as read()') + take('  const gaPlate
 @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
 class Page(unittest.TestCase):
     EN = ['Armed (experimental)', 'Will be armed',
-          'Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. '
-          'Pick vehicle weapons on the weapon wheel.',
+          'Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player '
+          'confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only '
+          'briefly while on the ground. Not tested on a PS5 yet.',
           'Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.']
 
     def test_armed_option(self):

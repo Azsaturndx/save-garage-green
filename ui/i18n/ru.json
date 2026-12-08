@@ -5993,7 +5993,6 @@
 "The Police spec switch below puts this car on it.": "Переключатель «Полицейская спецификация» ниже ставит на неё эту машину.",
 "That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Эта ливрея, рисунок мигания или звук сирены не из тех, что игра даёт модели этой машины, поэтому ничего не записано.",
 "Armed (experimental)": "С вооружением (экспериментально)",
-"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "С вооружением: версия из игры с установленным оружием (пушечные и ракетные блоки на Buzzard). Ещё не проверено на PS5. Оружие транспорта выбирается в колесе оружия.",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Оружие транспорта выбирается в колесе оружия: находясь в транспорте, удерживайте кнопку колеса оружия.",
 "Will be armed": "Будет с вооружением",
 "For looks only: a bag worn in an outfit holds nothing.": "Только для вида: сумка в наряде ничего не вмещает.",
@@ -6349,7 +6348,6 @@
 "Jason’s phone": "Телефон Джейсона",
 "Lucia’s phone": "Телефон Лусии",
 "Nate’s phone": "Телефон Нейта",
-"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "Проверено только на PS5. На Xbox игра вылетела, пока вызванный так P-{0} LAZER доставлялся, поэтому сохрани копию своего сохранения, прежде чем пробовать.",
 "The Xbox app’s sign-in didn’t start on this ARM PC": "Вход приложения Xbox не запустился на этом ПК с ARM",
 "Install the latest Windows updates in Settings, then Windows Update.": "Установи последние обновления Windows в Параметрах, затем Центр обновления Windows.",
 "If it still fails, use a PC with an Intel or AMD processor.": "Если не получится, используй ПК с процессором Intel или AMD.",
@@ -6799,5 +6797,7 @@
 "Amount in pounds": "Сумма в фунтах",
 "Tip": "Чаевые",
 "Enter an amount between £{0} and £{1}.": "Введите сумму от £{0} до £{1}.",
-"Dismiss": "Закрыть"
+"Dismiss": "Закрыть",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only briefly while on the ground. Not tested on a PS5 yet.": "С вооружением: версия из игры с установленным оружием (пушечные и ракетные блоки на Buzzard). На Xbox игрок подтвердил, что вооружённый Valkyrie и вооружённый Buzzard стреляли из своего оружия, выбранного в колесе оружия, но лишь недолго, пока стояли на земле. Ещё не проверено на PS5.",
+"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "На Xbox игрок подтвердил, что это работает: вызванный так P-{0} LAZER прибыл, и его оружие работало при выборе в колесе оружия, но лишь недолго, пока он стоял на земле. В более раннем сообщении с Xbox игра вылетала во время доставки, поэтому сохрани копию своего сохранения, прежде чем пробовать."
 }

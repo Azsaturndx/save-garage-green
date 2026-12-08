@@ -5993,7 +5993,6 @@
 "The Police spec switch below puts this car on it.": "De schakelaar Politiespec hieronder zet deze auto erop.",
 "That livery, light pattern or siren sound isn’t one the game gives this car’s model, so nothing was written.": "Die livery, dat lichtpatroon of dat sirenegeluid is er geen die de game het model van deze auto geeft, dus er is niets geschreven.",
 "Armed (experimental)": "Bewapend (experimenteel)",
-"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.": "Bewapend: de versie uit de game met de wapens erop (kanon- en raketpods op de Buzzard). Nog niet getest op een PS5. Voertuigwapens kies je in het wapenwiel.",
 "Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.": "Voertuigwapens kies je in het wapenwiel: houd in het voertuig de knop voor het wapenwiel ingedrukt.",
 "Will be armed": "Wordt bewapend",
 "For looks only: a bag worn in an outfit holds nothing.": "Alleen voor de look: een tas in een outfit kan niets bevatten.",
@@ -6349,7 +6348,6 @@
 "Jason’s phone": "De telefoon van Jason",
 "Lucia’s phone": "De telefoon van Lucia",
 "Nate’s phone": "De telefoon van Nate",
-"Tested on a PS5 only. On an Xbox, a P-{0} LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.": "Alleen getest op een PS5. Op een Xbox crashte de game terwijl een zo opgeroepen P-{0} LAZER werd afgeleverd, dus bewaar een kopie van je savegame voordat je het probeert.",
 "The Xbox app’s sign-in didn’t start on this ARM PC": "De aanmelding van de Xbox-app is niet gestart op deze ARM-pc",
 "Install the latest Windows updates in Settings, then Windows Update.": "Installeer de nieuwste Windows-updates via Instellingen, dan Windows Update.",
 "If it still fails, use a PC with an Intel or AMD processor.": "Mislukt het nog steeds, gebruik dan een pc met een Intel- of AMD-processor.",
@@ -6799,5 +6797,7 @@
 "Amount in pounds": "Bedrag in pond",
 "Tip": "Fooi",
 "Enter an amount between £{0} and £{1}.": "Voer een bedrag tussen £{0} en £{1} in.",
-"Dismiss": "Sluiten"
+"Dismiss": "Sluiten",
+"Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only briefly while on the ground. Not tested on a PS5 yet.": "Bewapend: de versie uit de game met de wapens erop (kanon- en raketpods op de Buzzard). Op een Xbox bevestigde een speler dat de bewapende Valkyrie en de bewapende Buzzard hun wapens afvuurden, gekozen in het wapenwiel, maar alleen kort terwijl ze op de grond stonden. Nog niet getest op een PS5.",
+"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "Op een Xbox bevestigde een speler dat dit werkt: een zo opgeroepen P-{0} LAZER kwam aan, en zijn wapens werkten als je ze in het wapenwiel koos, maar alleen kort terwijl hij op de grond stond. Een eerdere melding op Xbox had een crash tijdens het afleveren, dus bewaar een kopie van je savegame voordat je het probeert."
 }

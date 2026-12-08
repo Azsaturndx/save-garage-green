@@ -10900,11 +10900,13 @@
   // the line under a callable pick: why to call it when the box is off, or that the road car's name is taken
   const gaCallWarn = (file, X, a) => !a.slotModel ? (gaCallWanted(X, a) ? `<p class="note warn ga-call-note ga-call-off">${esc(T(GA_CALL_OFF))}</p>` : '')
     : gaSlotUsed(file, a, a.slotModel) ? `<p class="note warn ga-call-note ga-call-dup">${esc(T(GA_CALL_DUP))}</p>` : '';
-  // armed (garage.py ARMED BUILDS, 1.54.0; experimental, not tested on a PS5): the game's configuration with its weapon
-  // mounts (the Buzzard's gun and rocket pods), offered on a call of a model read() gives one (catalogue 'armed')
+  // armed (garage.py ARMED BUILDS, 1.54.0; experimental): the game's configuration with its weapon mounts (the Buzzard's
+  // gun and rocket pods), offered on a call of a model read() gives one (catalogue 'armed'). 1.56.0 (GitHub #195,
+  // bruhmometum, Xbox): the first player confirmation that the Armed Valkyrie's and Buzzard's weapons fire, picked on
+  // the weapon wheel, but the swap only holds while on the ground; still not tested on a PS5
   const gaArmedOk = (X, a) => !!(a.slotModel && !a.standout && X.byId.get(a.model)?.armed);
   const gaArmedBox = (X, key, a) => gaArmedOk(X, a) ? `<label class="ga-sel ga-call ga-armed" for="ga-armed-${a.uid}"><input type="checkbox" id="ga-armed-${a.uid}" data-ga-armed="${esc(key)}" aria-describedby="ga-armed-note-${a.uid}"${a.armed ? ' checked' : ''}><span>Armed (experimental)</span></label>` : '';
-  const GA_ARMED_NOTE = 'Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). Not tested on a PS5 yet. Pick vehicle weapons on the weapon wheel.';
+  const GA_ARMED_NOTE = 'Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only briefly while on the ground. Not tested on a PS5 yet.';
   const GA_WHEEL_NOTE = 'Vehicle weapons are picked on the weapon wheel: hold the weapon wheel button while in the vehicle.';
   // the notes under a call: where to call it, what a PS5 showed, the armed build (where the model has one) and the wheel
   const gaCallNotes = (X, a) => `${gaCallPs5Only()}<p class="note warn ga-call-note">${esc(GA_CALL_NOTE)}</p><p class="note ga-call-note">${esc(GA_CALL_TESTED)}</p>${gaArmedOk(X, a) ? `<p class="note ga-call-note ga-armed-note" id="ga-armed-note-${a.uid}">${esc(GA_ARMED_NOTE)}</p>` : ''}<p class="note ga-call-note ga-wheel-note">${esc(GA_WHEEL_NOTE)}</p>`;
@@ -10913,11 +10915,11 @@
   // a car whose row holds another model's slot (read() modded, slotModel: that model's label): ScooterBrothers lists it
   // under that name
   const gaCalledAs = v => v?.modded && v.slotModel ? `<span class="ga-flag is-called" title="${esc(T('ScooterBrothers lists it under this name.'))}">${esc(`Called as ${v.slotModel}`)}</span>` : '';
-  // calls on an Xbox (or a PC build's) save: the call was only ever tested on a PS5, and on an Xbox the same P-996 LAZER
-  // call that flew on two PS5s crashed the game while it was being delivered (Discord #issues, 7 Dec 2026, 1.54.0).
-  // Save Garage writes an Xbox save's vehicles exactly as a PS5 one's (xboxsave.py changes only the container), so it's
-  // the console, not the edit: plain text until an Xbox test shows a call working, and the option stays
-  const GA_CALL_PS5_ONLY = 'Tested on a PS5 only. On an Xbox, a P-996 LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.';
+  // calls on an Xbox (or a PC build's) save: the first player confirmation came on an Xbox (GitHub #195, bruhmometum,
+  // 1.56.0) that a called P-996 LAZER arrives and its weapons fire, picked on the weapon wheel, though the swap only
+  // holds while on the ground; an earlier Xbox report (Discord #issues, 7 Dec 2026, 1.54.0) had one crash while being
+  // delivered, so the note still asks for a backup. The const name is kept from when this was a PS5-only warning
+  const GA_CALL_PS5_ONLY = 'On an Xbox a player confirmed this works: a P-996 LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.';
   const gaNotPs5 = () => xboxUI() || otherPlatform(S.state?.platform?.source);
   const gaCallPs5Only = (cls = 'ga-call-note') => gaNotPs5() ? `<p class="note warn ${cls} ga-call-ps5">${esc(GA_CALL_PS5_ONLY)}</p>` : '';
   // 1.56.0 (ScooterBrothers reports: "LAZER not found", "I don't have a Banshee as an option"): say where to look in the
