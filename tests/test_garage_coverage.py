@@ -88,9 +88,9 @@ def why_not(mh, c):
         return 'garage_unseen'
     if c['noRecord']:
         return 'no_record'
-    if c.get('gameBuild'):
-        return 'game_build'
-    return None
+    if c.get('gameBuild') and not c['special']:
+        return 'game_build'                              # a game-config build (GAME VARIANTS): experimental-only
+    return None                                          # a curated special keeps its own opt-in path (the Ridgway)
 
 
 def _words(entry):

@@ -9352,7 +9352,12 @@
     for (const e of G.editionCars || []) editionOf[e.garage] = e.edition;
     const strip = t => String(t || '').replace(/^'\d+\s+/, '');
     const rank = {garage_seen: 0, edition: 1, garage_unseen: 2};
-    const base = [...G.catalogue].map(m => ({...m, text: `${m.label} ${m.name === 'patriot3' ? 'mammoth patriot' : ''} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}));
+    // a few cars carry a maker or nickname players search by that the engine label leaves off, and one shows under its
+    // full maker name: the Mammoth Patriot (patriot3) and the Hauners Ridgway (ridgway, a Military special vehicle)
+    const gaAlias = {patriot3: 'mammoth patriot', ridgway: 'hauners tank military armored'};
+    const gaFullName = {ridgway: 'Hauners Ridgway'};
+    const base = [...G.catalogue].map(m => { const label = gaFullName[m.name] || m.label;
+      return {...m, label, text: `${label} ${gaAlias[m.name] || ''} ${m.name} ${m.model} 0x${m.model} ${m.class}`.toLowerCase()}; });
     // the police look as rows of their own (1.48.0, PS5-tested): "Police Tempesta" and "Police ’19 Buffalo", which a
     // search for police finds first, each adding the model with the look picked (garage.py POLICE LOOK)
     const police = base.filter(m => m.policeLook).map(m => ({...m, label: `Police ${m.label || m.name}`, policeRow: true,
