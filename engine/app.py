@@ -113,7 +113,8 @@ def stored_signin(cfg):
 
 
 ACCOUNT = {'signin': stored_signin(CFG)}                     # the stored sign-in, or None
-G = garlic.Garlic(CFG.get('serverUrl'), DEV_KEY or (ACCOUNT['signin'] or {}).get('key'), CFG.get('proxy'))
+G = garlic.Garlic(CFG.get('serverUrl'), DEV_KEY or (ACCOUNT['signin'] or {}).get('key'), CFG.get('proxy'),
+                  install_id=None if DEV_KEY else (ACCOUNT['signin'] or {}).get('installation'))
 G.user_agent = garlic.user_agent(VERSION)                   # GitHub #190: Save Garage's own, not curl's
 
 
@@ -609,7 +610,7 @@ def load_signin():
             pass
     with LOCK:
         ACCOUNT['signin'] = a
-        G.key = DEV_KEY or (a or {}).get('key')
+        G.set_signin(DEV_KEY or (a or {}).get('key'), None if DEV_KEY else (a or {}).get('installation'))
     return a
 
 
@@ -770,8 +771,11 @@ def key_service_check():
         st = dict(key_service_state(), worker=False)
     else:
         st = key_service_state()
-    if st['ready'] and not key_fallback_ready() and not G.reachable():
-        return dict(st, ready=False, why='unreachable', seconds=None)
+    if st['ready'] and not key_fallback_ready():
+        if not G.reachable():
+            return dict(st, ready=False, why='unreachable', seconds=None)
+        if G.limited():                         # the probe got a 429: GarlicSaves is up but busy, not unreachable
+            return dict(st, ready=False, why='limited', seconds=G.limit_left())
     return st
 
 
@@ -1232,7 +1236,7 @@ def keep_signin(got):
         save_config(**{SIGNED_IN: {'workerKey': got['worker_key'], 'installationId': got['installation_id'],
                                    'username': got['username']}})
         ACCOUNT['signin'] = {'key': got['worker_key'], 'installation': got['installation_id'], 'username': got['username']}
-        G.key = DEV_KEY or got['worker_key']
+        G.set_signin(DEV_KEY or got['worker_key'], None if DEV_KEY else got['installation_id'])
 
 
 def signin_cancel():
@@ -1251,7 +1255,7 @@ def sign_out():
         signin_cancel()
         save_config(remove=(SIGNED_IN,))
         ACCOUNT['signin'] = None
-        G.key = DEV_KEY
+        G.set_signin(DEV_KEY, None)
         SIGNIN.update(status='idle', error=None, http=None, detail=None)
 
 
