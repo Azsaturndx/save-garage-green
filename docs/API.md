@@ -69,7 +69,8 @@ The whole app state, polled about once a second by the UI.
              "notes": "https://github.com/NotHGM/save-garage/releases/tag/v1.30.1", "phase": null, "skip": null, "chosen": null,
              "action": "restart", "canRestart": true, "restarting": false},
   "garlic": {"signedIn": true, "username": "name", "stored": true, "devKey": false, "refused": false,
-             "signin": {"status": "idle", "code": null, "link": null, "expiresIn": null, "error": null, "http": null}},
+             "signin": {"status": "idle", "code": null, "link": null, "expiresIn": null, "error": null, "http": null,
+                        "detail": null}},
   "garlicHealth": {"state": "busy", "kind": "keys", "seconds": 35, "minutes": 2} | {"state": "limited", "minutes": 58} | null,
   "backupService": {"available": true, "on": true}
 }
@@ -2252,6 +2253,10 @@ built-in key. `state.garlic` says where things are:
   after `expires_in` or 10 minutes, or GarlicSaves said so), `refused` (GarlicSaves turned the sign-in down),
   `bad_link` (a sign-in link that isn't an http or https address), `bad_answer` (an answer Save Garage doesn't
   understand), `not_saved` (`config.json` couldn't be written) or `internal`.
+  `detail` (1.56.0, GitHub #190), with `unreachable` only: what curl did, for **Show details** and the terminal. Lines
+  of plain English: curl's exit code, its own words, which curl and its `--version` line, and whether a proxy was used
+  and where it was set (`config.json`, or the variable's name). IP addresses, host names other than GarlicSaves', user
+  names in addresses, the device code and the proxy's address are taken out.
 
 `POST /api/signin` runs the flow in the background: `POST <server>/api/v1/device/code` with `{"name": "Save Garage"}`
 (nothing about the computer), which must answer a `device_code`, a `user_code` (letters, digits, spaces and hyphens, at
@@ -2263,8 +2268,14 @@ up to two missing answers or 5xx in a row are tried again, and an HTTP 2xx with 
 `worker_key` (16 to 512 printable characters without spaces, quotes or backslashes) and an `installation_id`, and may
 carry a `username`. Anything else ends the sign-in with the error above. Only those three fields are kept; nothing else
 GarlicSaves answers is logged or shown. These requests go without a worker key, through the same curl, proxy and
-User-Agent as every other GarlicSaves request; the key and the request bodies go to curl on its standard input, not on
+User-Agent as every other GarlicSaves request (`SaveGarage/<version> (+https://github.com/NotHGM/save-garage)` since
+1.56.0, GitHub #190; curl's own before); the key and the request bodies go to curl on its standard input, not on
 its command line.
+
+The proxy is `config.json`'s `"proxy"`, else the one the environment sets for the server's scheme, as curl picks it:
+`https_proxy` (or `HTTPS_PROXY`) for GarlicSaves. Before 1.56.0 Save Garage fell back to `http_proxy` for an HTTPS
+server, which curl itself never does, so with only `http_proxy` set Save Garage went to that proxy while curl in a
+terminal reached GarlicSaves directly (GitHub #190). curl honours `NO_PROXY` either way.
 
 The sign-in is stored as `"garlicSaves": {"workerKey", "installationId", "username"}` in `config.json` in the data
 folder, written with mode 600 (a `config.json` holding a sign-in that others can read is set back to 600 at start-up);
