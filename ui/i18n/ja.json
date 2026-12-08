@@ -6650,5 +6650,19 @@
 "Without Call it with ScooterBrothers, a plane, helicopter or military vehicle parked in a garage doesn’t show in ScooterBrothers, and it can clip and explode inside the garage.": "「ScooterBrothersで呼び出す」がないと、ガレージに置いた飛行機、ヘリコプター、軍用車両はScooterBrothersに表示されず、ガレージの中でめり込んで爆発することがあります。",
 "You already have this road car, or another vehicle is called as it, so ScooterBrothers may show two cars with this name. Pick a road car you don’t own.": "この一般車はすでに持っているか、別の乗り物がこの名前で呼び出されるため、ScooterBrothersに同じ名前の車が2台表示されるかもしれません。持っていない一般車を選んでください。",
 "Call these from a wide open area, such as a field or an empty car park, away from traffic: they are very large. If the game crashes when one is delivered, remove it under Your garages and tell us your console and where you called it.": "畑や空いた駐車場など、交通から離れた広く開けた場所で呼び出してください。とても大きい車両です。届けられるときにゲームがクラッシュしたら、「あなたのガレージ」で外して、使っている本体と呼び出した場所を教えてください。",
-"In ScooterBrothers, look for the road car’s name (for example Banshee), not the aircraft’s. Call it outside in a wide open area, away from buildings. Don’t open the garage door where it’s parked: it can explode.": "ScooterBrothersでは、航空機ではなく一般車の名前（例：Banshee）を探してください。屋外の、建物から離れた広く開けた場所で呼び出してください。駐車しているガレージの扉は開けないでください。爆発することがあります。"
+"In ScooterBrothers, look for the road car’s name (for example Banshee), not the aircraft’s. Call it outside in a wide open area, away from buildings. Don’t open the garage door where it’s parked: it can explode.": "ScooterBrothersでは、航空機ではなく一般車の名前（例：Banshee）を探してください。屋外の、建物から離れた広く開けた場所で呼び出してください。駐車しているガレージの扉は開けないでください。爆発することがあります。",
+"The cloud has a newer copy of this save than your download: the game saved after you downloaded it. Sending now would lose that newer progress.": "クラウドには、ダウンロードしたものより新しいこのセーブデータがあります。ダウンロードのあとにゲームがセーブしました。今送信すると、その新しい進行状況が失われます。",
+"Close GTA VI on your Xbox first, so it stops saving.": "まず Xbox で GTA VI を終了して、セーブが止まるようにしてください。",
+"Another device is using this save right now": "ほかのデバイスがこのセーブデータを使用中です",
+"Xbox cloud storage says another device has this save open. Usually GTA VI is still running on your Xbox or on a PC, and the save stays locked until the game closes. It isn’t a newer save.": "Xbox クラウドストレージによると、ほかのデバイスがこのセーブデータを開いています。たいていは Xbox か PC で GTA VI がまだ起動していて、ゲームを終了するまでセーブデータはロックされたままです。新しいセーブデータではありません。",
+"Close GTA VI on your Xbox (and any PC running it).": "Xbox で GTA VI を終了してください（GTA VI を起動している PC があればそちらも）。",
+"A game in Quick Resume can still hold the save. On the Xbox, press the Xbox button, highlight GTA VI, press Menu, then choose Quit.": "クイック レジュームにあるゲームもセーブデータを保持していることがあります。Xbox で Xbox ボタンを押し、GTA VI を選んでメニュー ボタンを押し、「終了」を選んでください。",
+"The connection between this computer and Xbox cloud storage failed. This is the connection, not your save.": "このコンピューターと Xbox クラウドストレージの接続に失敗しました。原因は接続で、セーブデータではありません。",
+"Check that this computer is online: open a website.": "このコンピューターがオンラインか確認してください。Web サイトを開いてみてください。",
+"Turn off a VPN or proxy, and allow Save Garage in your antivirus or firewall.": "VPN やプロキシをオフにし、ウイルス対策ソフトやファイアウォールで Save Garage を許可してください。",
+"Xbox cloud storage didn’t answer in time": "Xbox クラウドストレージが時間内に応答しませんでした",
+"Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "Save Garage が Xbox クラウドストレージに問い合わせましたが、時間内に応答がありませんでした。接続が遅いか途切れているか、Xbox クラウドストレージが今遅くなっています。",
+"Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "有線接続にするかルーターの近くに移動し、このネットワークでの大きなダウンロードや配信を一時停止してください。",
+"Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "ほかのデバイスがこのセーブデータを使用中です。Xbox で GTA VI を終了し（GTA VI を起動している PC があればそちらも）、1 分待ってからもう一度送信してください。",
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Xbox クラウドストレージが時間内に応答しませんでした。1 分待ち、できれば有線接続か強い Wi-Fi 信号を使ってから、もう一度お試しください。"
 }

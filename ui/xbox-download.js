@@ -13,6 +13,8 @@
   const ic = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   let step = 'connect', bridge, state = {}, revision = '', message = '', understood = false;
   let failure = null;   // 1.53.0: what failed, as {code, detail, log}, for the page's problem card (window.SGProblem)
+  let lastAction = null;   // 1.56.0: the action behind failure, so a card's Try again does it again (RETRYABLE)
+  const RETRYABLE = ['signin', 'download', 'upload', 'restore'];
   let requestPending = false, leaving = false;
   // Open a save from this computer (1.52.0, Pilliwinx): what /api/platform/inspect said of the file, folder or zip
   // (info), the save of it to use (save), the slot of this account to replace (container), and the read in progress
@@ -167,8 +169,11 @@
     const jobErr = j?.kind?.startsWith('xbox-')&&j.status==='error' ? {code:j.error?.code||'xbox_cloud_failed',detail:j.error?.detail,log:j.log||[]} : null;
     const e = err || failure || jobErr || (message && step==='send' ? {code:'xbox_cloud_failed',detail:message} : null);
     if(!e)return '';
+    // Try again: what failed, again (the action that set failure, else the failed job's kind); never for a place error
+    const act = err ? null : failure ? lastAction : jobErr ? j.kind.slice(5) : null;
+    const retry = RETRYABLE.includes(act) ? [act, 'Try again'] : null;
     if(!P)return `<p class="sgxb-status sgxb-status--error" role="alert">${ic('danger')}${esc(errors[e.code]||message||errors.xbox_cloud_failed)}</p>${errorDetails()}`;
-    return P.card(e,{level,ctx:{kind:'xbox',errText:c=>errors[c]||bridge?.errText?.(c)||(c==='xbox_cloud_failed'&&message)||errors.xbox_cloud_failed}});
+    return P.card(e,{level,ctx:{kind:'xbox',retry,errText:c=>errors[c]||bridge?.errText?.(c)||(c==='xbox_cloud_failed'&&message)||errors.xbox_cloud_failed}});
   }
   function errorText() {
     if(message)return message;
@@ -191,7 +196,7 @@
     if(action==='next'){if(understood)go('signin');return;}
     if(['upload','send-edits'].includes(action)){await send(false);return;}
     if(action==='restore'){await send(true);return;}
-    requestPending=true;message='';failure=null;bridge.refresh();
+    requestPending=true;message='';failure=null;lastAction=action;bridge.refresh();
     try {
       if(action==='keys'){await bridge.request('/api/xbox/keys',{fetch:true});return;}
       let body={};
@@ -258,7 +263,7 @@
     // nothing to send: said on the Send back step, next to the button, before the warning about closing the game
     if(!restore&&nothingToSend()){message='';step='send';bridge.refresh();return;}
     if(!window.confirm(T(UPLOAD_WARNING)+'\n\n'+T(CONFIRM_EXTRA)))return;
-    message='';failure=null;step='send';
+    message='';failure=null;step='send';lastAction=restore?'restore':'upload';
     requestPending=true;bridge.refresh();
     try {
       if(!restore&&cloud().editorActive)await bridge.save();
@@ -299,6 +304,8 @@
     xbox_cloud_changed:'The cloud save changed after you downloaded it. Download it again, redo your edits, then send.',
     xbox_service_busy:'Xbox cloud storage is busy or down right now. Wait a few minutes, then try again.',
     xbox_network:'Save Garage couldn’t reach Xbox cloud storage. Check your internet connection, VPN or firewall, then try again.',
+    xbox_cloud_locked:'Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.',
+    xbox_cloud_timeout:'Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.',
     xbox_windows_arm:'The Xbox app’s sign-in didn’t start for Save Garage on this Windows on ARM PC. Install the latest Windows updates, update the Xbox app and Gaming Services in the Microsoft Store, restart the PC, then try again. If it still fails, use a PC with an Intel or AMD processor.'
   };
   document.addEventListener('click', e=>{
