@@ -395,7 +395,9 @@ def apply(b, edits):
     outfits.py's ({'lucia': [outfit ids] | 'all', 'jason': ...}, the Wardrobe's Saved outfits); 'storyHair' is
     storyhair.py's ({'lucia': {'style': hex, 'colour': 'story' | 'keep'}}, the Wardrobe's Story hairstyles); 'tattoos' is
     tattoos.py's ({'add': [{'owner': 'lucia' | 'jason', 'item': hex}], 'remove': [...]}, the Wardrobe's Tattoos); 'barber' is barber.py's
-    ({'lucia': {'style': hex, 'colour': hex, ...}, 'jason': {...}}, the Wardrobe's Barber); 'fixInventory'
+    ({'lucia': {'style': hex, 'colour': hex, ...}, 'jason': {...}}, the Wardrobe's Barber); 'nails' is nails.py's
+    ({'lucia': {'manicure': hex | 'none', 'pedicure': hex | 'none'}, 'jason': {...}}, the Wardrobe's nail salon: keep one
+    nail polish the character owns, or take them off); 'fixInventory'
     is invrepair.py's ({'characters': ['lucia', 'jason']}, run before everything else); 'gunGear' is gungear.py's
     ({'remove': [{'owner', 'gun', 'item', 'kit'}], 'reset': [{'owner', 'gun'}]}, the Wardrobe's Weapon parts: items
     taken out from under a gun, run after the repair and before the rest); 'completion' holds
@@ -445,6 +447,10 @@ def apply(b, edits):
         import items
         b, rlog = _step('removeItems', items.remove, b, edits['removeItems'])
         log += rlog
+    if edits.get('nails'):                            # the nail salon (nails.py, experimental): keep one manicure/pedicure
+        import nails                                  # row (taking the others out) or take them all out, through items.remove
+        b, nlog = _step('nails', nails.apply, b, edits['nails'])
+        log += nlog
     if edits.get('removeClothing'):                   # take owned garments back out of the wardrobe (removeclothes.py, #129, experimental)
         import removeclothes
         b, rlog = _step('removeClothing', removeclothes.apply, b, edits['removeClothing'])
