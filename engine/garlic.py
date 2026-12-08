@@ -18,6 +18,14 @@ NOWIN = 0x08000000 if os.name == 'nt' else 0
 # GarlicSaves takes at most so many jobs a minute from each worker key. A rate limit that comes without a Retry-After is
 # taken to last this many seconds.
 RATE_WINDOW = 60
+# The installation ID GarlicSaves gives this installation at sign-in (_credentials) is sent back on every request that
+# carries the worker key, in this header, beside X-Worker-Key, so GarlicSaves can tell its owner's installations apart
+# and apply per-install budgets (garlicsaves.com/api/docs: "Install ID header: X-Installation-Id ... beside the key").
+# It is sent only when we have one and is NOT required today: GarlicSaves logs a missing installation header "for
+# compatibility" rather than rejecting it (docs). TODO: when GarlicSaves starts enforcing it (403 installation_required
+# for worker keys), a sign-in must be made to carry one and a request without one must be treated as needing a new
+# sign-in; today a key with no stored installation id still works exactly as before.
+INSTALL_HEADER = 'X-Installation-Id'
 
 # The sign-in: GarlicSaves' device authorisation, adapted from GarlicTransfer 0.4.0 (electron/device_auth.cjs, GPL-3.0).
 DEVICE_NAME = 'Save Garage'     # what GarlicSaves calls this installation: the app's name, nothing about the computer
@@ -563,9 +571,12 @@ class Garlic:
     # GarlicSaves still gets each job too after FailoverGarlic.PRIMARY_DELAY, and one it takes ends this at once.
     OUTAGE_BACKOFF = 600
 
-    def __init__(self, server=None, key=None, proxy=None):
+    def __init__(self, server=None, key=None, proxy=None, install_id=None):
         self.server = (server or DEFAULT_SERVER).rstrip('/')
         self.key = key or None                  # the worker key: from the sign-in (engine/app.py), None while signed out
+        # the installation ID GarlicSaves gave at sign-in, sent as INSTALL_HEADER beside the key when there is one (safe
+        # today, not required). None, or when it isn't a value GarlicSaves could have given (INSTALL_RE), so none goes out.
+        self.install_id = install_id if (install_id and INSTALL_RE.fullmatch(install_id)) else None
         # the proxy: config.json's "proxy" (engine/app.py), else the one the environment sets for the server's scheme
         self.proxy_from = 'config.json' if proxy else None
         if proxy is None:
@@ -603,6 +614,19 @@ class Garlic:
             except Exception:
                 pass
 
+    def set_signin(self, key, install_id=None):
+        """Use this worker key, and the installation ID GarlicSaves gave with it, from now on. The two are set together
+        so the installation header (INSTALL_HEADER) a request carries always belongs to the key it carries: a key with no
+        installation id (a development key, or a sign-in from before installation ids) sends none, exactly as before."""
+        self.key = key or None
+        self.install_id = install_id if (self.key and install_id and INSTALL_RE.fullmatch(install_id)) else None
+
+    def _note_limit(self, wait):
+        """Record that GarlicSaves answered 429: it is limiting this sign-in's requests until limited_until (its
+        Retry-After `wait` in seconds, or RATE_WINDOW when it gave none), kept across a restart (LimitStore)."""
+        self.limited_until = time.monotonic() + (RATE_WINDOW if wait is None else wait)
+        self._keep('limited', self.limited_until)
+
     @staticmethod
     def detect_proxy(server=DEFAULT_SERVER, with_source=False):
         """The proxy the environment sets for the server's scheme, as curl picks it: https_proxy (or HTTPS_PROXY) for an
@@ -634,6 +658,8 @@ class Garlic:
             if not valid_key(k):
                 raise NotSignedIn()
             conf.append('header = "X-Worker-Key: %s"' % k)
+            if self.install_id:                 # beside the key, so GarlicSaves can tell this install apart (INSTALL_HEADER)
+                conf.append('header = "%s: %s"' % (INSTALL_HEADER, self.install_id))
         if data is not None:
             conf.append('data-raw = "%s"' % data.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n'))
         cmd = [self.curl, '-q', '-sS', '-m', str(timeout if stall else timeout - 10), '-D', '-', '-w', r'\n%{http_code}', '-K', '-',
@@ -653,15 +679,22 @@ class Garlic:
             err = (err.replace(k, '<worker key>') if k else err)[:400]
             raise NetworkError('network: ' + err[:200], r.returncode, err)
         out, _, code = r.stdout.rpartition(b'\n')
-        headers, m = {}, self.HEAD.match(out)
+        headers, out = self._parse_headers(out)
+        return (int(code) if code.strip().isdigit() else 0), headers, out
+
+    @classmethod
+    def _parse_headers(cls, out):
+        """The last response's headers as a dict with lower-case names, and the body after them. out is curl's -D -
+        output: one or more header blocks (a proxy CONNECT answer or a 100 Continue may come first) then the body."""
+        headers, m = {}, cls.HEAD.match(out)
         while m:                                # the last response's headers count
             headers = {}
             for line in m.group(0).splitlines()[1:]:
                 name, colon, value = line.partition(b':')
                 if colon:
                     headers[name.strip().lower().decode('latin-1')] = value.strip().decode('latin-1')
-            out = out[m.end():]; m = self.HEAD.match(out)
-        return (int(code) if code.strip().isdigit() else 0), headers, out
+            out = out[m.end():]; m = cls.HEAD.match(out)
+        return headers, out
 
     def _refusal(self, status, headers, body):
         """Raise the GarlicRefused an answer stands for: RateLimited (429, which also starts limited()), KeyDisabled (401,
@@ -669,8 +702,7 @@ class Garlic:
         the key refused()) or BadRequest (400). Any other answer returns; a 2xx clears refused()."""
         if status == 429:
             wait = retry_after(headers.get('retry-after'))
-            self.limited_until = time.monotonic() + (RATE_WINDOW if wait is None else wait)
-            self._keep('limited', self.limited_until)
+            self._note_limit(wait)
             raise RateLimited(status, wait)
         if status == 401 or status == 403 and _json_object(body):
             self.refused_key = self.key
@@ -705,14 +737,28 @@ class Garlic:
             raise GarlicError('bad response: HTTP %d, %s' % (status, headers.get('content-type', 'no content type')[:40]))
 
     def reachable(self):
+        """Whether GarlicSaves answers at all, for key_service_check and backend_reachable: a direct GET of its home
+        page, with no worker key, no job and no key request. True when it answers 200, and also when it answers 429: a
+        429 means GarlicSaves is up but busy (it is applying backpressure to drain its queue), not down, so it must never
+        read as unreachable. A 429 here is recorded as the rate limit GarlicSaves announced (_note_limit, honouring its
+        Retry-After), so the key service then reads busy with the wait left, not unreachable. Any other answer, or none
+        at all (no connection, a timeout, a 5xx), is not reachable."""
         try:
-            cmd = [self.curl, '-q', '-sS', '-m', '10', '-o', os.devnull, '-w', '%{http_code}', '-A', self.user_agent]
+            cmd = [self.curl, '-q', '-sS', '-m', '10', '-o', os.devnull, '-D', '-', '-w', r'\n%{http_code}', '-A', self.user_agent]
             if self.proxy:
                 cmd += ['-x', self.proxy]
             r = subprocess.run(cmd + [self.server + '/'], capture_output=True, timeout=15, env=curl_env(), creationflags=NOWIN)
-            return r.stdout.strip() == b'200'
         except Exception:
             return False
+        if r.returncode != 0:
+            return False
+        out, _, code = r.stdout.rpartition(b'\n')
+        status = int(code.strip()) if code.strip().isdigit() else 0
+        if status == 429:
+            headers, _body = self._parse_headers(out)
+            self._note_limit(retry_after(headers.get('retry-after')))
+            return True
+        return status == 200
 
     # How often a job's status is checked: every 1.5 s at first, then less often the longer it has waited in the queue,
     # since a long wait means a long queue at GarlicSaves, where every check is one more request to answer. At most every
