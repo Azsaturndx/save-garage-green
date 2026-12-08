@@ -2225,6 +2225,12 @@ def slot_items(slot):
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['barber'] = None
             out['errors']['barber'] = repr(e)[:200]
+        try:                                    # the nail salon: Lucia's manicure and pedicure now, and the sets she owns (nails.py)
+            import nails
+            out['nails'] = nails.read(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['nails'] = None
+            out['errors']['nails'] = repr(e)[:200]
         return out
     return cached(('items', slot['file']), build)
 
@@ -3328,6 +3334,10 @@ def patch_edits(body):
         if not isinstance(body['barber'], dict):
             raise ValueError('barber must be an object')
         edits['barber'] = body['barber']
+    if body.get('nails'):                       # the nail salon: keep one manicure/pedicure, or take them off (nails.py, experimental)
+        if not isinstance(body['nails'], dict):
+            raise ValueError('nails must be an object')
+        edits['nails'] = body['nails']
     if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')

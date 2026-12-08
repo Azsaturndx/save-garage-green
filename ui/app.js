@@ -3263,6 +3263,7 @@
     if (a.storyHair && typeof a.storyHair === 'object') d.storyHair = JSON.parse(JSON.stringify(a.storyHair));   // saved with a story hairstyle
     for (const op of ['add', 'remove']) for (const p of a.tattoos?.[op] || []) (d.tattoos ||= {})[`${p.owner}:${p.item}`] = {owner: p.owner, item: p.item, op};   // saved with tattoos
     if (a.barber && typeof a.barber === 'object' && bbCount(a.barber)) d.barber = bbEdit(a.barber);   // saved with Barber picks
+    if (a.nails && typeof a.nails === 'object' && nlCount(a.nails)) d.nails = nlEdit(a.nails);   // saved with nail salon picks
     if (a.garage) gaMerge(d, a.garage, true);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
@@ -3330,6 +3331,7 @@
                            ...(shCount(d.storyHair) ? {storyHair: shEdit(d.storyHair)} : {}),
                            ...(ttCount(d.tattoos) ? {tattoos: ttEdit(d.tattoos)} : {}),
                            ...(bbCount(d.barber) ? {barber: bbEdit(d.barber)} : {}),
+                           ...(nlCount(d.nails) ? {nails: nlEdit(d.nails)} : {}),
                            ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
                            ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {}),
                            ...(consCount(d.missingAmmo) ? {missingAmmo: JSON.parse(JSON.stringify(d.missingAmmo))} : {}),
@@ -3396,7 +3398,7 @@
     + (Array.isArray(g?.standout) ? g.standout.length : 0);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
                          + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + rmCount(d.removeItems) + rcCount(d.removeClothes) + ggCount(d.gunGear) + (d.fixVariants ? 1 : 0) + gaCount(d.garage)
-                         + shCount(d.storyHair) + ttCount(d.tattoos) + bbCount(d.barber) + fiCount(d.fixInventory)
+                         + shCount(d.storyHair) + ttCount(d.tattoos) + bbCount(d.barber) + nlCount(d.nails) + fiCount(d.fixInventory)
                          + consCount(d.consumables) + consCount(d.missingAmmo) + ofCount(d.outfits) + eqCount(d.equip) + oeCount(d.outfitEditor);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
@@ -3416,7 +3418,7 @@
   const rcKey = r => [...(r?.all || [])].sort().join(',') + '/' + rmKey(r);    // Remove owned clothing ({all, remove}), the same way
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
     + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + rmKey(e?.removeItems) + '|' + rcKey(e?.removeClothing) + '|' + ggKey(e?.gunGear) + '|' + gaSig(e?.garage)
-    + '|' + stable(shEdit(e?.storyHair)) + '|' + ttKey(e) + '|' + stable(bbEdit(e?.barber))
+    + '|' + stable(shEdit(e?.storyHair)) + '|' + ttKey(e) + '|' + stable(bbEdit(e?.barber)) + '|' + stable(nlEdit(e?.nails))
     + '|' + gunsKey(e?.consumables) + '|' + gunsKey(e?.missingAmmo) + '|' + ofKey(e?.outfits) + '|' + stable(eqEdit(e?.equip)) + '|' + stable(oeEdit(e?.outfitEditor)) + '|' + (e?.fixVariants === true ? 'v' : '') + '|' + [...(e?.fixInventory?.characters || [])].sort().join(',');          // consumables' and missing ammo's picks have the guns' shape {who: [ids]}; outfits add {who: {add, clear}}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
@@ -3434,7 +3436,7 @@
     const out = {...d};
     for (const k of DRAFT_PARTS) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     if (out.fixInventory != null && !Array.isArray(out.fixInventory)) delete out.fixInventory;
-    for (const k of ['garage', 'storyHair', 'tattoos', 'barber', 'removeClothes', 'gunGear']) if (out[k] != null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) delete out[k];
+    for (const k of ['garage', 'storyHair', 'tattoos', 'barber', 'nails', 'removeClothes', 'gunGear']) if (out[k] != null && (typeof out[k] !== 'object' || Array.isArray(out[k]))) delete out[k];
     try { norm(draftList(out)); editCount(out, ''); } catch { return null; }
     return out;
   }
@@ -6279,7 +6281,7 @@
       ['weapons', 'Weapons & gear', 'gun', 'Weapons and parts for your guns', nf.format(wepAvail), wepStaged],
       ['outfits', 'Saved outfits', 'hanger', 'Ready-made and story outfits', nf.format(outfitAvail), outfitStaged],
       ['editor', 'Outfit editor', 'sliders', 'Make your own outfit in 3D', edCount, edStaged],
-      ['barber', 'Barber', 'scissors', 'Hairstyles, colours and beards', '', bbStaged(s.file, who)],
+      ['barber', 'Barber & salon', 'scissors', 'Hairstyles, colours, beards and nails', '', bbStaged(s.file, who) + nlStaged(s.file, who)],
       ['tools', 'Tools & hair', 'wrench', 'Hair and repairs', tools.avail ? nf.format(tools.avail) : '', tools.staged],
     ];
     return `<nav class="ga-tabs wd-tabs wd3-tabs" role="tablist" aria-label="Wardrobe sections">${tabs.map(([id, label, icon, line, count, staged]) => `
@@ -7034,9 +7036,92 @@
     const skipped = c.skipped?.length ? `<p class="note">${esc(c.skipped.length === 1 ? 'One look isn’t stored the way the game writes it, so it is left as it is. The others are changed.' : `${nf.format(c.skipped.length)} looks aren’t stored the way the game writes them, so they are left as they are. The others are changed.`)}</p>` : '';
     const story = who === 'lucia' && draftOf(s.file).storyHair?.lucia?.style ? `<p class="note">${esc('A story hairstyle is picked under Tools & hair. Picking a hairstyle or hair colour here replaces that pick.')}</p>` : '';
     return intro + how + head + several + skipped + story + BB_KINDS[who].map(k => bbSection(s, who, k, R, c, on)).join('')
-      + `<p class="note">${esc('After loading the save, check the hair, save in the game, load again, and visit a barber once to check it still works.')}</p>`;
+      + `<p class="note">${esc('After loading the save, check the hair, save in the game, load again, and visit a barber once to check it still works.')}</p>`
+      + `<div class="nl-stage">${wdNailsStage(s, who)}</div>`;
   }
   function bbStaged(file, who) { return Object.keys(bbEdit(draftOf(file).barber)[who] || {}).length; }
+
+  // ---- The nail salon (engine/nails.py, 1.56.0, experimental): Lucia's manicure (fingernails) and pedicure (toenails).
+  // A game-written save keeps one nail polish row per slot; "Add everything" filled the slot with every polish Save
+  // Garage knew (all owned, none applied), which is why the salon showed them "all bought and applied". The picks are
+  // d.nails = {who: {kind: id | 'none'}}: keep only the one nail polish the character owns (taking the others out,
+  // engine nails.py -> items.remove), or take them all out ('none', natural nails). The nails on offer are the ones the
+  // character owns in this save: the catalogue has no game-written nail polish to add, so a new set is bought in the game.
+  const NL_KINDS = ['manicure', 'pedicure'];
+  const NL_HEAD = {manicure: 'Fingernails', pedicure: 'Toenails'};
+  const NL_LINE = {manicure: {lucia: 'Fingernails (Lucia)', jason: 'Fingernails (Jason)'}, pedicure: {lucia: 'Toenails (Lucia)', jason: 'Toenails (Jason)'}};
+  const NL_PAGE = 24;
+  function nlEdit(x) {
+    const ok = v => v === 'none' || (typeof v === 'string' && /^[0-9a-f]{8}$/.test(v));
+    return Object.fromEntries(Object.entries(x || {}).filter(([w]) => w === 'lucia' || w === 'jason')
+      .map(([w, v]) => [w, Object.fromEntries(Object.entries(v || {}).filter(([k, id]) => NL_KINDS.includes(k) && ok(id)))])
+      .filter(([, v]) => Object.keys(v).length));
+  }
+  function nlCount(x) { return Object.values(nlEdit(x)).reduce((a, v) => a + Object.keys(v).length, 0); }
+  function nlStaged(file, who) { return Object.keys(nlEdit(draftOf(file).nails)[who] || {}).length; }
+  const nlRow = (R, who, kind, id) => (R?.characters?.[who]?.kinds?.[kind]?.rows || []).find(x => x.id === id);
+  const nlName = r => r && (gnLocal(r.id) || r.name) || (r ? '0x' + r.id.toUpperCase() : '');
+  function nlReview(x, file) {
+    const R = S.items[file]?.nails;
+    return Object.entries(nlEdit(x)).flatMap(([w, v]) => Object.entries(v).map(([k, id]) => {
+      const kinds = R?.characters?.[w]?.kinds?.[k];
+      const cur = kinds?.applied ? nlName(nlRow(R, w, k, kinds.applied)) : '';
+      return {label: NL_LINE[k][w], value: cur, newValue: id === 'none' ? T('Natural (no polish)') : nlName(nlRow(R, w, k, id))};
+    }));
+  }
+  function nlSection(s, who, kind, R, c, on) {
+    const W = S.wd, d = draftOf(s.file), pick = d.nails?.[who]?.[kind] || '', k = c.kinds?.[kind] || {rows: [], count: 0, applied: null};
+    const appliedRow = k.applied ? nlRow(R, who, kind, k.applied) : null;
+    const now = appliedRow ? `<p class="bb-now"><span>${esc(T('Applied now:'))}</span> <b data-no-i18n>${esc(nlName(appliedRow))}</b></p>`
+      : k.count ? `<p class="bb-now note">${esc(k.count === 1 ? 'One nail polish owned, which the salon applies.' : `${nf.format(k.count)} nail polishes owned, none marked applied. Keep the one you want; the salon applies it.`)}</p>`
+      : `<p class="bb-now note">${esc('No nail polish in this save: natural, unpolished nails.')}</p>`;
+    const radio = (id, checked, label) => `<label class="bb-col${checked ? ' on' : ''}"><input type="radio" class="sg-radio" name="nl-${who}-${kind}" data-nl="${kind}" data-nl-who="${who}" data-nl-id="${esc(id)}" ${checked ? 'checked' : ''} ${on ? '' : 'disabled'}><span class="bb-col-nm">${esc(label)}</span></label>`;
+    const keep = `<li>${radio('', !pick, T('Keep as it is'))}</li>`;
+    const none = k.count ? `<li>${radio('none', pick === 'none', T('Remove (natural nails, no polish)'))}</li>` : '';
+    // the owned nail polishes to keep: only shown when there is more than one (nothing to choose from with a single row)
+    const q = (W[`nlQ_${kind}`] || '').toLowerCase().split(/\s+/).filter(Boolean);
+    let rows = k.count > 1 ? k.rows.filter(r => q.every(w => (nlName(r) + ' ' + r.id).toLowerCase().includes(w))) : [];
+    const total = rows.length, lim = W[`nlLim_${kind}`] || NL_PAGE;
+    if (pick && pick !== 'none' && !rows.slice(0, lim).some(r => r.id === pick)) { const p = rows.find(r => r.id === pick); if (p) rows = [p, ...rows.filter(r => r !== p)]; }
+    const opts = rows.slice(0, lim).map(r => `<li>${radio(r.id, pick === r.id, nlName(r))}${r.applied ? `<span class="sub">${esc(T('Has it now'))}</span>` : ''}</li>`).join('');
+    const more = total > lim ? `<div class="row"><button type="button" class="btn small quiet" data-act="nl-more" data-nl="${kind}">${esc(`Show more (${nf.format(total - lim)} left)`)}</button></div>` : '';
+    const tools = k.count > 1 ? `<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="${esc(T('Search nail polishes'))}" aria-label="${esc(T('Search nail polishes'))}" value="${esc(W[`nlQ_${kind}`] || '')}" data-nl-q="${kind}" autocomplete="off"></span></div>` : '';
+    const choose = k.count > 1 ? `<p class="note">${esc('Keep one of the sets this save holds, and take the rest out.')}</p>${tools}` : '';
+    return `<section class="group bb-sec nl-sec" aria-labelledby="nl-h-${who}-${kind}"><div class="section-head"><h3 id="nl-h-${who}-${kind}">${esc(NL_HEAD[kind])}</h3></div>${now}${choose}
+      <ul class="bb-cols nl-cols">${keep}${none}${opts}</ul>${more}</section>`;
+  }
+  function wdNailsStage(s, who) {
+    const R = S.items[s.file]?.nails, c = R?.characters?.[who];
+    const intro = wd3Intro('sparkles', 'Keep the one nail polish you want and take the rest off, or go back to natural, unpolished nails. A save the game wrote keeps one nail polish; a save with every nail polish added can stop the salon working.');
+    const how = wd3Fold('wd3-nails-how', 'How it works', `<p>The game’s salon keeps exactly one nail polish for the fingernails and one for the toenails. “Add everything” in older versions put every nail polish Save Garage knew into the save, all owned and none applied, which is why they showed as bought and can stop the salon changing them. This keeps the one set you pick and takes the others out, or takes them all out for natural, unpolished nails.</p>
+        <p>The nail polishes you can keep are the ones this save already holds. Save Garage has never seen the game’s own nail polishes in a game-written save, so it can’t add a new one here: buy the one you want at the salon in the game. Nothing is added, no code is made up: only nail polish rows are taken out, the same way the Remove button works.</p>
+        <p>Not tested on a PS5 yet. After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works. Keep a backup of your save.</p>`);
+    if (!R) return intro + `<div class="callout">${esc('The nail salon can’t read this save.')}</div>`;
+    if (!c || c.problem) return intro + how + wd3Problem({title: who === 'jason' ? 'Jason’s nails can’t be read in this save' : 'Lucia’s nails can’t be read in this save',
+      what: esc(ERR.save_layout_changed), fix: esc('Load a save the game wrote, then try again.')});
+    const d = draftOf(s.file), on = wdExp() || !!nlCount(d.nails);
+    const head = `<div class="bb-head">${riskTag('experimental')}${on ? '' : `<p class="note">${esc(WD_EXP_GO)}</p>`}</div>`;
+    const any = NL_KINDS.some(k => (c.kinds?.[k]?.count || 0) > 0);
+    if (!any) return intro + how + head + `<p class="note">${esc(`${whoName(who)} has no nail polish in this save: natural, unpolished nails already. Buy a manicure at the salon in the game to change them.`)}</p>`;
+    return intro + how + head + NL_KINDS.map(k => nlSection(s, who, k, R, c, on)).join('')
+      + `<p class="note">${esc('After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.')}</p>`;
+  }
+  function onNails(a, el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const W = S.wd;
+    if (a === 'nl-more') { const k = el.dataset.nl; W[`nlLim_${k}`] = (W[`nlLim_${k}`] || NL_PAGE) + NL_PAGE * 3; wdRender(true); return; }
+    const d = draftOf(s.file), who = el.dataset.nlWho, kind = el.dataset.nl, id = el.dataset.nlId;
+    if (!['lucia', 'jason'].includes(who) || !NL_KINDS.includes(kind)) return;
+    if (id) ((d.nails ||= {})[who] ||= {})[kind] = id;
+    else if (d.nails?.[who]) {
+      delete d.nails[who][kind];
+      if (!Object.keys(d.nails[who]).length) delete d.nails[who];
+      if (!nlCount(d.nails)) delete d.nails;
+    }
+    wdRender(true);
+    $(`[data-nl="${CSS.escape(kind)}"][data-nl-who="${CSS.escape(who)}"][data-nl-id="${CSS.escape(id || '')}"]`)?.focus({preventScroll: true});
+  }
   function onBarber(el) {
     const s = slotOf(S.slot);
     if (!s) return;
@@ -7079,6 +7164,7 @@
         <li><span>Put on or take off an item by its code, untested places too:</span> ${go('tools', 'Tools & hair')}</li>
         <li><span>More than one hairstyle in one edit:</span> ${go('clothing', 'Clothing & style')} <span>(Hair)</span></li>
         <li><span>Change hairstyles, hair colours and beards:</span> ${go('barber', 'Barber')}</li>
+        <li><span>Keep one nail polish and take the rest off, or go natural:</span> ${go('barber', 'Barber & salon')}</li>
         <li><span>Add guns a character doesn’t have (they go to the car’s trunk):</span> ${go('weapons', 'Weapons & gear')}</li></ul>` : ''}
     </div>`;
   }
@@ -17274,6 +17360,7 @@
       .concat(shReview(d.storyHair, s.file))
       .concat(ttReview(d.tattoos, s.file))
       .concat(bbReview(d.barber, s.file))
+      .concat(nlReview(d.nails, s.file))
       .concat((d.fixInventory || []).map(k => { const R = S.items[s.file]?.invRepair?.characters?.find(x => x.key === k);
         return {label: k === 'lucia' ? 'Inventory fixed (Lucia)' : 'Inventory fixed (Jason)', value: '', newValue: R?.changes ? R.changes.rows + R.changes.items + (R.changes.orphans || 0) + (R.changes.reparented || 0) : 'yes'}; }))
       .concat(d.fixVariants && S.items[s.file]?.variantStates?.garments ? [{label: 'Owned garments shown in the wardrobe', value: '', newValue: S.items[s.file].variantStates.garments}] : []);
@@ -18075,6 +18162,7 @@
       $(a === 'bb-src' ? `[data-act="bb-src"][data-src="${CSS.escape(S.wd.bbSrc)}"]` : '[data-act="bb-more"]')?.focus({preventScroll: true});
       return;
     }
+    if (a === 'nl-more') { onNails(a, b); return; }   // the nail salon: the next page of owned nail polishes
     if (a.startsWith('wd-')) {                  // Wardrobe and gear
       const s = slotOf(S.slot), W = S.wd, d = draftOf(S.slot);
       if (!s || !WDX) return;
@@ -18694,6 +18782,13 @@
         const n = $('[data-bb-q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
       return;
     }
+    if (el.dataset?.nlQ !== undefined) {             // the nail salon's owned-polish search (per kind)
+      clearTimeout(oeTimer);
+      const kind = el.dataset.nlQ;
+      oeTimer = setTimeout(() => { S.wd[`nlQ_${kind}`] = el.value; S.wd[`nlLim_${kind}`] = NL_PAGE; const pos = el.selectionStart; wdRender(true);
+        const n = $(`[data-nl-q="${CSS.escape(kind)}"]`); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250);
+      return;
+    }
     if (el.dataset?.rcQ !== undefined) {             // Remove owned clothing's search
       clearTimeout(oeTimer);
       oeTimer = setTimeout(() => { S.wd.rcQ = el.value; S.wd.rcLimit = RC_PAGE; const pos = el.selectionStart; wdRender(true);
@@ -18889,6 +18984,7 @@
       if (m && s) m.innerHTML = ttList(s, S.wd.who);
     }
     if (el.dataset.bb !== undefined && el.type === 'radio') onBarber(el);   // the Barber
+    if (el.dataset.nl !== undefined && el.type === 'radio') onNails('nl-pick', el);   // the nail salon
     if (el.dataset.gunsExp !== undefined) {        // the Guns tab's Experimental switch (this browser): adding guns
       gunsExpSet(el.checked);
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
