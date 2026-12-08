@@ -325,6 +325,55 @@ class Consent(unittest.TestCase):
             self.assertFalse(app.pool_crypt_allowed())
 
 
+class DeleteStepGate(unittest.TestCase):
+    """IH1: the Send-back "safe to delete your PS5 save" gate (key_service_check -> key_fallback_ready) must NOT promise
+    keys on pool keys-consent alone. The pool is best-effort and fails safe to GarlicSaves, and PoolWorker.available()
+    only checks a token exists, never that a keys worker is online, so consent is no guarantee keys can be obtained. The
+    gate must exclude the pool and fall through to the GarlicSaves reachability probe. The own-worker and maintainer
+    relay behaviour is unchanged."""
+
+    def setUp(self):
+        import app
+        self.app = app
+        self.health = garlic.Health()
+        pool = object()                 # a pool keys service exists (official build) but nothing is reachable
+        self.ctx = [unittest.mock.patch.object(app, 'OWN', None),
+                    unittest.mock.patch.object(app, 'LOCAL_WORKER', None),
+                    unittest.mock.patch.object(app, 'POOL_KEYS', pool),
+                    unittest.mock.patch.dict(app.RELAY, {'r': None}),
+                    unittest.mock.patch.object(app.G, 'health', self.health),
+                    unittest.mock.patch.object(app.G, 'limited_until', 0.0),
+                    unittest.mock.patch.dict(app.CFG, {app.POOL_SETTING: {'keys': True}}, clear=False)]
+        for c in self.ctx:
+            c.__enter__()
+        self.addCleanup(lambda: [c.__exit__(None, None, None) for c in reversed(self.ctx)])
+
+    def test_pool_keys_consent_alone_does_not_make_the_gate_ready(self):
+        app = self.app
+        self.assertTrue(app.pool_keys_allowed())            # consent is on
+        self.assertFalse(app.key_fallback_ready())          # yet the pool is not a ready key fallback on consent alone
+        # GarlicSaves unreachable and nothing else can serve: the gate must NOT say ready, it reports unreachable
+        with unittest.mock.patch.object(app.G, 'reachable', return_value=False):
+            self.assertEqual(app.key_service_check(), {'ready': False, 'why': 'unreachable', 'seconds': None})
+
+    def test_with_garlicsaves_reachable_the_gate_is_ready_as_before(self):
+        app = self.app
+        with unittest.mock.patch.object(app.G, 'reachable', return_value=True):
+            self.assertEqual(app.key_service_check(), {'ready': True, 'why': None, 'seconds': None})
+
+    def test_pool_consent_does_not_hide_a_busy_garlicsaves(self):
+        app = self.app
+        self.health.keys(30.0, in_time=False)               # GarlicSaves' last key request: "no worker free"
+        self.assertEqual(app.key_service_check()['why'], 'busy')
+
+    def test_the_maintainer_relay_still_makes_the_gate_ready(self):
+        # unchanged #200 behaviour: a non-own maintainer key relay with the backup switch on is a ready key fallback
+        app = self.app
+        with unittest.mock.patch.object(app, 'LOCAL_WORKER', object()), \
+                unittest.mock.patch.object(app, 'key_backup_allowed', return_value=True):
+            self.assertTrue(app.key_fallback_ready())
+
+
 class Routing(unittest.TestCase):
     def test_order_and_failover(self):
         # the first open member that answers wins; one that cannot serve hands on to the next
