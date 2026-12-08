@@ -54,7 +54,9 @@ The whole app state, polled about once a second by the UI.
     "editedAt": "2026-12-06T05:50:21Z" | null,        // 1.52.0: the time an edited save now carries (Load Game lists it): see below
     "recovered": false,                               // holds a file from this computer (a recovery)
     "changes": [{"kind": "bank", "from": 5000, "to": 85000}],
-    "applied": {"money": [], "ammo": [], "stats": []} | null
+    "applied": {"money": [], "ammo": [], "stats": []} | null,
+    "decrypt": "waiting" | "queued" | "running" | "failed",   // 1.56.0: only on a save not decrypted yet, see below
+    "decryptError": {"code": "garlic_unavailable", "detail": "…", "until": 1795651200}   // with "failed"
   }],
   "job": {"id": 3, "kind": "download", "status": "running", "stage": "need_power", "needPower": true,
           "progress": {"files": 2, "total": 5} | null, "hint": null, "error": null, "wait": null, "log": [], "backup": [],
@@ -132,6 +134,18 @@ slot, so `sizeLimit` is `null` for them.
 `editedAt` (1.52.0) is set when Save edits has encrypted the save: the time its game header was given then
 (app.date_edited, encsave.newer_chives), so the game lists the edited save as its newest. Before 1.52.0 an edited save
 kept the time of the save it was made from, and the game took it as older than any save it wrote after it.
+
+Decrypt on demand (1.56.0). A download decrypts one save, the one the page opens first (the Autosave, else the highest
+manual save), unless a copy decrypted before can be used (this download's own, or the slot cache's for the same image),
+and one more in the background, the save the player is likely to open next (the newest of the others), while only one
+is decrypted. Every other save is listed with `decrypt: "waiting"`, its `file`, `inner` and `savedAt` (from the PS5's
+header of the file) and no `subtitle`, `items` or `draftKey` yet, and is decrypted when it is opened:
+`POST /api/decrypt-slot` with `{"file": "<save>", "selectionId": "…"}` answers the state at once, the save `queued`,
+then `running`, then a save like any other. One that can't be read moves to `skipped`, as at a download; any other
+problem (GarlicSaves down or limiting, the sign-in) leaves it `failed` with `decryptError` (the codes a job ends with),
+and the same request asks again. At most two saves are decrypted at a time; one the player opened goes first. A save
+not decrypted yet is `bad_slot` to every request that reads or edits a save. Before 1.56.0 every story save was
+decrypted at each download: up to 16 decrypt jobs.
 
 `savedAt` is when the PS5 last wrote the save, the time its own list of saved data shows: ISO 8601 in UTC, to the
 second (the page shows it in the computer's time zone), or `null` when it isn't known (engine/savetimes.py).
@@ -567,7 +581,7 @@ save has them: the send-back didn't land, a cloud copy or another save replaced 
 
 Check my saves for cloud problems (engine/cloudcheck.py, 1.51.0): what an older send-back left in the saves of the
 open download that a PS Plus cloud copy fails on (CE-100028-1). Nothing is changed. `{"slots": [...], "flagged",
-"fixable", "totalBytes", "fullSetBytes"}`; each slot has `file`, `kind` (`manual` or `autosave`), `imageBytes` (the
+"fixable", "totalBytes", "fullSetBytes", "waiting"}` (`waiting`, 1.56.0: saves not decrypted yet, so not checked); each slot has `file`, `kind` (`manual` or `autosave`), `imageBytes` (the
 downloaded image), `normalBytes` (the game's own: 8 MiB, the Autosave 20 MiB), `declaredBytes` (what its param.sfo
 declares), `allocation` (`ok`, `repair`, `mismatch` or `unchecked`, as encsave.check_allocation), `saveFileBytes` and
 `packedBytes` (the save file's length and about what the 1.49.0 room gives it), `repacked` (already edited or
@@ -880,13 +894,14 @@ World tab sets the levels in it).
 | `/api/pair/settings` | `{"remember": true \| false}` | Saves `rememberPairing` in `config.json` (default `true`; `false` stores pairings in a private temp folder deleted on exit) and returns the updated state |
 | `/api/backup/settings` | `{"on": true \| false}` | Lets Save Garage's backup service step in when GarlicSaves can't do a decrypt, encrypt or re-sign, or is slow to (`true`, the default; see `backupService` above), or keeps it out (`false`, saved as `"backupService": false` in `config.json`); returns `backupService` |
 | `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
-| `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
-| `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that still has undecrypted story saves (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |
+| `/api/download` | optional `{"reuse": true}` | Downloads and backs up the GTA VI saves, and decrypts the one the page opens first (`reuse`: see [Download reuse](#download-reuse); the others: see decrypt on demand under the state above) |
+| `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that has no story save decrypted yet (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |
+| `/api/decrypt-slot` | `{"file": "sdimg_…", "selectionId": "…"}` | 1.56.0: decrypts a save of the open download that isn't decrypted yet, in the background (not a job); answers the state. See decrypt on demand under the state above. `bad_slot` for a save not in the download, `selection_changed` for another download |
 | `/api/choose-account` | `{"owner": "<account id>", "title": "<title id>"}` | Answers the download's question when the PS5 has more than one GTA VI save folder (several accounts, or one account with GTA VI from two store regions, issue #159): while the job's stage is `choose_account`, `job.accounts` lists one `{id, name, title, region, savedAt}` per account and title ID (`region` as in `state.titleCopy`, `savedAt` when the PS5 last wrote that folder or `null`) and only those pairs are accepted. `title` may be left out when that account has one. Only that one save folder is downloaded, edited and sent back |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"], "options": {"challenges": true, "basePar": true}}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats`. When every stunt of a kind is done, the county counters of Progress > Stunts too (stunt jumps 55 / 17 / 13 / 16 / 29 and under-the-bridge flights 67 / 35 / 32 / 17 / 51 for Vice-Dale, Mariana, Leonard, Lummox and Kelly). `options`, each off unless `true` and not on the page yet: `challenges` (stunt jumps done with their challenge: `completionstate` 3, `stuntjumpchallengescompleted.stuntjumps` and, once all 130 are, its county rows; as the game writes them, not tested on a PS5 through this code) and `basePar` (experimental: base jumps under par time, `completionstate` 3, `partimecompleted` and `partimescompleted.basejumps`; no base jump played in the owner's saves). No best-run times or distances are written. Another key or a value that isn't a boolean is dropped |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
-| `/api/cloud-fix` | `{"files": ["sdimg_…", …], "selectionId": "…"}` | Check my saves for cloud problems (1.51.0): re-packs the named saves of the open download, each one the check (`GET /api/cloud-check`) flags and can fix, for PS Plus cloud (CE-100028-1). Each is encrypted again from its decrypted folder with its save file unchanged, through the send-back's own steps (room to stay packed, 1.49.0; param.sfo declaring the image, 1.50.0), and is then ready to send back like an edit (`readyToUpload`, its `changes` one line, "Re-packed for PS Plus cloud"). A job: `{"job": id}`, stages `repacking`, `encrypting`, `importing`, `ready_to_upload`. Refused with `cloud_not_fixable`, before anything is encrypted, when a save isn't flagged, is already edited or re-packed, or has a problem a re-pack can't fix; `selection_changed` for another download |
-| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "missingAmmo": {...}, "outfits": {...}, "garage": {...}, "fixVariants": true, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `missingAmmo` ordinary ammo types to add at a full load (below), `outfits` the Wardrobe and gear section's saved outfits (below), `garage` the Garage section's cars and properties (below), `fixVariants: true` makes the weapon variants the characters own equippable (their unlock state to 15, as above; for saves an older version added variants to; refused with `save_unlock_layout` when the lists aren't as expected), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes. A `slot` that isn't open is refused with `bad_slot` before any job starts (1.53.0) |
+| `/api/cloud-fix` | `{"files": ["sdimg_…", …], "selectionId": "…"}` | Check my saves for cloud problems (1.51.0): re-packs the named saves of the open download, each one the check (`GET /api/cloud-check`) flags and can fix, for PS Plus cloud (CE-100028-1). Each is encrypted again from its decrypted folder with its save file unchanged, through the send-back's own steps (room to stay packed, 1.49.0; param.sfo declaring the image, 1.50.0), and is then ready to send back like an edit (`readyToUpload`, its `changes` one line, "Re-packed for PS Plus cloud"). A job: `{"job": id}`, stages `repacking`, `ready_to_upload` (1.56.0: the encrypt itself runs at the send-back). Refused with `cloud_not_fixable`, before anything is encrypted, when a save isn't flagged, is already edited or re-packed, or has a problem a re-pack can't fix; `selection_changed` for another download |
+| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "missingAmmo": {...}, "outfits": {...}, "garage": {...}, "fixVariants": true, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, keeps it ready to send (1.56.0: it is encrypted when it is sent back). `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `missingAmmo` ordinary ammo types to add at a full load (below), `outfits` the Wardrobe and gear section's saved outfits (below), `garage` the Garage section's cars and properties (below), `fixVariants: true` makes the weapon variants the characters own equippable (their unlock state to 15, as above; for saves an older version added variants to; refused with `save_unlock_layout` when the lists aren't as expected), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes. A `slot` that isn't open is refused with `bad_slot` before any job starts (1.53.0) |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
 | `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet (bank, Family Savings, bed stash or a character's cash), at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `missingAmmo` edit keeps, per character, the ordinary ammo types that save's character doesn't carry yet (`"all"` becomes those ids). An `outfits` edit keeps, per character, the outfits whose slot is empty in that save (`"all"` becomes those ids); one it has already is dropped, one whose slot holds another outfit there is named in `skipped` (`slot_in_use`, with a `count`), and a save whose saved outfits are laid out otherwise is named with `outfits_layout`. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. A Standout add needs a new explicitly chosen garage spot, so it is left out with `standout_needs_spot`. Its `plates` aren't copied (they name one save's own cars); a car added with a `plate` keeps it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none, or `{"slot": "…", "selectionId": "…"}` | Puts the original saves back, ready to send. With `slot`, only that save's original goes back and only its edits are forgotten (its `applied` and `changes`); the other saves keep theirs, and `job.slotFile` names it. A `slot` that isn't in the open download is refused with `bad_slot`, and a `selectionId` that isn't the open one's with `selection_changed` |
@@ -897,7 +912,7 @@ World tab sets the levels in it).
 | `/api/open-history` | `{"session": "…"}` | Opens an earlier download of the PS5 chosen, or a recovery copy of one |
 | `/api/open-backup-slot` | `{"backup": "…", "name": "…"}` | Opens a save of a download on its own, before a PS5 is chosen |
 | `/api/recover-slot?file=…&source=…&selectionId=…` | The decrypted file | Starts a `recover` job: the file into that save of the open download |
-| `/api/upload` | none | Starts sending the save back to the PS5 |
+| `/api/upload` | none | Starts sending the save back to the PS5 (1.56.0: refused at once with `key_service_busy` while `state.keyService` isn't ready) |
 | `/api/cancel` | none | Stops the current task |
 | `/api/quit` | none | Closes Save Garage (refused while a transfer is running) |
 | `/api/update/check` | none | Checks GitHub for a new version now, in the background (a check less than 10 s after the last one, or while one runs, is skipped). Answers `state.update` |
@@ -927,8 +942,25 @@ by as much. The stats are found by these names in the save's stats; a save that 
 `idx` is always the row as the save was downloaded: the ammo edits and the cash edits go in before the bank and Family
 Savings edits, since the BuckMe limit fix takes rows out of the inventory and the rows after them move. Errors
 come back as HTTP 409 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/retry-decrypt`, `/api/patch`,
-`/api/patch-many` and `/api/upload` go through GarlicSaves and are refused with `not_signed_in` until Save Garage is
-signed in.
+`/api/patch-many`, `/api/upload` and `/api/decrypt-slot` go through GarlicSaves and are refused with `not_signed_in`
+until Save Garage is signed in.
+
+Encrypt once, at send time (1.56.0). `/api/patch`, `/api/patch-many`, `/api/cloud-fix` and a recovery keep the edited
+save on this computer (stages `patching` or `repacking`, then `ready_to_upload`), with the checks the encrypt needs run
+then (`enc_bad_layout`, `enc_cow_layout`); nothing goes to GarlicSaves. `/api/upload` encrypts every save edited since
+it was last encrypted, once, as it starts: its first stages are `encrypting` and `importing` (with `job.slotFile`, and
+`job.slotIndex` and `job.slotCount` for several saves), and `job.encrypts` says how many saves it encrypts (0: it
+starts at `preparing`). An encrypt that fails ends the send-back there, naming the save, before anything goes to the
+PS5; a save encrypted and imported isn't encrypted again when the send-back is tried again. `slots[].cloudRisk` is
+known once the save is encrypted.
+
+### GarlicSaves' rate limit across a restart (1.56.0)
+
+A rate limit GarlicSaves announced (HTTP 429 and its Retry-After), the span in which the backup goes first after a long
+queue or an outage, and the key relay's pause after GarlicSaves was too busy are kept in `garlic-limits.json` in the data
+folder, as the wall-clock time each ends, and taken up again when Save Garage starts, so a restart doesn't ask
+GarlicSaves again during a limit. Read back, each is cut to its own longest span from now (an hour, ten minutes, two
+minutes), so a wrong clock can't keep Save Garage from GarlicSaves for longer. Only times are kept.
 
 ### GET /api/pending-decrypt
 
@@ -972,8 +1004,18 @@ all after 5 s is sent again half a second later, up to twice without counting as
 GarlicSaves has answered none of them, and never with less than 5 s left: the unanswered one stays open, so a job it
 made after all is still used (#173). At most four requests go out in all. Its status is checked once a second (a check
 with no answer after 5 s is asked again), and asking stops when the transfer code stops waiting (after 30 s), at most
-42 s on. When two derivations in a row gave no keys in time, the relay asks GarlicSaves nothing for 120 s and holds the
-PS5's next tries unsent. A decrypt, encrypt or re-sign job's status is checked every 1.5 s for its first 30 s, every 3 s
+42 s on. When two derivations in a row gave no keys in time, the relay asks GarlicSaves nothing for 30 s (120 s before
+1.56.0: about four of the PS5's own tries, every half minute or so, went unasked) and holds the PS5's next tries unsent.
+With a fallback for the keys, GarlicSaves gets one request per derivation that it answers (1.56.0), the fallback being
+the hedge; requests it doesn't answer at all are still sent again as above.
+
+Before a send-back (1.56.0). `state.keyService` is `{"ready", "why", "seconds"}`: `why` is `paused` (the relay's pause
+above), `limited` (a rate limit GarlicSaves announced) or `busy` (GarlicSaves' newest key request, at most 3 minutes ago,
+got no keys in time), `seconds` what is left of a pause or limit. Nothing is sent to find out. `GET /api/key-check`
+answers the same and, when that is ready, whether GarlicSaves answers at all (`why: "unreachable"`, its home page only).
+The Send back step asks it before it shows the delete step, and shows a card instead while the keys can't come, with
+the time left; `/api/upload` ends at once with `key_service_busy` then, before anything is encrypted or sent. Ready
+whenever the keys can come from elsewhere. A decrypt, encrypt or re-sign job's status is checked every 1.5 s for its first 30 s, every 3 s
 until 2 minutes, then every 5 s.
 
 Otherwise a timeout gets its code from when it came and from what GarlicSaves' key service did: `power_timeout` while
@@ -2372,7 +2414,7 @@ preview, stunt edits, cancel, quit, the network check and the update controls is
 
 A file goes back to a PS5 in a save of one of its downloads: with that download open,
 `POST /api/recover-slot?file=<save>&source=<file name>&selectionId=…`, with the file as `application/octet-stream`,
-starts a `recover` job (stages `recover_check`, `encrypting`, `importing`, `ready_to_upload`). The file must be a story
+starts a `recover` job (stages `recover_check`, `ready_to_upload`; the save is encrypted at the send-back, 1.56.0). The file must be a story
 save that fits the save's image, with nothing after its JSON but zero bytes (any number: the game writes 2 to 17, the GarlicSaves website's decrypts
 thousands), and
 moving progress between the Autosave and a manual save needs `confirmTypeChange=1`. It goes in with the game's zero

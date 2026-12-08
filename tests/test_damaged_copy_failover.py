@@ -90,6 +90,7 @@ class DownloadDecrypt(Base):
                 patch.object(app, 'W', self.router(g, b)), patch.object(app, 'BACKUP', b):
             try:
                 app.job_retry_decrypt()
+                app.decrypts_idle(10)
             finally:
                 self.job = dict(app.JOB)
             return list(app.STATE['slots']), list(app.STATE['skipped'])

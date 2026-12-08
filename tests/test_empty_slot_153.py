@@ -135,6 +135,7 @@ class Download(unittest.TestCase):
         self.addCleanup(td.cleanup)
         self.root = Path(td.name)
         self.job = {'status': 'running', 'log': [], 'backup': [], 'crypto': {}}
+        self.open = []
 
     def text(self):
         return '\n'.join(l['m'] if isinstance(l, dict) else str(l) for l in self.job['log'])
@@ -152,6 +153,9 @@ class Download(unittest.TestCase):
                 patch.object(app, 'W', w), patch.object(app, 'BACKUP', b):
             try:
                 app.job_retry_decrypt()
+                for name in self.open:                  # 1.56.0: saves not decrypted yet, opened on the page
+                    app.request_decrypt(name)
+                app.decrypts_idle(10)                   # and the one decrypted in the background after a download
             finally:
                 self.job = dict(app.JOB)
             return [s['file'] for s in app.STATE['slots']], [(s['file'], s['why']) for s in app.STATE['skipped']]
@@ -178,6 +182,7 @@ class Download(unittest.TestCase):
 
     def test_a_damaged_save_leaves_the_others_to_edit(self):
         g, b = FakeGarlic({SARC0: ISSUE_11}), Backup({SARC0: ISSUE_11})
+        self.open = [SARC0]                     # decrypted on demand (1.56.0): when it is opened, it moves to skipped
         slots, skipped = self.download([AUTO, SARC0, SARC1], g, b)
         self.assertEqual(sorted(slots), sorted([AUTO, SARC1]))
         self.assertEqual(skipped, [(SARC0, 'damaged')])

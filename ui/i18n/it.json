@@ -6673,5 +6673,19 @@
 "What came back from savegarage.dev isn’t the 3D models list. A network filter or a sign-in page (on public Wi-Fi, say) may have answered in its place.": "Quello che è arrivato da savegarage.dev non è l’elenco dei modelli 3D. Potrebbe aver risposto al suo posto un filtro di rete o una pagina di accesso (su un Wi-Fi pubblico, per esempio).",
 "The 3D models list from savegarage.dev didn’t load.": "L’elenco dei modelli 3D da savegarage.dev non è stato caricato.",
 "This PC seems to be offline, so the 3D models list from savegarage.dev didn’t load.": "Questo PC sembra offline, quindi l’elenco dei modelli 3D da savegarage.dev non è stato caricato.",
-"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "Se savegarage.dev si apre nel tuo browser, consenti Save Garage e msedgewebview2.exe (la vista web dell’app per Windows) nel firewall o nell’antivirus."
+"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "Se savegarage.dev si apre nel tuo browser, consenti Save Garage e msedgewebview2.exe (la vista web dell’app per Windows) nel firewall o nell’antivirus.",
+"Decrypting this save…": "Decifratura di questo salvataggio…",
+"{0} save isn’t decrypted yet, so it wasn’t checked.": "{0} salvataggio non è ancora decifrato, quindi non è stato controllato.",
+"{0} saves aren’t decrypted yet, so they weren’t checked.": "{0} salvataggi non sono ancora decifrati, quindi non sono stati controllati.",
+"Open a save to decrypt it.": "Apri un salvataggio per decifrarlo.",
+"GarlicSaves is busy right now": "GarlicSaves è sovraccarico in questo momento",
+"Don’t delete your PS5 save yet. Try again in a few minutes.": "Non eliminare ancora il salvataggio sulla PS5. Riprova tra qualche minuto.",
+"Don’t delete your PS5 save yet.": "Non eliminare ancora il salvataggio sulla PS5.",
+"Your edits are safe in Save Garage.": "Le tue modifiche sono al sicuro in Save Garage.",
+"Save Garage asks GarlicSaves again in {0} s.": "Save Garage chiederà di nuovo a GarlicSaves tra {0} s.",
+"Save Garage asks GarlicSaves again in {0} min {1} s.": "Save Garage chiederà di nuovo a GarlicSaves tra {0} min {1} s.",
+"Checking GarlicSaves…": "Controllo di GarlicSaves…",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer.": "GarlicSaves è sovraccarico in questo momento, quindi Save Garage non ha avviato il trasferimento.",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Your edits are safe in Save Garage.": "GarlicSaves è sovraccarico in questo momento, quindi Save Garage non ha avviato il trasferimento. Le tue modifiche sono al sicuro in Save Garage.",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Don’t delete your PS5 save yet. Your edits are safe in Save Garage.": "GarlicSaves è sovraccarico in questo momento, quindi Save Garage non ha avviato il trasferimento. Non eliminare ancora il salvataggio sulla PS5. Le tue modifiche sono al sicuro in Save Garage."
 }

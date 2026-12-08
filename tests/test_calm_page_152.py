@@ -68,7 +68,7 @@ class CalmPage(unittest.TestCase):
         skip = between('const CLAMP_SKIP', ';\n')
         for part in ('.callout', '[data-job]', '.send-musts'):
             self.assertIn(part, skip)                           # safety callouts and job boxes are never shortened
-        self.assertIn("'.info, .ok, [role=\"alert\"]'", JS)      # errors stay in view
+        self.assertIn("'.info, .ok, [role=\"alert\"], .key-busy'", JS)      # errors stay in view, and (1.56.0) don't delete yet
         self.assertIn('.is-clamped {', CSS)
 
     def test_errors_put_details_under_show_details(self):

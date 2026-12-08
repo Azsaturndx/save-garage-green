@@ -46,6 +46,7 @@ class OneSlotFails(unittest.TestCase):
                 patch.object(app.G, 'decrypt', side_effect=fake_decrypt), \
                 patch.object(app, 'W', app.G):      # GarlicSaves alone, whether or not a relay token (the backup) is on this machine
             app.job_retry_decrypt()
+            app.decrypts_idle(10)               # 1.56.0: the save likely opened next, decrypted in the background
             return called, list(app.STATE['slots']), list(app.STATE['skipped'])
 
     def test_failed_autosave_is_left_out_and_the_rest_load(self):

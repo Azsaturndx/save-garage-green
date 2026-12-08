@@ -13,7 +13,10 @@ What was found: every path delivers the edited bytes (the normal path, the backu
 "Save edits to all saves", Copy to other saves, a cloud re-pack after an edit). But the edited save kept the time of the
 save it was made from (the encrypt copies chives.dat's container header), so the game took it as older than any save it
 wrote since: Continue loaded a newer, unedited save, and its next autosave went over an edited Autosave. The send-back
-now dates an edited save now (app.date_edited), as the encrypted-file and VIctory exports do."""
+now dates an edited save now (app.date_edited), as the encrypted-file and VIctory exports do.
+
+1.56.0: Save edits keeps the edited save on this computer, and the send-back encrypts it, once, as it starts
+(app.encrypt_pending): each scenario saves, then starts the send-back's encrypt (send), then checks the image."""
 import io
 import json
 import os
@@ -257,6 +260,10 @@ class Arrive(unittest.TestCase):
         self.assertEqual(app.slot_by_file(name)['editedAt'], app.savetimes.iso(h.time))     # what the Done screen shows
         return image
 
+    def send(self):
+        """What a send-back does first since 1.56.0: the saves edited since they were last encrypted, encrypted once."""
+        return app.encrypt_pending(self.dl.sess)
+
     def _write(self, image, name):
         d = Path(tempfile.mkdtemp(dir=self.dl.tmp))
         (d / name).write_bytes(image)
@@ -269,12 +276,15 @@ class Arrive(unittest.TestCase):
     def test_normal_manual_save(self):
         edits, bank = self.edit(MANUAL, 1234)
         app.job_patch(MANUAL, edits)
+        self.assertEqual(self.dl.served(MANUAL), (self.dl.sess / 'orig' / MANUAL).read_bytes())   # not encrypted yet
+        self.assertEqual(self.send(), 1)
         self.arrived(MANUAL, bank, b'garlic')
         self.assertTrue(app.slot_by_file(MANUAL)['modified'])
 
     def test_normal_autosave(self):
         edits, bank = self.edit(AUTO, 4321)
         app.job_patch(AUTO, edits)
+        self.send()
         self.arrived(AUTO, bank, b'garlic')
 
     def test_second_edit_of_the_same_save(self):
@@ -283,17 +293,21 @@ class Arrive(unittest.TestCase):
         app.job_patch(MANUAL, edits)
         edits, bank = self.edit(MANUAL, 99)
         app.job_patch(MANUAL, edits)
+        self.assertEqual(self.send(), 1)                # one encrypt for both saves of the edits
         self.arrived(MANUAL, bank)
 
     def test_the_slot_cache_never_gives_the_unedited_image(self):
         # the same edit twice: an image from the cache is the edited one, and a different edit is never a cache hit
         edits, bank = self.edit(MANUAL, 55)
         app.job_patch(MANUAL, edits)
+        self.send()
         first = self.dl.served(MANUAL)
         app.job_patch(MANUAL, edits)
+        self.send()
         self.arrived(MANUAL, bank)
         other, bank2 = self.edit(MANUAL, 56)
         app.job_patch(MANUAL, other)
+        self.send()
         self.assertNotEqual(self.dl.served(MANUAL), first)
         self.arrived(MANUAL, bank2)
 
@@ -303,6 +317,7 @@ class Arrive(unittest.TestCase):
         e3, b3 = self.edit(OTHER, 3)
         with patch.dict(app.JOB, {'slotCount': 3}):
             app.job_patch_many([(AUTO, e2), (MANUAL, e1), (OTHER, e3)])
+        self.assertEqual(self.send(), 3)
         for name, bank in ((MANUAL, b1), (AUTO, b2), (OTHER, b3)):
             self.arrived(name, bank)
 
@@ -312,6 +327,7 @@ class Arrive(unittest.TestCase):
         plus = {n: cash_of(self.dl.jsav[n]) + 777 for n in (AUTO, OTHER)}
         items = [(MANUAL, e1)] + [(n, cash_edit(self.dl.jsav[n], 777)) for n in (AUTO, OTHER)]
         app.job_patch_many(items)
+        self.send()
         self.arrived(MANUAL, b1)
         for n in (AUTO, OTHER):
             self.arrived(n, plus[n])
@@ -322,6 +338,7 @@ class Arrive(unittest.TestCase):
         import cloudcheck
         edits, bank = self.edit(MANUAL, 31)
         app.job_patch(MANUAL, edits)
+        self.send()
         sent = self.dl.served(MANUAL)
         rows = cloudcheck.check([(s['file'], s['dir'], bool(s.get('modified'))) for s in self.dl.slots],
                                 str(self.dl.sess / 'orig'), str(self.dl.sess / 'lib' / 'Saves' / OWNER / TITLE))['slots']
@@ -330,6 +347,7 @@ class Arrive(unittest.TestCase):
                              {'file': MANUAL, 'fixable': False, 'problems': [], 'repacked': True, 'flagged': False}]}
         with patch.object(app, 'cloud_check', return_value=fixable):
             app.job_repack([OTHER], 'sel')
+        self.assertEqual(self.send(), 1)                # the re-packed save only: the edited one is encrypted already
         self.assertEqual(self.dl.served(MANUAL), sent)
         self.arrived(MANUAL, bank)
         with patch.object(app, 'cloud_check', return_value=fixable), self.assertRaises(app.Fail):
@@ -349,6 +367,7 @@ class Arrive(unittest.TestCase):
         edits, bank = self.edit(MANUAL, 808)
         with patch.object(app, 'W', w):
             app.job_patch(MANUAL, edits)
+            self.send()
         self.assertEqual((g.calls, r.calls), (1, 1))
         self.arrived(MANUAL, bank, b'backup')
 
@@ -357,6 +376,7 @@ class Arrive(unittest.TestCase):
         edits, bank = self.edit(AUTO, 909)
         with patch.object(app, 'W', w):
             app.job_patch(AUTO, edits)
+            self.send()
         self.assertEqual(r.calls, 1)
         self.arrived(AUTO, bank, b'backup')
         time.sleep(0.2)                                 # GarlicSaves' try was stopped; nothing of it replaces the image
@@ -367,6 +387,7 @@ class Arrive(unittest.TestCase):
         edits, bank = self.edit(MANUAL, 606)
         with patch.object(app, 'W', w):
             app.job_patch(MANUAL, edits)
+            self.send()
         self.arrived(MANUAL, bank, b'garlic')
         time.sleep(2.5)                                 # the backup's late result is thrown away, never imported
         self.arrived(MANUAL, bank, b'garlic')
@@ -379,8 +400,30 @@ class Arrive(unittest.TestCase):
         e2, b2 = self.edit(AUTO, 6)
         with patch.object(app, 'W', w), patch.dict(app.JOB, {'slotCount': 2}):
             app.job_patch_many([(MANUAL, e1), (AUTO, e2)])
+            self.send()
         self.arrived(MANUAL, b1)
         self.arrived(AUTO, b2)
+
+    def test_saving_again_and_again_encrypts_once_at_the_send_back(self):
+        # 1.56.0: three Save edits of one save while trying things out, then the send-back: one encrypt (before: three)
+        calls = []
+        real = self.ps5.worker.encrypt
+
+        def encrypt(*a, **kw):
+            calls.append(a[0])
+            return real(*a, **kw)
+        bank = None
+        with patch.object(self.ps5.worker, 'encrypt', side_effect=encrypt):
+            for plus in (10, 20, 30):
+                edits, bank = self.edit(MANUAL, plus)
+                app.job_patch(MANUAL, edits)
+            self.assertEqual(calls, [])
+            self.assertTrue(app.encrypt_pending_path(self.dl.sess, MANUAL).is_file())
+            self.assertEqual(self.send(), 1)
+            self.assertEqual(self.send(), 0)            # a send-back tried again: nothing to encrypt again
+        self.assertEqual(len(calls), 1)
+        self.assertFalse(app.encrypt_pending_path(self.dl.sess, MANUAL).is_file())
+        self.arrived(MANUAL, bank)
 
 
 class Dating(unittest.TestCase):

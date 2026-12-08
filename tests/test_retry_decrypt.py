@@ -136,11 +136,12 @@ class RetryDecryptTest(unittest.TestCase):
                 })
 
                 app.job_retry_decrypt()
+                app.decrypts_idle(10)           # 1.56.0: the save the page opens now, the next likely one in the background
                 self.assertEqual(app.STATE['session'], str(sess))
                 self.assertEqual(app.STATE['entryId'], 44)
                 self.assertEqual(app.STATE['user'], {'id': '22222222', 'name': 'SecondUser'})
                 self.assertEqual([s['file'] for s in app.STATE['slots']], ['sdimg_SAVEDATASARC0002', 'sdimg_sce_sdmemory'])
-                self.assertEqual(len(decrypted_paths), 2)
+                self.assertEqual([p.name for p in decrypted_paths], ['sdimg_sce_sdmemory', 'sdimg_SAVEDATASARC0002'])
                 self.assertTrue(all('22222222' in str(p) for p in decrypted_paths))
 
                 # Once loaded/decrypted, pending-decrypt clears
@@ -163,7 +164,7 @@ class RetryDecryptTest(unittest.TestCase):
             with patch.object(app, 'DATA', root), patch.dict(app.STATE, state):
                 self.assertEqual(request('GET', '/api/pending-decrypt'), (200, {'pending': None}))
 
-    def test_reuses_already_decrypted_slot_on_partial_retry(self):
+    def test_reuses_already_decrypted_slot(self):
         jsav = make_jsav()
         now_name = time.strftime('%Y%m%d-%H%M%S')
         with tempfile.TemporaryDirectory() as td:
@@ -188,14 +189,22 @@ class RetryDecryptTest(unittest.TestCase):
                      'readyToUpload': False, 'user': None, 'entryId': None, 'title': None, 'localEdit': False}
             with patch.object(app, 'DATA', root), patch.dict(app.STATE, state), \
                     patch.object(app.G, 'reachable', return_value=True), \
-                    patch.object(app.G, 'decrypt', side_effect=fake_decrypt):
-                _, ans = request('GET', '/api/pending-decrypt')
-                self.assertEqual(ans['pending']['decryptedCount'], 1)
-                self.assertEqual(ans['pending']['slotCount'], 2)
-
-                app.job_retry_decrypt()
-                self.assertEqual(called, ['sdimg_SAVEDATASARC0002'])
-                self.assertEqual(len(app.STATE['slots']), 2)
+                    patch.object(app.G, 'decrypt', side_effect=fake_decrypt), patch.object(app, 'W', app.G):
+                # 1.56.0: a download with a save decrypted opens as it is (its other saves are decrypted on demand), so
+                # it isn't waiting to be decrypted
+                self.assertEqual(request('GET', '/api/pending-decrypt'), (200, {'pending': None}))
+                p = app._session_download_entry(sess)
+                imgs = app.transfer_files(sess / 'lib' / 'Saves' / '22222222' / 'PPSA01547')
+                with patch.object(app, 'request_decrypt') as later:
+                    app._decrypt_download(sess, sess / 'lib', p[0], p[1], p[3], p[2], imgs)
+                self.assertEqual(called, [])                        # the decrypted save is used, nothing is asked for
+                later.assert_called_once_with('sdimg_SAVEDATASARC0002', prefetch=True)   # the page's first save, next
+                slots = {s['file']: s for s in app.STATE['slots']}
+                self.assertEqual(slots['sdimg_SAVEDATASARC0001']['subtitle'], 'Slot 1')
+                app.request_decrypt('sdimg_SAVEDATASARC0002', prefetch=True)
+                app.decrypts_idle(10)
+                self.assertEqual(called, ['sdimg_SAVEDATASARC0002'])     # in the background
+                self.assertEqual([s.get('decrypt') for s in app.STATE['slots']], [None, None])
 
     def test_api_guards_and_empty_error(self):
         self.assertIn('/api/retry-decrypt', app.NEEDS_SIGNIN)

@@ -6673,5 +6673,19 @@
 "What came back from savegarage.dev isn’t the 3D models list. A network filter or a sign-in page (on public Wi-Fi, say) may have answered in its place.": "savegarage.dev에서 온 것은 3D 모델 목록이 아니에요. 네트워크 필터나 로그인 페이지(예: 공용 Wi-Fi)가 대신 응답했을 수 있어요.",
 "The 3D models list from savegarage.dev didn’t load.": "savegarage.dev의 3D 모델 목록을 불러오지 못했어요.",
 "This PC seems to be offline, so the 3D models list from savegarage.dev didn’t load.": "이 PC가 오프라인인 것 같아서 savegarage.dev의 3D 모델 목록을 불러오지 못했어요.",
-"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "브라우저에서 savegarage.dev가 열린다면 방화벽이나 백신에서 Save Garage와 msedgewebview2.exe(Windows 앱의 웹 보기)를 허용하세요."
+"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "브라우저에서 savegarage.dev가 열린다면 방화벽이나 백신에서 Save Garage와 msedgewebview2.exe(Windows 앱의 웹 보기)를 허용하세요.",
+"Decrypting this save…": "이 세이브를 복호화하는 중…",
+"{0} save isn’t decrypted yet, so it wasn’t checked.": "세이브 {0}개는 아직 복호화되지 않아 확인하지 않았어요.",
+"{0} saves aren’t decrypted yet, so they weren’t checked.": "세이브 {0}개는 아직 복호화되지 않아 확인하지 않았어요.",
+"Open a save to decrypt it.": "세이브를 열면 복호화돼요.",
+"GarlicSaves is busy right now": "지금 GarlicSaves가 혼잡해요",
+"Don’t delete your PS5 save yet. Try again in a few minutes.": "아직 PS5 세이브를 삭제하지 마세요. 몇 분 뒤에 다시 시도하세요.",
+"Don’t delete your PS5 save yet.": "아직 PS5 세이브를 삭제하지 마세요.",
+"Your edits are safe in Save Garage.": "편집한 내용은 Save Garage에 안전하게 남아 있어요.",
+"Save Garage asks GarlicSaves again in {0} s.": "Save Garage가 {0}초 뒤에 GarlicSaves에 다시 요청해요.",
+"Save Garage asks GarlicSaves again in {0} min {1} s.": "Save Garage가 {0}분 {1}초 뒤에 GarlicSaves에 다시 요청해요.",
+"Checking GarlicSaves…": "GarlicSaves 확인 중…",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer.": "지금 GarlicSaves가 혼잡해서 Save Garage가 전송을 시작하지 않았어요.",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Your edits are safe in Save Garage.": "지금 GarlicSaves가 혼잡해서 Save Garage가 전송을 시작하지 않았어요. 편집한 내용은 Save Garage에 안전하게 남아 있어요.",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Don’t delete your PS5 save yet. Your edits are safe in Save Garage.": "지금 GarlicSaves가 혼잡해서 Save Garage가 전송을 시작하지 않았어요. 아직 PS5 세이브를 삭제하지 마세요. 편집한 내용은 Save Garage에 안전하게 남아 있어요."
 }

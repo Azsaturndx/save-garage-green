@@ -6673,5 +6673,19 @@
 "What came back from savegarage.dev isn’t the 3D models list. A network filter or a sign-in page (on public Wi-Fi, say) may have answered in its place.": "savegarage.dev から返ってきたのは 3D モデル一覧ではありません。ネットワークフィルターやログインページ（公共 Wi-Fi など）が代わりに応答した可能性があります。",
 "The 3D models list from savegarage.dev didn’t load.": "savegarage.dev の 3D モデル一覧を読み込めませんでした。",
 "This PC seems to be offline, so the 3D models list from savegarage.dev didn’t load.": "この PC はオフラインのようです。そのため savegarage.dev の 3D モデル一覧を読み込めませんでした。",
-"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "ブラウザーで savegarage.dev が開ける場合は、ファイアウォールやウイルス対策ソフトで Save Garage と msedgewebview2.exe（Windows アプリの Web ビュー）を許可してください。"
+"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "ブラウザーで savegarage.dev が開ける場合は、ファイアウォールやウイルス対策ソフトで Save Garage と msedgewebview2.exe（Windows アプリの Web ビュー）を許可してください。",
+"Decrypting this save…": "このセーブデータを復号中…",
+"{0} save isn’t decrypted yet, so it wasn’t checked.": "{0}件のセーブデータはまだ復号されていないため、チェックしていません。",
+"{0} saves aren’t decrypted yet, so they weren’t checked.": "{0}件のセーブデータはまだ復号されていないため、チェックしていません。",
+"Open a save to decrypt it.": "セーブデータを開くと復号されます。",
+"GarlicSaves is busy right now": "GarlicSavesは現在混み合っています",
+"Don’t delete your PS5 save yet. Try again in a few minutes.": "PS5のセーブデータはまだ削除しないでください。数分後にもう一度お試しください。",
+"Don’t delete your PS5 save yet.": "PS5のセーブデータはまだ削除しないでください。",
+"Your edits are safe in Save Garage.": "編集内容はSave Garageに安全に保存されています。",
+"Save Garage asks GarlicSaves again in {0} s.": "Save Garageは{0}秒後にGarlicSavesにもう一度問い合わせます。",
+"Save Garage asks GarlicSaves again in {0} min {1} s.": "Save Garageは{0}分{1}秒後にGarlicSavesにもう一度問い合わせます。",
+"Checking GarlicSaves…": "GarlicSavesを確認中…",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer.": "GarlicSavesが現在混み合っているため、Save Garageは転送を開始しませんでした。",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Your edits are safe in Save Garage.": "GarlicSavesが現在混み合っているため、Save Garageは転送を開始しませんでした。編集内容はSave Garageに安全に保存されています。",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Don’t delete your PS5 save yet. Your edits are safe in Save Garage.": "GarlicSavesが現在混み合っているため、Save Garageは転送を開始しませんでした。PS5のセーブデータはまだ削除しないでください。編集内容はSave Garageに安全に保存されています。"
 }
