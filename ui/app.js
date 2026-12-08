@@ -468,7 +468,7 @@
     platform_bad_slot: 'Choose the slot of a story save.',
     xbox_keys_missing: 'This needs the key file. Set it up first.',
     xbox_keys_unknown: 'That file doesn’t hold the values Save Garage checks for, so it wasn’t kept. Choose gta6_save_tool.py from alfizari’s GTA-6-Save-decrypt.',
-    xbox_keys_download: 'The key file couldn’t be downloaded from GitHub. Check your internet connection, then try again, or load the file yourself.',
+    xbox_keys_download: 'Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.',
     xbox_verify_failed: 'The file Save Garage wrote didn’t give your save back when it was read again, so it wasn’t kept. Try again.',
     // the PS5 asked for IPv6 data, psutil couldn't be loaded and Windows' own adapter list couldn't be read (PR #18)
     adapter_query_failed: 'Windows couldn’t list this computer’s network adapters. Unzip the whole Save Garage download into a new folder and start it from there.',
@@ -2100,7 +2100,7 @@
     S.keysBusy = how; S.keysError = null; platRedraw();
     try {
       platStatus = await api('/api/xbox/keys', how === 'file' ? file : how === 'fetch' ? {fetch: true} : {forget: true});
-    } catch (e) { S.keysError = e.code || 'request_failed'; }
+    } catch (e) { S.keysError = {code: e.code || 'request_failed', detail: e.detail || ''}; }
     S.keysBusy = null; platRedraw();
     // what comes next gets the focus: the first save to open, else the key file's line, or what went wrong
     const next = S.keysError ? '[data-keys] .pb-card' : keysReady() && $('[data-found] .save:not(:disabled)') ? '[data-found] .save:not(:disabled)'

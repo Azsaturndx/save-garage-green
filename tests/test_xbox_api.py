@@ -198,6 +198,59 @@ class XboxApi(unittest.TestCase):
         self.assertEqual(self.call('POST', '/api/xbox/keys', text)[1]['error'], 'xbox_keys_unknown')   # not the game's
         self.assertEqual(self.call('POST', '/api/xbox/keys', b'{}', ctype='application/json')[1]['error'], 'bad_request')
 
+    def test_key_download_user_agent_retries_and_surfaces_the_error(self):
+        """GitHub #209: the key-file download sends Save Garage's own User-Agent (so GitHub does not turn curl away),
+        retries a transient network failure, and surfaces the exact underlying error for Show details."""
+        text = tool_text(KEYS).encode()
+        Err = app.updater.UpdateError
+        ua, gets = [], []
+
+        class FakeFetcher:
+            script = []
+
+            def __init__(self, proxy='', curl=None, user_agent=None):
+                ua.append(user_agent)
+
+            def get(self, url, limit, timeout, accept='*/*', **kw):
+                gets.append((url, limit, accept))
+                step = FakeFetcher.script.pop(0)
+                if isinstance(step, Exception):
+                    raise step
+                return step
+
+        def fetch():
+            return self.call('POST', '/api/xbox/keys', b'{"fetch": true}', ctype='application/json')
+
+        with patch.object(X, 'KEYS_FINGERPRINT', X.keys_fingerprint(KEYS)), \
+                patch.object(X, 'KEYS_SOURCE_SHA256', hashlib.sha256(text).hexdigest()), \
+                patch.object(app.updater, 'Fetcher', FakeFetcher), \
+                patch.object(app, 'XBOX_KEYS_BACKOFF', 0):
+            # a transient network failure is tried again, then the valid file is kept
+            FakeFetcher.script = [Err('network', 'curl exit 7: connection refused'), text]
+            code, s = fetch()
+            self.assertEqual((code, s['keys']), (200, True))
+            self.assertEqual(len(gets), 2)                                  # one retry after the transient failure
+            self.assertEqual(gets[0][0], X.KEYS_SOURCE_URL)
+            self.assertEqual(len(ua), 1)                                    # one fetcher, reused across the attempts
+            self.assertTrue(ua[0].startswith('SaveGarage/') and app.VERSION in ua[0])   # a proper User-Agent (#190)
+            self.call('POST', '/api/xbox/keys', b'{"forget": true}', ctype='application/json')
+            # a persistent network failure: tried XBOX_KEYS_TRIES times, then the exact curl error is surfaced
+            del gets[:]
+            FakeFetcher.script = [Err('network', 'curl exit 6: could not resolve host') for _ in range(app.XBOX_KEYS_TRIES)]
+            code, s = fetch()
+            self.assertEqual((code, s['error'], s['detail']), (409, 'xbox_keys_download', 'curl exit 6: could not resolve host'))
+            self.assertEqual(len(gets), app.XBOX_KEYS_TRIES)
+            # an oversized download is not a transient failure: no retry, and its reason is surfaced
+            del gets[:]
+            FakeFetcher.script = [Err('too_large', 'over 262144 bytes')]
+            code, s = fetch()
+            self.assertEqual((s['error'], s['detail']), ('xbox_keys_download', 'over 262144 bytes'))
+            self.assertEqual(len(gets), 1)
+            # the right file after the earlier failures is still accepted
+            del gets[:]
+            FakeFetcher.script = [text]
+            self.assertEqual(fetch()[1]['keys'], True)
+
     def test_other_computers_are_refused_even_when_allowed(self):
         h = app.H.__new__(app.H)                       # a request from the home network, which SAVEGARAGE_ALLOW may let in
         h.client_address = ('192.168.1.20', 50000)

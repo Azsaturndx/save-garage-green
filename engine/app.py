@@ -5241,13 +5241,27 @@ def own_keys_changed():
         apply_worker_setting()
 
 
+XBOX_KEYS_TRIES = 3                     # attempts for the key-file download: a transient network failure is tried again
+XBOX_KEYS_BACKOFF = 1.5                 # seconds before a retry, times the attempt number (tests set it to 0)
+
+
 def xbox_fetch_keys():
     """Only when the user asks on the page: download the published file once (HTTPS, at most 256 KiB, through the proxy
-    Save Garage uses) and keep its values when it is exactly that file. Nothing about the user or the saves goes out."""
-    try:
-        data = updater.Fetcher(G.proxy).get(xboxsave.KEYS_SOURCE_URL, xboxsave.MAX_KEY_FILE, 60, accept='text/plain')
-    except updater.UpdateError as e:
-        raise Fail('xbox_keys_download', e.code)
+    Save Garage uses, with Save Garage's own User-Agent so GitHub does not turn curl away, GitHub #190/#209) and keep
+    its values when it is exactly that file. A transient network failure is retried a couple of times; the exact curl
+    error is surfaced in the detail so a real block can be diagnosed (Show details). Nothing about the user or the saves
+    goes out, and the manual 'Load the file myself' path stays."""
+    fetcher = updater.Fetcher(G.proxy, user_agent=garlic.user_agent(VERSION))
+    data = None
+    for attempt in range(XBOX_KEYS_TRIES):
+        try:
+            data = fetcher.get(xboxsave.KEYS_SOURCE_URL, xboxsave.MAX_KEY_FILE, 60, accept='text/plain')
+            break
+        except updater.UpdateError as e:
+            if e.code == 'network' and attempt < XBOX_KEYS_TRIES - 1:
+                time.sleep(XBOX_KEYS_BACKOFF * (attempt + 1))
+                continue
+            raise Fail('xbox_keys_download', e.detail or e.code)
     if hashlib.sha256(data).hexdigest() != xboxsave.KEYS_SOURCE_SHA256:
         raise Fail('xbox_keys_unknown', 'the downloaded file is not the one expected')
     xbox_install_keys(data)

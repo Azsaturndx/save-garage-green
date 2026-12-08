@@ -6835,5 +6835,6 @@
 "Keep one of the sets this save holds, and take the rest out.": "Behalte eine der Varianten, die dieser Spielstand enthält, und entferne den Rest.",
 "After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.": "Lade den Spielstand, prüfe die Nägel, speichere im Spiel, lade erneut und besuche einmal den Salon, um zu prüfen, dass er noch funktioniert.",
 "One nail polish owned, which the salon applies.": "Ein Nagellack im Besitz, den der Salon aufträgt.",
-"Keep one nail polish and take the rest off, or go natural:": "Einen Nagellack behalten und den Rest entfernen, oder natürlich:"
+"Keep one nail polish and take the rest off, or go natural:": "Einen Nagellack behalten und den Rest entfernen, oder natürlich:",
+"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage konnte die Schlüsseldatei nicht von GitHub herunterladen. Versuche es gleich noch einmal oder wähle „Datei selbst laden“, um sie aus einer heruntergeladenen Kopie zu setzen. Details anzeigen enthält den genauen Fehler."
 }
