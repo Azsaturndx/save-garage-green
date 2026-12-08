@@ -45,17 +45,27 @@ levels, the 100% checklist and more.
   PS5 so far, so the app marks the rest "Experimental, not tested yet". On macOS and Linux an Xbox save goes one way:
   sending it back to an Xbox needs Windows. See [Other platforms](#other-platforms-experimental).
 
-Run it on your own Windows, macOS or Linux computer in one of two ways: **in your web browser** (the web-based
-downloads, for all three) or as a **desktop app** in its own window (an installer for Windows 10 and 11, and a .dmg for
-macOS, notarised by Apple).
-
 > [!IMPORTANT]
 > Official releases come only from this repository's [Releases](https://github.com/NotHGM/save-garage/releases) page,
 > and every one since 1.30.0 is signed with Save Garage's release key. Copies and builds published anywhere else are
 > not made or checked by NotHGM. The website, [savegarage.dev](https://savegarage.dev), links only to those releases
 > and shows [how to check a download](https://savegarage.dev/safety#verify).
+>
+> Save Garage will never ask you to paste a PowerShell command or run a script. Anyone who tells you to is not Save
+> Garage: don't do it, and report them.
 
 <p align="center"><img src="assets/screens/editor-overview.png" alt="The Overview of a save: Lucia and Jason with their strength, cardio and focus levels as rings and the cash they carry, and the BuckMe bank card" width="88%"></p>
+
+## Download
+
+Save Garage comes only from the official [Releases](https://github.com/NotHGM/save-garage/releases/latest) page or from
+**[savegarage.dev/download](https://savegarage.dev/download)**. Run it on your own Windows, macOS or Linux computer in
+one of two ways: **in your web browser** (the web-based downloads, for all three) or as a **desktop app** in its own
+window (an installer for Windows 10 and 11, and a .dmg for macOS, notarised by Apple).
+
+New here? Read [Before you start](#before-you-start), then follow [How to use it](#how-to-use-it) or the illustrated
+[guide on savegarage.dev](https://savegarage.dev/guide). Start small: change a little, send it back and check it loads
+before you change more.
 
 ## What's new in 1.51.0
 
@@ -147,7 +157,7 @@ the compendium, and unlocked every outfit for both characters. Click any shot to
 
 ## Contents
 
-- **Using it:** [What's new in 1.51.0](#whats-new-in-1510) · [What you can change](#what-you-can-change) ·
+- **Using it:** [Download](#download) · [What's new in 1.51.0](#whats-new-in-1510) · [What you can change](#what-you-can-change) ·
   [Vehicles](#vehicles) · [Other platforms](#other-platforms-experimental) · [Before you start](#before-you-start) ·
   [How to use it](#how-to-use-it)
 - **Privacy and updates:** [What leaves your computer](#what-leaves-your-computer) ·
@@ -1028,6 +1038,9 @@ The app also links to **[xbox-cloud-save-downloader](https://github.com/ardax12/
 
 ### Contributors
 
+Save Garage is built and run by HGM, together with the contributors below who open pull requests and share their
+testing. Thank you to everyone who has sent in a fix, a save or a console test.
+
 | Contributor | What they did | Pull requests and issues |
 |---|---|---|
 | **[bacedgod](https://github.com/bacedgod)** | The export for Garlic Manager on a jailbroken PS5, and the first Xbox save loaded on a PS5. | [#109](https://github.com/NotHGM/save-garage/pull/109) |
@@ -1040,6 +1053,9 @@ The app also links to **[xbox-cloud-save-downloader](https://github.com/ardax12/
 | **[Tushar49](https://github.com/Tushar49)** | Taking off items the game keeps outside the outfit, from the Outfit editor, and room for 60 garments in one outfit. | [#114](https://github.com/NotHGM/save-garage/pull/114), [#115](https://github.com/NotHGM/save-garage/pull/115) |
 | **[Zhiuannnn](https://github.com/Zhiuannnn)** | Handing a GarlicSaves save job that stays queued or times out to the backup service, instead of ending with an internal error. | [#122](https://github.com/NotHGM/save-garage/pull/122) |
 | **slaysohard** (on Discord) | The fully unlocked save used to research garages, clothing, properties, the bank tier and the full map. | |
+
+A special thank-you to **PxrpXO** for her work on and testing of Save Garage
+([TikTok](https://www.tiktok.com/@pxrpelina)). If you visit, please be kind and respectful, and don't spam her.
 
 The research, saves, reports and tests behind Save Garage, and where its artwork, fonts and icons come from, are
 credited in [CREDITS.md](CREDITS.md).
