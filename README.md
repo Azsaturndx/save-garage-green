@@ -160,7 +160,7 @@ the compendium, and unlocked every outfit for both characters. Click any shot to
 - **Using it:** [Download](#download) · [What's new in 1.51.0](#whats-new-in-1510) · [What you can change](#what-you-can-change) ·
   [Vehicles](#vehicles) · [Other platforms](#other-platforms-experimental) · [Before you start](#before-you-start) ·
   [How to use it](#how-to-use-it)
-- **Privacy and updates:** [What leaves your computer](#what-leaves-your-computer) ·
+- **Privacy and updates:** [Safety and security](#safety-and-security) · [What leaves your computer](#what-leaves-your-computer) ·
   [Signing in to GarlicSaves](#signing-in-to-garlicsaves) · [Use your own jailbroken PS5](#use-your-own-jailbroken-ps5) ·
   [Updates](#updates)
 - **Help:** [Good to know](#good-to-know) · [Troubleshooting](#troubleshooting) · [Linux notes](#linux-notes) ·
@@ -551,6 +551,27 @@ The same steps with pictures, and a fix for every error message, are in the
 Start small: change a couple of things, send the save back and check it loads before you change more. If a save
 won't load, delete it on the PS5, click **Put the originals back** and send again.
 
+## Safety and security
+
+Save Garage is **free and open source** under the GPL-3.0, so anyone can read exactly what it does. It comes from one
+place only: the [Releases](https://github.com/NotHGM/save-garage/releases) page here, or
+[savegarage.dev](https://savegarage.dev). It will never ask you to paste a command into PowerShell or a terminal, and
+there is no script to run by hand. A zip, a "build" or an installer posted anywhere else, or anything that tells you to
+run a command, is not from NotHGM and may be malware. See [how to check a download](https://savegarage.dev/safety#verify).
+
+**Your PlayStation Network password is never asked for.** For a PS5 save you approve a one-time GarlicSaves device
+authorisation on GarlicSaves' own site; Save Garage never sees or stores your PSN sign-in. To send a PS5 save back, the
+save and the PlayStation account ID it is signed for go to the crypto service only for the moment it re-signs the save,
+held in memory, not stored and not logged (a backup at savegarage.dev may stand in only while GarlicSaves is down, and
+you can switch it off). Nothing else about you or your saves is uploaded. The full detail is in
+[What leaves your computer](#what-leaves-your-computer).
+
+**Nothing is for sale and nothing is locked.** Every feature is in the free download, and tips unlock nothing. Anyone
+selling Save Garage, a "pro" or "premium" version, or a save "with features", is not NotHGM. If something claims to be
+Save Garage and asks for a login or a command, don't run it, and if you already did, run a malware scan and change the
+passwords you used. Report fakes on the [Discord](https://discord.gg/7EMQKtMX48) or by
+[opening an issue](https://github.com/NotHGM/save-garage/issues).
+
 ## What leaves your computer
 
 Your save is encrypted with a key that never leaves the PS5, so Save Garage sends the encrypted save to the
@@ -831,6 +852,11 @@ backups or GarlicSaves sign-in.
   gear button does it (**Show owned garments in the wardrobe**). In our own played saves no owned garment is ever at
   0. Thanks to Flailes (pull request #100), whose PS5 kept the change for 138 garments; that they then show in the
   wardrobe isn't confirmed yet.
+- **You can't play as an NPC.** A GTA VI save only ever stores Lucia or Jason as the character you play, and their
+  models are built into the game with their own faces, bodies and clothing, so no save edit can turn you into an NPC.
+  Save Garage can dress a lead to look like an NPC (the Wardrobe's "Worn by other characters" pieces), but it can't
+  change who the character is. The only way to appear as an NPC is a live mod menu or trainer on a jailbroken console,
+  and that lasts only while the game runs; it isn't kept in the save. Any save sold as "play as an NPC" is faking it.
 - **Consumables go up to the most the game has been seen to save.** The save keeps no limit for them, so Save Garage
   writes the highest amounts the game wrote itself, never more: 3 Adrenaline, 5 Zombix, 40 cigarettes (two packs) and
   3 Macizo Cigars, the same for both characters in our own game saves, from the earliest on, and in two finished saves
