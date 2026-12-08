@@ -448,6 +448,35 @@ POLICE VARIANTS (add with "police": true and "variant": "<key>"; 1.50.0. Since 1
   Tempesta out, and _standout_build refuses one), and tests/test_garage_police_variants.py checks that no preset is
   offered twice (standout.BY_PRESET among the tables).
 
+MAP BLIP / PERSONAL VEHICLE (GitHub #202, MartinXJason, 1.56.0: a police Valiant Tempesta added in Police & emergency,
+  registered to Jason, parked in Paradise Garage spot 1, "arrives, drives and can be called with ScooterBrothers but
+  never shows on the map as a personal vehicle, so it can't be found when parked"; other added cars do)
+  Not a field Save Garage writes wrong, and not a field the save holds. The row a police look or variant gets is the
+  same, column for column, as a plain owned car of the same model in the same spot registered to the same character: a
+  diff of the Valiant Tempesta add against a plain Tempesta add (both "record": "donor", "owner": "jason", the same free
+  spot) differs only in the record's part words and the car's child rows, never in the vehicle row (same ItemId, SlotIds,
+  ParkingSpots, a fresh unique SerialNumber, VehicleBitSets 32 (PARKED_BITS), Owners player_jason, Properties the garage,
+  RepairCosts 0, OriginalPresets 0, both bool columns). So nothing a mapped car has is missing from the police one.
+  WHAT THE BLIP IS. The map's "find my car" blip is a character's one active personal vehicle, not every owned car. In
+  every game-written save read here (A6a, the leonida patrol save, SARC0001) exactly the car that is OUT (parent
+  vehicle_storage_personal, Properties 0, ParkingSpots 0, VehicleBitSets 0x820) is the one named by SerialNumber in
+  ScriptVehicleTracking's personal-vehicle list (0e889caa) and in the world-position list (e2508dec, which carries its
+  map position), and as that character's last-driven car (7babc747). No car parked in a garage spot is in any of those
+  lists in any save. The game writes them at runtime when the player drives a car out and it becomes the active personal
+  vehicle; a car wearing police or emergency parts is not made one, so it never gets the blip. A plain added car is the
+  same until it is driven out and the game adopts it, which is why "other added cars show on the map" and this one does
+  not: the difference is the game's runtime rule for an emergency vehicle, not anything in the save.
+  WHAT SAVE GARAGE DOES. Nothing into ScriptVehicleTracking for an added car (it only takes a removed car's serial out,
+  REMOVE CARS / pull request #86; _clean_tracking). It does not force the blip: that would mean moving the car out of its
+  garage spot into vehicle_storage_personal with a made-up world position and naming a second active personal vehicle, a
+  shape no game-written save has, and is exactly the wrong value this must not write. Instead the Police & emergency
+  section says the car is written as the owner's car but the game will not put a police or emergency vehicle on the map
+  as a personal vehicle (tests/test_garage_tempesta_map_202.py pins the row and that no tracking entry is written).
+  DISTINCT FROM THE TRACKER. This is not the advanced or integrated tracker a mod shop refuses (TRACKERS, REMOVE TRACKER,
+  TRACKER REMOVAL below): a police variant is written with no tracker word and no tracker row (VARIANT_OMITTED), and
+  nothing here adds one. The map blip is a separate, runtime-only thing, and no fix here re-adds the tracker that feature
+  removes.
+
 LIGHTS AND SIREN ("sirens": [{"key", "bar", "livery", "lights", "sound"}] for a parked car, any of the four, or "siren":
   {...} on a police add; pull request #132 by NexusRisen, 1.52.0, the roof light bar; the livery, light pattern set and
   siren sound part since 1.54.0; EXPERIMENTAL, NOT TESTED ON A PS5: only with "experimental": true)
