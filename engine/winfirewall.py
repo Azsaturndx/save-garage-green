@@ -55,6 +55,8 @@ $o.rules = @(Get-NetFirewallRule -Direction Inbound -Enabled True | ForEach-Obje
              id = [string]$_.Name; group = [string]$_.DisplayGroup; source = [string]$_.PolicyStoreSource;
              sourceType = [string]$_.PolicyStoreSourceType} })
 $o.thirdParty = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName FirewallProduct | ForEach-Object { [string]$_.displayName })
+$o.localRules = @(Get-NetFirewallProfile -PolicyStore ActiveStore | ForEach-Object { [ordered]@{name = [string]$_.Name; allow = [string]$_.AllowLocalFirewallRules} })
+$o.service = [string](Get-Service -Name mpssvc).Status
 ConvertTo-Json -InputObject $o -Depth 4 -Compress
 """
 
@@ -183,7 +185,13 @@ def evaluate(raw, program):
                        'local': src == 'local' and bool(r.get('id')), 'anyProgram': prog.lower() in ('any', ''),
                        'ports': entry['ports']})
     third = sorted({str(n) for n in _as_list(raw.get('thirdParty')) if n and 'windows' not in str(n).lower()})
+    # 1.56.0: an administrator's policy (group policy, Intune, Defender for Business) can say that only its own rules count:
+    # AllowLocalFirewallRules False on the Private profile in the active store. Rules added here are then ignored.
+    local = {str(x.get('name', '')).lower(): str(x.get('allow', '')) for x in _as_list(raw.get('localRules')) if isinstance(x, dict)}
+    service = str(raw.get('service') or '')
     return {'supported': True, 'checked': True, 'firewallOn': firewall_on, 'program': str(program),
+            'localRulesOff': local.get('private', '').lower() == 'false',
+            'serviceOff': bool(service) and service.lower() != 'running',
             'missing': missing, 'blocked': blocked, 'blockRules': listed,
             'needsRules': bool(missing or blocked),
             'public': public, 'publicMissing': public_missing,
@@ -258,30 +266,91 @@ def _powershell(command, run, timeout):
     return out.returncode
 
 
+def manual_command(program, public=False):
+    """PowerShell that adds the two rules by hand, for an administrator PowerShell window (Run as administrator), with
+    Save Garage's own program path in it: what allow() does, for when it can't (1.56.0)."""
+    out = []
+    for profile, tcp, udp in (('Private', RULE_TCP, RULE_UDP),) + ((('Public', RULE_TCP_PUBLIC, RULE_UDP_PUBLIC),) if public else ()):
+        for name, proto, port in ((tcp, 'TCP', '1004-1005'), (udp, 'UDP', '1006')):
+            out.append("New-NetFirewallRule -DisplayName %s -Direction Inbound -Action Allow -Program %s -Profile %s "
+                       "-Protocol %s -LocalPort %s -RemoteAddress LocalSubnet" % (_ps_quote(name), _ps_quote(program), profile, proto, port))
+    return '\n'.join(out)
+
+
+# why allow() couldn't add the rules (1.56.0, 0enj: "the firewall rules couldn't be added" said nothing more), for the page:
+#   path        Save Garage's program path has a character the rule can't hold (a double quote or a line break)
+#   folder      the rule script couldn't be written to Save Garage's data folder
+#   powershell  PowerShell couldn't be started (missing, or blocked by an administrator)
+#   timeout     nothing happened for 5 minutes: the permission prompt was left open
+#   elevation   Windows didn't start the elevated run at all (not the No of the prompt): an account that can't
+#               become administrator, or elevation blocked by policy
+#   policy      an administrator's policy says only its own firewall rules count, so rules added here are ignored
+#   service     the Windows Defender Firewall service isn't running, so netsh can't add rules
+#   netsh       netsh ran elevated and failed
+#   third_party another firewall is in charge and Windows Firewall didn't take the rules
+#   blocked     the rules were added, but a block rule still wins (the page lists it)
+#   unchecked   the rules may be there, but Windows didn't say (its status couldn't be read)
+#   missing     netsh said yes, but the rules still aren't there
+FAIL_ELEVATION = 2                                # _elevated's exit code when Start-Process -Verb RunAs itself failed
+
+
 def allow(data_dir, program=None, run=subprocess.run, public=False, private=True):
     """Add the rules, elevated, after the player clicked for it: the two for private networks, and with public=True the
-    two for Public networks too. {'result': 'added'|'cancelled'|'failed', 'status': ...}"""
+    two for Public networks too. {'result': 'added'|'cancelled'|'failed', 'status': ..., 'manual': the PowerShell to do
+    it by hand, and on 'failed' 'reason': why (see above)}"""
     if not supported() and run is subprocess.run:
-        return {'result': 'failed', 'status': {'supported': False}}
+        return {'result': 'failed', 'reason': 'powershell', 'status': {'supported': False}}
     program = program or sys.executable
+    manual = manual_command(program, public)
     if '"' in program or '\n' in program or not (private or public):
-        return {'result': 'failed', 'status': status(program, run)}
+        return {'result': 'failed', 'reason': 'path', 'status': status(program, run), 'manual': manual}
     script = Path(data_dir) / 'firewall_rules.txt'
+    reason = None
     try:
         script.write_text(netsh_script(program, private, public), encoding='utf-8', newline='')
-        code = _powershell(elevate_command(script), run, 300)
-    except (OSError, subprocess.SubprocessError):
-        code = -1
-    finally:
+    except OSError:
+        reason, code = 'folder', -1
+    if reason is None:
         try:
-            script.unlink()
-        except OSError:
-            pass
+            code = _powershell(elevate_command(script), run, 300)
+        except subprocess.TimeoutExpired:
+            reason, code = 'timeout', -1
+        except (OSError, subprocess.SubprocessError):
+            reason, code = 'powershell', -1
+    try:
+        script.unlink()
+    except OSError:
+        pass
     now = status(program, run)
     if code == CANCELLED:
-        return {'result': 'cancelled', 'status': now}
-    ok = now.get('checked') and not now.get('missing') and not now.get('blocked') and not (public and now.get('publicMissing'))
-    return {'result': 'added' if code == 0 and ok else 'failed', 'status': now}
+        return {'result': 'cancelled', 'status': now, 'manual': manual}
+    # status() reads the rules on this computer (the persistent store), so under a policy that ignores them the new rules
+    # look present while Windows doesn't use them: that is no success
+    ok = (now.get('checked') and not now.get('missing') and not now.get('blocked') and not (public and now.get('publicMissing'))
+          and not now.get('localRulesOff'))
+    if code == 0 and ok:
+        return {'result': 'added', 'status': now, 'manual': manual}
+    return {'result': 'failed', 'reason': fail_reason(reason, code, now), 'status': now, 'manual': manual}
+
+
+def fail_reason(reason, code, now):
+    """Why allow() failed (the list above), from what went wrong running it and what Windows has afterwards. A policy that
+    ignores local rules or a stopped firewall service explains a failed netsh as well as one that 'worked'."""
+    if reason:
+        return reason
+    if code == FAIL_ELEVATION:
+        return 'elevation'
+    if now.get('localRulesOff'):
+        return 'policy'
+    if now.get('serviceOff'):
+        return 'service'
+    if not now.get('checked'):
+        return 'unchecked'
+    if code != 0:
+        return 'third_party' if now.get('thirdParty') else 'netsh'
+    if now.get('blocked'):
+        return 'blocked'
+    return 'third_party' if now.get('thirdParty') else 'missing'
 
 
 def disable_blocks(ids, program=None, run=subprocess.run):

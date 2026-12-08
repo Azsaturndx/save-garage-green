@@ -13,7 +13,42 @@ Since 1.52.0, on Windows, the Pair step reads Windows Firewall's inbound rules (
 
 Since 1.53.0, when an enabled inbound Block rule covers those ports (on the Private profile, or on the profile a network uses now, so a Public network's block rules count while it is Public), the Pair step names each one as wf.msc shows it, with its program, ports, profile, group and where it comes from. Such a rule is often a broad one (program Any, from a security suite, a VPN, a game or group policy), so wf.msc lists nothing under Python. To turn one off by hand: Windows+R, `wf.msc`, Inbound Rules, find the rule by its name, right-click it, Disable Rule. The button **Turn off these block rules** does the same for the rules this computer controls, only when clicked: one elevated PowerShell run (UAC prompt) of `Disable-NetFirewallRule` for exactly those rules, matched by their unique Name in the persistent store. It never deletes a rule, and it leaves group-policy and MDM rules alone, saying an administrator controls them. On a Public network the player can also choose **Also allow Save Garage on Public networks** (off by default), which adds `Save Garage PS5 TCP 1004-1005 Public` and `Save Garage PS5 UDP 1006 Public` (profile Public, local subnet only). For a third-party firewall Windows Security Center lists (Avast, AVG, Norton, McAfee, Bitdefender, ESET, Kaspersky, Comodo, ZoneAlarm), the card says where in it to allow Save Garage's python.exe.
 
+Since 1.56.0, when **Allow Save Garage through Windows Firewall** can't add the rules, the card says why and what to do (`winfirewall.allow` returns a `reason`, and `manual`, the PowerShell to add both rules by hand with Save Garage's own program path in it):
+
+| Reason | What happened | What the card says |
+|---|---|---|
+| `timeout` | The UAC prompt was left open for 5 minutes | Choose the button again and answer Yes; the prompt can open behind other windows |
+| `elevation` | `Start-Process -Verb RunAs` itself failed (not a No): an account that can't become administrator, or elevation turned off | Use an administrator account or ask the administrator, or add the rules by hand |
+| `policy` | `AllowLocalFirewallRules` is False on the Private profile in the active store: group policy, Intune or Defender for Business makes Windows ignore local rules | Ask the administrator to allow TCP 1004-1005 and UDP 1006, or use another computer |
+| `service` | The Windows Defender Firewall service (`mpssvc`) isn't running | services.msc, Windows Defender Firewall, Automatic, Start |
+| `third_party` | netsh failed, or the rules didn't appear, and Windows Security Center lists another firewall | Allow Save Garage in that firewall (the vendor's menu path) |
+| `netsh` / `missing` | netsh ran elevated and failed, or said yes but the rules aren't there | Add the rules by hand |
+| `blocked` | The rules were added, but a block rule still wins | Turn off the block rule shown |
+| `powershell`, `folder`, `path`, `unchecked` | PowerShell couldn't start, the data folder couldn't be written, the program path has a `"`, or the status couldn't be read | Add the rules by hand, or move the folder |
+
+By hand, without a command: Windows Security, Firewall & network protection, Allow an app through firewall, Change settings, Allow another app, Browse to Save Garage's `python.exe` (the card shows its path), Add, tick Private, OK. Or in an administrator PowerShell (right-click Start, Terminal (Admin)):
+
+~~~powershell
+New-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005' -Direction Inbound -Action Allow -Program '<path to python.exe>' -Profile Private -Protocol TCP -LocalPort 1004-1005 -RemoteAddress LocalSubnet
+New-NetFirewallRule -DisplayName 'Save Garage PS5 UDP 1006' -Direction Inbound -Action Allow -Program '<path to python.exe>' -Profile Private -Protocol UDP -LocalPort 1006 -RemoteAddress LocalSubnet
+~~~
+
 Keep Save Garage open, then search again on the console. A line containing `[data] connection from` in the transfer log indicates that the connection reached the data listener.
+
+# Pairing on a Mac: the PS5 doesn't find Save Garage (CE-112025-1)
+
+Pairing needs the PS5's search (UDP 1006, a broadcast) and its connection (TCP 1004) to reach Save Garage. On macOS two settings can stop them:
+
+1. **Firewall**: System Settings, Network, Firewall (macOS 12 and older: System Preferences, Security & Privacy, Firewall). If it is on, click Options, turn off **Block all incoming connections**, and set Save Garage (the desktop app) or Python (the zip, which runs Save Garage's Python from Terminal) to **Allow incoming connections**; add it with **+** if it isn't listed. Answering Deny to macOS's "accept incoming network connections?" question puts it in that list as blocked.
+2. **Local Network** (macOS 15 and later): System Settings, Privacy & Security, Local Network. Turn on Save Garage, or Terminal for the zip. Without it Save Garage can't answer the PS5 on the local network.
+
+Close Save Garage and open it again after changing either. Some Wi-Fi networks don't pass the PS5's broadcast on to a Mac: a cable, or both on a phone's hotspot, is a quick test.
+
+# CE-112025-1 when pairing, on any computer
+
+What helped players (7 Dec 2026), in order: click **Start pairing** first and open Data Transfer on the PS5 within 5 minutes (back out and open it again if the PS5 already shows the error); let Save Garage through this computer's firewall; use the home network, not guest, school, college or hotel Wi-Fi, which keep devices apart (client isolation or AP isolation); test with both on a phone's hotspot (pairing only has to work once); and pair again from the start (Forget pairing, restart the PS5 and Save Garage).
+
+Since 1.56.0 the pairing log says `PS5 search received; Save Garage Pairing answered.` the first time the PS5's search reaches Save Garage, and a pairing that times out says in its details whether it did (`the PS5's search reached this computer` or `no search from the PS5 reached this computer`). No search: the broadcast is stopped by a firewall (UDP 1006), the Mac's settings above, or a network that keeps devices apart. A search but no pairing: the PS5's connection on TCP 1004 is stopped, nearly always by a firewall or a security suite.
 
 To remove the rule:
 

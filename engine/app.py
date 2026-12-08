@@ -2311,14 +2311,23 @@ def download_try(opts):
 
 def download_error(err, reached, late, refused=None):
     """The error code for a failed download try. A key request GarlicSaves refused decides it (refused: that derivation's
-    reason, see KEY_REFUSED): the transfer code can't go on without those keys. Otherwise a timeout while the power prompt
-    is up is the power button's; any other timeout is the key service's when a derivation of this try gave the transfer
-    code no keys in time (late), else the PS5's, which didn't answer."""
+    reason, see KEY_REFUSED): the transfer code can't go on without those keys. The PS5's own refusal of the power request
+    is console_rejected, whatever its name says (1.56.0: result 0x12 is AUTH_TIMEOUT, the PS5's wait for its button; the
+    page names each result from the detail). The PS5 closing the connection while the power prompt is up is power_closed
+    (1.56.0: "EOFError: connection closed after 0/24 bytes", lllsicxzerlll): it went into rest mode or turned off, so a
+    try straight away can't reach it and none is made. Otherwise a timeout while the power prompt is up is the power
+    button's; any other timeout is the key service's when a derivation of this try gave the transfer code no keys in time
+    (late), else the PS5's, which didn't answer."""
     if refused in KEY_REFUSED:
         return KEY_REFUSED[refused]
     m = err.lower()
+    if 'rejected' in m:
+        return 'console_rejected'
+    if reached == 'need_power' and (m.startswith(('eoferror', 'connectionreseterror', 'connectionabortederror', 'brokenpipeerror'))
+                                    or 'connection closed' in m):
+        return 'power_closed'
     if 'timed out' not in m and 'timeout' not in m:
-        return 'console_rejected' if 'rejected' in m else 'download_failed'
+        return 'download_failed'
     if reached == 'need_power':
         return 'power_timeout'
     return 'key_timeout' if late else 'console_timeout'

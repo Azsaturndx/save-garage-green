@@ -192,6 +192,7 @@ def pair(options, discovery_port=1006, command_port=1004, bind_ip=None):
         command.listen(1)
         drop_privileges_from_environment()
         emit("status", message="Pairing listener ready. Select Save Garage Pairing on the PS5.")
+        searched = False
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -207,6 +208,11 @@ def pair(options, discovery_port=1006, command_port=1004, bind_ip=None):
                     reply = discovery_reply(packet.split(b" ", 1)[0], bind_ip, system_version, command_port)
                     if reply is not None:
                         discovery.sendto(reply, address)
+                        if not searched:
+                            # the PS5's search got here and was answered: a pairing that still times out was
+                            # stopped on the way back or on TCP 1004, not by a network that keeps devices apart
+                            searched = True
+                            emit("status", message="PS5 search received; Save Garage Pairing answered.")
                 else:
                     client, address = command.accept()
                     with client:
@@ -219,7 +225,9 @@ def pair(options, discovery_port=1006, command_port=1004, bind_ip=None):
                     save_prefix(prefix, destination)
                     emit("paired")
                     return
-    raise TimeoutError("pairing timed out before the PS5 request arrived")
+    raise TimeoutError("pairing timed out before the PS5 request arrived; "
+                       + ("the PS5's search reached this computer" if searched
+                          else "no search from the PS5 reached this computer"))
 
 
 def main():
@@ -229,7 +237,9 @@ def main():
         pair(json.loads(sys.stdin.readline()))
     except (EOFError, KeyError, OSError, TimeoutError, TypeError, ValueError) as exc:
         # Do not print the console request, pairing prefix, or account identifier.
-        emit("error", message=f"Pairing stopped ({type(exc).__name__}). Check the PS5, network, and oracle.")
+        # A timeout's own text says only how far the PS5 got (1.56.0), so it goes in the details.
+        why = f": {exc}" if isinstance(exc, TimeoutError) and str(exc).startswith("pairing timed out") else ""
+        emit("error", message=f"Pairing stopped ({type(exc).__name__}{why}). Check the PS5, network, and oracle.")
         raise SystemExit(1)
 
 
