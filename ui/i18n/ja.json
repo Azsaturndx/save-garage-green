@@ -6778,5 +6778,12 @@
 "Trying your PS5 too": "PS5でも試しています",
 "Your own PS5 did part of this job. Show details says which steps.": "このジョブの一部は自分のPS5が行いました。どの手順かは「詳細を表示」で確認できます。",
 "Your PS5’s helper isn’t answering": "PS5のヘルパーが応答しません",
-"Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.": "GarlicTransferのヘルパーがPS5でまだ動いているか確認するか、GarlicSavesにサインインして代わりに処理できるようにしてください。"
+"Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.": "GarlicTransferのヘルパーがPS5でまだ動いているか確認するか、GarlicSavesにサインインして代わりに処理できるようにしてください。",
+"The Save Garage pool is a group of jailbroken PS5s that community volunteers run. A console in it does the same work GarlicSaves’ consoles do. It only ever helps when GarlicSaves is down or slow, and you can turn it off here at any time.": "Save Garage プールは、コミュニティの有志が運用する脱獄済み PS5 の集まりです。その中のコンソールは GarlicSaves のコンソールと同じ作業を行います。GarlicSaves が停止中または遅いときにだけ助け、ここでいつでもオフにできます。",
+"Use the Save Garage pool for transfer keys": "転送キーに Save Garage プールを使う",
+"Only the 32-byte pairing handshake goes to a community console. No save, no PlayStation account ID and no sign-in are sent. This helps pairing, downloading and sending back when GarlicSaves’ key service is busy.": "コミュニティのコンソールには 32 バイトのペアリングハンドシェイクだけが送られます。セーブデータも、PlayStation アカウント ID も、サインインも送信されません。GarlicSaves のキーサービスが混んでいるとき、ペアリング、ダウンロード、送り返しの助けになります。",
+"Use the Save Garage pool to unlock and lock saves": "セーブのロック解除とロックに Save Garage プールを使う",
+"Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "暗号化されたセーブとその PlayStation アカウント ID は、あなたが管理していないコミュニティの有志の脱獄済み PS5 で復号化・暗号化されます。作業中の間だけそのコンソールのメモリに保持され、保存も記録もされません。これは上の Save Garage 自身のバックアップサービスとは別のものです。セーブを知らない人のコンソールに通したくなければ、これはオフのままにしてください。",
+"A community console in the Save Garage pool is working on it": "Save Garage プールのコミュニティコンソールが処理しています",
+"Trying a community console in the Save Garage pool": "Save Garage プールのコミュニティコンソールを試しています"
 }

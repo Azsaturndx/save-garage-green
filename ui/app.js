@@ -1704,7 +1704,8 @@
   const signinKey = st => {
     const g = st.garlic || {}, s = g.signin || {};
     return [g.signedIn, g.username, g.stored, g.devKey, g.refused, s.status, s.code, s.link, s.error, s.http, S.signinFor, st.console?.host, st.paired, st.hasSession,
-      st.backupService?.available, st.backupService?.on, ownKey(st)].join(',');
+      st.backupService?.available, st.backupService?.on, ownKey(st),
+      st.pool?.available, st.pool?.keys, st.pool?.crypt].join(',');
   };
 
   const jobBox = kinds => `<div data-job="${kinds}"></div>`;
@@ -2609,6 +2610,19 @@
         <p class="note" id="backup-service-help">When GarlicSaves can’t decrypt, encrypt or re-sign a save, or is slow to start it, Save Garage’s own service at savegarage.dev does it too, and the first good result is used. The save and its PSN account ID go there over HTTPS, are processed in memory and aren’t stored. When GarlicSaves’ key service can’t be reached or is slow, it also gives the transfer keys for pairing, downloading and sending back, which sends no save.</p></div>`;
   }
 
+  // The volunteer pool (state.pool): off by default, and separate from the backup switch. Two consents, because the
+  // privacy facts differ: keys (ppr_derive) send no save, so that is a lighter opt-in; the save crypto sends the save
+  // and its PSN account ID to a community member's jailbroken PS5, so that is an explicit opt-in that says so plainly.
+  function poolToggle(st) {
+    const p = st.pool;
+    if (!p?.available) return '';
+    return `<div class="opt"><p class="note pool-about">The Save Garage pool is a group of jailbroken PS5s that community volunteers run. A console in it does the same work GarlicSaves’ consoles do. It only ever helps when GarlicSaves is down or slow, and you can turn it off here at any time.</p>
+        <label class="toggle small"><input type="checkbox" role="switch" data-act="pool-keys" aria-describedby="pool-keys-help" ${p.keys ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Use the Save Garage pool for transfer keys</label>
+        <p class="help" id="pool-keys-help">Only the 32-byte pairing handshake goes to a community console. No save, no PlayStation account ID and no sign-in are sent. This helps pairing, downloading and sending back when GarlicSaves’ key service is busy.</p>
+        <label class="toggle small"><input type="checkbox" role="switch" data-act="pool-crypt" aria-describedby="pool-crypt-help" ${p.crypt ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Use the Save Garage pool to unlock and lock saves</label>
+        <p class="help" id="pool-crypt-help">Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.</p></div>`;
+  }
+
   // an experimental part of a tab, folded like More guns: open while something in it is picked, or when it was left open
   const expFold = (key, title, picked, body) => `<details class="plat-more exp-fold" data-keep="${key}" ${picked || S.keep[key] ? 'open' : ''}><summary><span class="pm-text"><span>${title}</span>${riskTag('experimental')}</span></summary>
       <div class="plat-more-body">${body}</div></details>`;
@@ -2703,7 +2717,7 @@
         <div class="row st3-go">${g.refused ? `<button class="btn primary" data-act="signin">${ic('sign-in', 1)}Sign in again</button>` : `<button class="btn primary" data-act="signin-done">Continue${ic('arrow-right', 1)}</button>`}
           ${g.stored ? `<button class="btn" data-act="signout" ${running() ? 'disabled' : ''}>Sign out</button>` : ''}</div>
         ${g.stored ? '<p class="note">Signing out only forgets the key on this computer.</p>' : ''}
-        ${st.backupService?.available ? advanced('signinAdvanced', false, backupToggle(st)) : ''}
+        ${(st.backupService?.available || st.pool?.available) ? advanced('signinAdvanced', false, backupToggle(st) + poolToggle(st)) : ''}
         ${ownFold(st)}
         ${jobBox('signin')}
       </div>`;
@@ -16843,14 +16857,19 @@
     if (!list.length) return '';
     const rows = list.map(([key, c]) => {
       const slot = list.length > 1 ? slotOf(key) : null;
-      const who = c.service === 'backup' ? 'Save Garage’s backup service is working on it'
+      // state.job.crypto[key].by names which off-device service is working, so a community console in the pool reads
+      // as such and not as the maintainer's own backup service (app.py crypto_kw)
+      const pool = c.by && /pool/.test(c.by);
+      const backupWho = pool ? 'A community console in the Save Garage pool is working on it' : 'Save Garage’s backup service is working on it';
+      const tryingWho = pool ? 'Trying a community console in the Save Garage pool' : 'Trying the backup service';
+      const who = c.service === 'backup' ? backupWho
         : c.service === 'worker' ? 'Your PS5 is working on it'
         : c.status === 'sending' ? 'Sending it to GarlicSaves'
         : c.status === 'running' || c.status === 'done' ? 'GarlicSaves is working on it'
         : 'Waiting in GarlicSaves’ queue';
       const where = c.service === 'backup' || c.service === 'worker' ? '' : c.position != null ? `Number ${c.position} in the queue`
         : c.eta != null ? `About ${ago(c.eta)} to go` : '';
-      return `<div class="detail crypto">${slot ? `${slotTag(slot)} ` : ''}<span>${esc(who)}</span>${where ? ` · <span>${esc(where)}</span>` : ''} · <span class="m">${esc(ago(c.elapsed || 0))}</span>${c.service === 'both' ? `<div><strong>Trying the backup service</strong> <span>The first good result is used.</span></div>` : ''}${c.service === 'bothWorker' ? `<div><strong>Trying your PS5 too</strong> <span>The first good result is used.</span></div>` : ''}</div>`;
+      return `<div class="detail crypto">${slot ? `${slotTag(slot)} ` : ''}<span>${esc(who)}</span>${where ? ` · <span>${esc(where)}</span>` : ''} · <span class="m">${esc(ago(c.elapsed || 0))}</span>${c.service === 'both' ? `<div><strong>${esc(tryingWho)}</strong> <span>The first good result is used.</span></div>` : ''}${c.service === 'bothWorker' ? `<div><strong>Trying your PS5 too</strong> <span>The first good result is used.</span></div>` : ''}</div>`;
     }).join('');
     return `${rows}<div class="row"><button class="link" data-act="cancel">Cancel</button></div>`;
   }
@@ -17338,6 +17357,12 @@
       api('/api/worker/settings', {on: true, ...form(), use: v.use === 'busy' ? 'busy' : 'first'})
         .then(o => { if (S.state) S.state.ownPs5 = o; v.saved = true; S.ownTest = null; }).catch(e => { v.err = code(e); })
         .finally(() => { v.saving = false; redraw(); $('[data-act="own-save"]')?.focus({preventScroll: true}); });
+      return;
+    }
+    if (a === 'pool-keys' || a === 'pool-crypt') {   // the two pool consents, saved in data/config.json as pool.{keys,crypt}
+      const on = b.checked, field = a === 'pool-keys' ? 'keys' : 'crypt';
+      api('/api/pool/settings', {[field]: on}).then(v => { if (S.state) S.state.pool = v; })
+        .catch(e => { b.checked = !on; problemToast(e, {title: PB_SETTING}); }).finally(() => { S.mainKey = ''; renderMain(); });
       return;
     }
     if (a === 'update-auto') {                  // saved in data/config.json as autoUpdate

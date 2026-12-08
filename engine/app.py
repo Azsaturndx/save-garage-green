@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import money, garlic, savedit, updater, slotreuse, savetimes, gtatitles, drafts
+import poolrouting
 import winfirewall
 import models3d
 
@@ -214,15 +215,88 @@ BACKUP_SETTING = 'backupService'                            # its entry in confi
 
 def _garlic_side():
     """W's GarlicSaves side: W, or with the user's own worker in front of it (FailoverGarlic.first), what it falls
-    back to."""
+    back to. Its .fallback is the save-crypto fallback actually behind GarlicSaves (the own console, the maintainer
+    backup, or the ordered poolrouting.CryptChain when the pool is folded in)."""
     return W.fallback if isinstance(W, garlic.FailoverGarlic) and W.first else W
+
+
+# ---------------- the volunteer PS5 pool, consent and per-install token (ps5-pool/01, 03; ps5-crypto/05 step C) ----
+# The pool routes a key or save job to a VOLUNTEER's jailbroken console, not the maintainer's one box. For a save that is
+# a materially different privacy fact (a community member's console sees the save and its PSN account ID, in memory
+# only, not stored or logged), so the client sends to the pool only with the player's explicit consent. Keys
+# (ppr_derive) send no save, so they take a lighter, separate consent. Both are OFF by default and separate from the
+# backup switch. The two gates below are the exact, testable rule the routing (poolrouting) enforces.
+POOL_SETTING = 'pool'                                      # config.json {"keys": bool, "crypt": bool}, both default false
+
+
+def _pool_cfg():
+    p = CFG.get(POOL_SETTING) if isinstance(CFG, dict) else None
+    return p if isinstance(p, dict) else {}
+
+
+def pool_keys_allowed():
+    """Whether the player opted the pool in for transfer keys (ppr_derive): the lighter consent, because a key request
+    is the 32-byte handshake only and carries no save, account ID or sign-in. Off by default."""
+    return _pool_cfg().get('keys') is True
+
+
+def pool_crypt_allowed():
+    """Whether the player opted the pool in for the save crypto (decrypt, encrypt, resign): the explicit consent,
+    because the save and its PSN account ID are decrypted/encrypted on a volunteer's console, held in memory only. Off
+    by default, and never implied by the keys consent or the backup switch."""
+    return _pool_cfg().get('crypt') is True
+
+
+def _token_provider():
+    """The per-install token provider (installtoken): the shared release token (relay.token) is its bootstrap
+    credential, and a per-install token, once enrolled, signs pool and relay requests instead (migration keeps old
+    builds and today's relay working). None when installtoken can't be loaded."""
+    try:
+        import relayworker, installtoken
+        return installtoken.TokenProvider(relayworker.load_token(), DATA)
+    except Exception:
+        return None
+
+
+TOKEN_PROVIDER = _token_provider()
+
+
+def _pool_keys_service():
+    """PoolWorker for transfer keys through the pool, in an official build (it signs with the per-install token, or the
+    shared token until enrolled). None for a source build or fork (no token)."""
+    if TOKEN_PROVIDER is None or not TOKEN_PROVIDER.available():
+        return None
+    try:
+        import relayworker
+        p = relayworker.PoolWorker(version=VERSION, signer=TOKEN_PROVIDER.signer())
+        return p if p.available() else None
+    except Exception:
+        return None
+
+
+def _pool_crypt_service():
+    """PoolCrypto for the save crypto through the pool, in an official build. None otherwise."""
+    if TOKEN_PROVIDER is None or not TOKEN_PROVIDER.available():
+        return None
+    try:
+        import relayworker
+        p = relayworker.PoolCrypto(version=VERSION, signer=TOKEN_PROVIDER.signer())
+        return p if p.available() else None
+    except Exception:
+        return None
+
+
+POOL_KEYS = _pool_keys_service()
+POOL_CRYPT = _pool_crypt_service()
 
 
 def crypto_failover(op, phase, error):
     """FailoverGarlic's notify: a line in the job log each time the fallback steps in for GarlicSaves, and, when it is
     Save Garage's backup service, the step marked in state.job.backup so the page can say so (state.job.worker when it
     is the user's own worker). No save content: the operation, the reason GarlicSaves gave (its type and HTTP status)
-    and the fallback's error text, scrubbed by log."""
+    and the fallback's error text, scrubbed by log. When more than one off-device fallback is in play (the pool as well
+    as the maintainer backup), the fallback is a poolrouting.CryptChain and its SERVICE names whichever member is
+    working now, so a community console in the pool reads as such in the job log and in state.job.backup (backupBy)."""
     fallback = getattr(_garlic_side(), 'fallback', None)
     service = getattr(fallback, 'SERVICE', 'the worker')
     refused = error.error if isinstance(error, garlic.ResultRefused) else None
@@ -249,12 +323,14 @@ def crypto_failover(op, phase, error):
         log("GarlicSaves couldn't %s this save (%s), so %s is doing it" % (op, why, service))
     elif phase == 'done':
         log('%s: %s finished' % (service, op))
-        if fallback is BACKUP:                  # only a step it really did: the page says so (state.job.backup)
+        if offdevice_service(service):          # the maintainer backup or a community console in the pool really did it
             with LOCK:
-                if JOB.get('status') == 'running' and op not in JOB.setdefault('backup', []):
-                    JOB['backup'].append(op)
-        elif fallback is not None and fallback is OWN:
-            own_did(op)
+                if JOB.get('status') == 'running':
+                    if op not in JOB.setdefault('backup', []):
+                        JOB['backup'].append(op)
+                    JOB['backupBy'] = service    # which off-device service did it, so the page can name it
+        elif fallback is not None and (fallback is OWN or service == getattr(OWN, 'SERVICE', None)):
+            own_did(op)                          # the user's own console (bare, or the chain member that worked)
     elif phase == 'resume':
         log('Waiting for GarlicSaves to %s it instead' % op)
     elif phase == 'superseded':
@@ -265,6 +341,24 @@ def crypto_failover(op, phase, error):
         log("%s's result failed Save Garage's check too" % service)
     else:
         log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
+
+
+def relayworker_pool_service():
+    try:
+        import relayworker
+        return relayworker.POOL_SERVICE
+    except Exception:
+        return 'a community console in the Save Garage pool'
+
+
+# An off-device service is one that is not the player's own hardware: the maintainer's backup service, or a volunteer
+# console in the pool. The page names such a step as the backup (state.job.backup/backupBy); the user's own worker is
+# not. Checked by the service's own SERVICE string, so a new own-worker name is never mistaken for off-device.
+OFFDEVICE_SERVICES = ("Save Garage's backup service", relayworker_pool_service())
+
+
+def offdevice_service(name):
+    return bool(name) and name in OFFDEVICE_SERVICES
 
 
 def own_did(what):
@@ -310,31 +404,104 @@ def own_first_now():
     return OWN is not None and (OWN_USE == 'first' or not G.key)
 
 
+# ---- one unified ordered fallback chain for keys and for the save crypto (ps5-pool/05 step C; reconciled with #200) --
+# The fallback behind GarlicSaves is one ordered chain for keys and one for the save crypto. The order, both: the user's
+# own console first (as #200 built it, best privacy), then the pool (only with its own consent), then the maintainer
+# relay/backup (only while the backup switch is on). poolrouting.KeyChain/CryptChain presents one fallback to
+# garlic.OracleRelay (its `local`) and garlic.FailoverGarlic (its `fallback`) and enforces each member's gate inside, so
+# the layers above never learn there is a chain. The user's worker asked FIRST ("Use it first" / no GarlicSaves sign-in)
+# stays in front of GarlicSaves (#200's OracleRelay.first / FailoverGarlic.first), not in this behind-GarlicSaves chain.
+#
+# Byte-for-byte #200 when the pool is off: in a build with no pool service (POOL_KEYS / POOL_CRYPT None, e.g. a source
+# build or any build without the pool wired) there is exactly one member, so these helpers return that single bare
+# service object (not a chain). So r.local stays the user's own worker or the relay, W.fallback stays the own console or
+# the backup, and every gate is the one #200 used. The chain only appears once the pool actually adds a second member.
+def _key_fallback(local):
+    """GarlicSaves' transfer-key fallback (OracleRelay.local): `local` (the user's own worker, or the maintainer relay,
+    exactly as #200 built it) with the pool folded in as an ordered member (poolrouting.KeyChain) when a pool keys
+    service exists. The own worker is always allowed; the maintainer relay keeps its backup-switch gate (key_backup_
+    allowed); the pool keeps its separate keys consent. With no pool service this is `local` itself, byte-for-byte."""
+    if POOL_KEYS is None:
+        return local                                    # byte-for-byte #200: the single bare key fallback (or None)
+    is_relay = getattr(local, 'SERVICE', '') == 'the Save Garage relay'
+    ms = []
+    if local is not None and not is_relay:
+        ms.append(poolrouting.Member(local))            # the user's own worker as the key fallback: always allowed
+    ms.append(poolrouting.Member(POOL_KEYS, pool_keys_allowed))     # the pool: the separate keys consent
+    if local is not None and is_relay:
+        ms.append(poolrouting.Member(local, backup_on))  # the maintainer key relay: the backup switch
+    return poolrouting.KeyChain(ms, default_service=ms[0].service.SERVICE)
+
+
+def _crypt_fallback(fallback, backup):
+    """GarlicSaves' save-crypto fallback (FailoverGarlic.fallback): `fallback` (the user's own console when it is the
+    fallback and not asked first, else the maintainer backup, exactly as #200 built it) with the pool folded in
+    (poolrouting.CryptChain) when a pool crypt service exists. Own console always allowed; the maintainer backup keeps
+    its backup-switch gate; the pool keeps its separate crypt consent. With no pool service this is `fallback`
+    itself, byte-for-byte #200."""
+    if POOL_CRYPT is None:
+        return fallback                                 # byte-for-byte #200: the single bare crypt fallback (or None)
+    own_fb = fallback if (fallback is not None and fallback is not backup) else None
+    ms = []
+    if own_fb is not None:
+        ms.append(poolrouting.Member(own_fb))           # the user's own console: always allowed
+    ms.append(poolrouting.Member(POOL_CRYPT, pool_crypt_allowed))   # the pool: the separate crypt consent
+    if backup is not None:
+        ms.append(poolrouting.Member(backup, backup_on))  # the maintainer backup: the backup switch
+    return poolrouting.CryptChain(ms, default_service=ms[0].service.SERVICE)
+
+
 def build_backends():
     """The services, from config.json (see above): {'own', 'use', 'local' (the key relay's fallback), 'crypto' (the
     user's worker when it does the save crypto), 'backup', 'fallback' (GarlicSaves' fallback for the save crypto),
-    'W'}. Without a worker of the user's own: exactly what Save Garage built before 1.56.0."""
+    'W'}. Without a worker of the user's own and with the pool off: exactly what Save Garage built before 1.56.0. 'local'
+    and 'fallback' stay the single #200 services; the pool is folded into the relay's `local` and into W's fallback by
+    _key_fallback / _crypt_fallback, so one ordered chain carries the user's own worker, the pool and the backup."""
     own, use = _own_worker()
     first = own is not None and use == 'first'
     local = _failover_backend(own, use) if own is not None else _failover_backend()
     crypto = own if getattr(own, 'keys', None) is not None else None
     backup = _backup_service(use) if crypto is None or first else None
     fallback = crypto if crypto is not None and not first else backup
-    wg = (garlic.FailoverGarlic(G, fallback, allowed=backup_on if fallback is backup else None, notify=crypto_failover)
-          if fallback is not None else G)
+    crypt_fb = _crypt_fallback(fallback, backup)        # the own console / backup, with the pool folded in when on
+    if isinstance(crypt_fb, poolrouting.CryptChain):
+        wg = garlic.FailoverGarlic(G, crypt_fb, allowed=crypt_fb.any_allowed, notify=crypto_failover)
+    elif crypt_fb is not None:
+        wg = garlic.FailoverGarlic(G, crypt_fb, allowed=(backup_on if crypt_fb is backup else None),
+                                   notify=crypto_failover)
+    else:
+        wg = G
     # the user's worker in front of GarlicSaves' side: asked first with "first", or without a sign-in
     w = garlic.FailoverGarlic(crypto, wg, notify=own_first_notify, first=own_first_now) if crypto is not None else wg
     return {'own': own, 'use': use, 'local': local, 'crypto': crypto, 'backup': backup, 'fallback': fallback, 'W': w}
 
 
 def _use_backends(b):
-    """Make b (build_backends) the services in use, the key relay's too when it is running already."""
+    """Make b (build_backends) the services in use, the key relay's too when it is running already. The relay's `local`
+    is the key fallback with the pool folded in (_key_fallback); its gate matches (a bare fallback keeps key_backup_
+    allowed, a chain uses its own any_allowed)."""
     global OWN, OWN_USE, LOCAL_WORKER, _CRYPTO_FALLBACK, BACKUP, _FALLBACK, W
     OWN, OWN_USE, LOCAL_WORKER, _CRYPTO_FALLBACK = b['own'], b['use'], b['local'], b['crypto']
     BACKUP, _FALLBACK, W = b['backup'], b['fallback'], b['W']
     r = RELAY.get('r') if 'RELAY' in globals() else None
     if r is not None:
-        r.local, r.first = LOCAL_WORKER, OWN
+        key_fb = _key_fallback(LOCAL_WORKER)
+        r.local = key_fb
+        r.local_allowed = key_fb.any_allowed if isinstance(key_fb, poolrouting.KeyChain) else key_backup_allowed
+        r.first, r.first_allowed = OWN, own_first_now
+
+
+def key_fallback_ready():
+    """Whether a key fallback that is NOT the user's own console can serve now, so the "do not delete your save" gate can
+    promise keys without GarlicSaves: the maintainer key relay while the backup switch is on, or the pool while its keys
+    consent is on. The own worker is judged by whether it actually answered (key_service_state), never assumed ready
+    here, so GarlicSaves' limited / paused / busy is never hidden behind a worker that went quiet. Pool off and no
+    maintainer relay: False, exactly as #200's "the relay can step in" test."""
+    if LOCAL_WORKER is not None and LOCAL_WORKER is not OWN and key_backup_allowed():
+        return True
+    if POOL_KEYS is not None and pool_keys_allowed():
+        return True
+    return False
 
 
 OWN = OWN_USE = LOCAL_WORKER = _CRYPTO_FALLBACK = BACKUP = _FALLBACK = W = None
@@ -345,6 +512,14 @@ def backup_state():
     """state.backupService for the page (docs/API.md): whether this build has Save Garage's backup service (an official
     build without a worker of the user's own, or with one asked first) and whether the user lets it step in."""
     return {'available': BACKUP is not None, 'on': backup_on()}
+
+
+def pool_state():
+    """state.pool for the page: whether this build can use the volunteer pool at all (an official build, so there is a
+    token to sign with) and the two separate consents, both off by default. keys routes transfer keys through a
+    community console (no save); crypt routes the save crypto through one (the save and its PSN account ID)."""
+    return {'available': (POOL_KEYS is not None or POOL_CRYPT is not None),
+            'keys': pool_keys_allowed(), 'crypt': pool_crypt_allowed()}
 
 
 def backend_reachable():
@@ -520,8 +695,10 @@ def keep_limits():
 
 
 def key_backup_allowed():
-    """Whether the key relay may ask its fallback (1.52.0): a worker on the user's own console always; Save Garage's
-    relay at savegarage.dev (the backup key service) only while the user lets the backup service step in (backup_on)."""
+    """Whether the maintainer key relay may be asked (1.52.0): a worker on the user's own console always; Save Garage's
+    relay at savegarage.dev (the backup key service) only while the user lets the backup service step in (backup_on).
+    The pool has its own, separate consent (pool_keys_allowed). KEY_CHAIN wires these as per-member gates; this helper
+    stays as the maintainer-relay gate the chain uses and the one the page and tests read."""
     return getattr(LOCAL_WORKER, 'SERVICE', '') != 'the Save Garage relay' or backup_on()
 
 
@@ -550,15 +727,17 @@ def key_service_state():
     'busy' (its newest key request got no keys in time, KEY_BUSY_RECENT) or 'worker' (the user's own worker didn't
     answer and there is no GarlicSaves sign-in), 'seconds': left of the pause or the limit, or None}. From what Save
     Garage knows already: nothing is sent to find out. Ready whenever the keys can come from the user's own worker
-    (unless it didn't answer when last asked) or from a fallback the user lets step in (the relay asks it first while
-    GarlicSaves can't)."""
+    (unless it didn't answer when last asked), or from a fallback the user lets step in (key_fallback_ready: the
+    maintainer relay with the backup switch, or the pool with its keys consent; the relay asks it first while
+    GarlicSaves can't). The pool counts here only with that consent, so it never hides a limited/paused/busy
+    GarlicSaves by default."""
     if OWN is not None:
         answers = _own_answers()
         if answers is not False:
             return {'ready': True, 'why': None, 'seconds': None}
         if not G.key:
             return {'ready': False, 'why': 'worker', 'seconds': None}
-    if LOCAL_WORKER is not None and LOCAL_WORKER is not OWN and key_backup_allowed():
+    if key_fallback_ready():
         return {'ready': True, 'why': None, 'seconds': None}
     if G.limited():
         return {'ready': False, 'why': 'limited', 'seconds': G.limit_left()}
@@ -578,23 +757,26 @@ def key_service_check():
     no key request). why 'unreachable' when it doesn't. With a worker of the user's own (1.56.0) that worker is asked
     first (own_check: its key port takes a connection, its job port greets; no keys are asked for): when it answers the
     keys can come from it, ready; when it doesn't, GarlicSaves' side decides, as without it. 'worker' then says
-    whether it answered."""
+    whether it answered. A non-own key fallback (key_fallback_ready: the maintainer relay or the pool, each with its
+    own gate) means the keys can still come, so GarlicSaves is not asked whether it is reachable."""
     if OWN is not None:
         if own_check(OWN)['keys']:
             return {'ready': True, 'why': None, 'seconds': None, 'worker': True}
         st = dict(key_service_state(), worker=False)
     else:
         st = key_service_state()
-    if st['ready'] and not (LOCAL_WORKER is not None and LOCAL_WORKER is not OWN and key_backup_allowed()) \
-            and not G.reachable():
+    if st['ready'] and not key_fallback_ready() and not G.reachable():
         return dict(st, ready=False, why='unreachable', seconds=None)
     return st
 
 
 def relay():
     if RELAY['r'] is None:
-        RELAY['r'] = garlic.OracleRelay(G, key_line, wait=KEY_WAIT, local=LOCAL_WORKER, local_allowed=key_backup_allowed,
-                                        first=OWN, first_allowed=own_first_now)
+        key_fb = _key_fallback(LOCAL_WORKER)            # the key fallback with the pool folded in when it is on
+        RELAY['r'] = garlic.OracleRelay(
+            G, key_line, wait=KEY_WAIT, local=key_fb,
+            local_allowed=(key_fb.any_allowed if isinstance(key_fb, poolrouting.KeyChain) else key_backup_allowed),
+            first=OWN, first_allowed=own_first_now)
     return RELAY['r']
 
 
@@ -1528,7 +1710,7 @@ def load_slot(sess, name, enc_path, backend=None, progress=True):
         if len(refused) > 1:                # GarlicSaves' copy and the fallback's: both damaged, so not asked again
             service = getattr(getattr(W, 'fallback', None), 'SERVICE', 'the worker')
             log('decrypt %s: GarlicSaves and %s both sent back a damaged copy (%s)' % (name, service, problem))
-            raise Unreadable(name, 'damaged', problem, backup=BACKUP is not None and W.fallback is BACKUP)
+            raise Unreadable(name, 'damaged', problem, backup=offdevice_service(service))
         log('decrypt %s: GarlicSaves sent back a damaged copy (%s)%s' % (name, problem, '; asking again' if n < DECRYPT_TRIES else ''))
     raise Unreadable(name, 'damaged')
 
@@ -3728,13 +3910,18 @@ def crypto_kw(key, op, check=None, progress=True):
 
     def tell(info):
         service = info.get('service') or 'garlic'
-        if OWN is not None and service in ('backup', 'both') and getattr(_garlic_side(), 'fallback', None) is OWN:
+        fb = getattr(_garlic_side(), 'fallback', None)   # the save-crypto fallback (own console, backup, or the chain)
+        if OWN is not None and service in ('backup', 'both') and fb is OWN:
             service = {'backup': 'worker', 'both': 'bothWorker'}[service]     # the user's own PS5 is GarlicSaves' fallback
         with LOCK:
             if JOB.get('status') != 'running':
                 return
+            # when a fallback worked (service 'backup' or 'both'), name which off-device one, so the page can say it was
+            # a community console in the pool and not the maintainer backup (state.job.crypto[key].by). The chain's
+            # SERVICE is the member that worked; the own console isn't off-device (it was remapped to 'worker' above).
+            by = getattr(fb, 'SERVICE', None) if service in ('backup', 'both') else None
             JOB.setdefault('crypto', {})[key] = {
-                'op': op, 'service': service, 'status': info.get('status'),
+                'op': op, 'service': service, 'by': by, 'status': info.get('status'),
                 'position': info.get('position'), 'eta': info.get('eta'), 'since': since}
     kw = {}
     fn = getattr(getattr(W, op, None), '__func__', None)     # only W's own job methods take these (not a stand-in)
@@ -4937,6 +5124,7 @@ def public_state(polling=False):
         s['encryptedCrypto'] = enc_crypto_ready()      # an encrypted PS5 save can be opened and exported (sign-in or worker)
         s['backupService'] = backup_state()
         s['ownPs5'] = own_state()
+        s['pool'] = pool_state()
         s['keyService'] = key_service_state()
         fo = failover_state()
         if fo is not None:
@@ -6441,6 +6629,22 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, set_worker(body))
             if path == '/api/worker/test':             # Test connection: its two ports, nothing asked of either
                 return self._send(200, worker_test(body))
+            if path == '/api/pool/settings':           # {"keys": bool, "crypt": bool}: the two pool consents, off by default
+                keys, crypt = body.get('keys'), body.get('crypt')
+                for v in (keys, crypt):
+                    if v is not None and not isinstance(v, bool):
+                        raise ValueError('keys and crypt must be true or false')
+                cur = dict(_pool_cfg())
+                if keys is not None:
+                    cur['keys'] = keys
+                if crypt is not None:
+                    cur['crypt'] = crypt
+                cur = {k: v for k, v in cur.items() if v is True}   # off is the default: keep only what is on
+                if cur:
+                    save_config(**{POOL_SETTING: cur})
+                else:
+                    save_config(remove=(POOL_SETTING,))
+                return self._send(200, pool_state())
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())

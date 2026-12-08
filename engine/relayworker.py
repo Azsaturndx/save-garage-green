@@ -46,8 +46,20 @@ def load_token(path=None):
 
 
 def sign(token, body, when):
-    """The hex HMAC-SHA256 an official request carries, over the request bytes and its timestamp."""
+    """The hex HMAC-SHA256 an official request carries, over the request bytes and its timestamp. The shared-token
+    scheme; installtoken.Signer wraps it (and, per install, folds in the install id). Kept for the key relay's default."""
     return hmac.new(bytes.fromhex(token), body + str(when).encode(), hashlib.sha256).hexdigest()
+
+
+def _signer(token, signer):
+    """The installtoken.Signer to use: the one given (per-install for the pool), else a shared-token signer built from
+    `token` (today's signing exactly). None when there is no token at all."""
+    if signer is not None:
+        return signer
+    if not token:
+        return None
+    import installtoken
+    return installtoken.Signer(token)
 
 
 class RelayWorker:
@@ -58,27 +70,30 @@ class RelayWorker:
     CONNECT_TIMEOUT = 8
     KEY_TIMEOUT = 20
 
-    def __init__(self, url=None, token=None, version=''):
+    def __init__(self, url=None, token=None, version='', signer=None):
         self.url = (url or RELAY_URL).rstrip('/')
         self.token = token if token is not None else load_token()
         self.version = version
+        self.signer = _signer(self.token, signer)      # installtoken.Signer: shared token, or per-install for the pool
         self.curl = (os.path.join(os.environ.get('SystemRoot') or r'C:\Windows', 'System32', 'curl.exe')
                      if os.name == 'nt' else __import__('shutil').which('curl') or 'curl')
 
     def available(self):
-        return bool(self.token)
+        return bool(self.signer and self.signer.available())
 
     def _post(self, body, timeout):
         """POST the raw request bytes with the official signature; return the response bytes. Raises garlic.NetworkError
         when curl can't reach it, garlic.GarlicError on a non-200 (the body is never echoed)."""
-        if not self.token:
+        if not self.available():
             raise garlic.NotSignedIn()
         when = int(time.time())
+        auth = self.signer.sign(body + str(when).encode())              # per-install folds in the install id; else today's
+        inst = ['-H', 'X-SG-Install: ' + self.signer.headers()['X-SG-Install']] if self.signer.headers() else []
         # the request bytes go to curl on stdin (--data-binary @-), never on the command line
         cmd = [self.curl, '-q', '-sS', '-m', str(timeout), '--connect-timeout', str(self.CONNECT_TIMEOUT),
                '-X', 'POST', '-H', 'Content-Type: application/octet-stream',
-               '-H', 'X-SG-Time: %d' % when, '-H', 'X-SG-Auth: ' + sign(self.token, body, when),
-               '-H', 'X-SG-Ver: ' + (self.version or '')[:16], '--data-binary', '@-',
+               '-H', 'X-SG-Time: %d' % when, '-H', 'X-SG-Auth: ' + auth,
+               '-H', 'X-SG-Ver: ' + (self.version or '')[:16]] + inst + ['--data-binary', '@-',
                '-D', '-', '-o', '-', '-w', r'\n%{http_code}', self.url]
         try:
             r = subprocess.run(cmd, input=body, capture_output=True, timeout=timeout + 10, creationflags=NOWIN)
@@ -243,16 +258,17 @@ class RelayCrypto:
     BUSY_TRIES = 4                  # tries in all while the service says it is busy (with a Retry-After it can wait for)
     BUSY_WAIT = 60                  # the longest Retry-After it waits for
 
-    def __init__(self, url=None, token=None, version='', sleep=time.sleep):
+    def __init__(self, url=None, token=None, version='', sleep=time.sleep, signer=None):
         self.url = (url or CRYPT_URL).rstrip('/')
         self.token = token if token is not None else load_token()
         self.version = version
         self.sleep = sleep
+        self.signer = _signer(self.token, signer)      # installtoken.Signer: shared token, or per-install for the pool
         self.curl = (os.path.join(os.environ.get('SystemRoot') or r'C:\Windows', 'System32', 'curl.exe')
                      if os.name == 'nt' else __import__('shutil').which('curl') or 'curl')
 
     def available(self):
-        return bool(self.token)
+        return bool(self.signer and self.signer.available())
 
     def reachable(self):
         """Whether it can be used (an official build). Nothing is sent to find out."""
@@ -348,7 +364,7 @@ class RelayCrypto:
         says it is busy (up to busy_tries or BUSY_TRIES tries, BUSY_WAIT seconds a wait); raises the Backup* errors
         otherwise. stop, when set, cuts the request or the wait at once (garlic.Cancelled)."""
         tries = max(1, busy_tries or self.BUSY_TRIES)
-        if not self.token:
+        if not self.available():
             raise garlic.NotSignedIn()
         h = hashlib.sha256()
         with open(src, 'rb') as f:
@@ -404,10 +420,13 @@ class RelayCrypto:
     def _post(self, op, src, ctype, name, account, digest, dest, stop=None):
         """One signed POST. Returns (status, headers with lower-case names, body of a non-200, at most 64 bytes)."""
         when = int(time.time())
-        auth = hmac.new(bytes.fromhex(self.token), crypt_message(op, name, account, when, digest), hashlib.sha256).hexdigest()
+        auth = self.signer.sign(crypt_message(op, name, account, when, digest))    # per-install folds in the install id
         conf = ['header = "Content-Type: %s"' % ctype, 'header = "Expect:"', 'header = "X-SG-Op: %s"' % op,
                 'header = "X-SG-Time: %d"' % when, 'header = "X-SG-Auth: %s"' % auth,
                 'header = "X-SG-Ver: %s"' % ''.join(c for c in (self.version or '')[:16] if c.isalnum() or c in '.-')]
+        iid = self.signer.headers().get('X-SG-Install')
+        if iid:
+            conf.append('header = "X-SG-Install: %s"' % iid)
         if name:
             conf.append('header = "X-SG-Name: %s"' % name)
         if account:
@@ -479,3 +498,42 @@ def run_stoppable(cmd, stdin, timeout, stop=None):
     if 'out' not in box:
         raise subprocess.SubprocessError('curl ended without its output')
     return box['out'][0], box['out'][1], p.returncode
+
+
+# ---------------------------------------------------------------- The volunteer PS5 pool (ps5-pool/01, 03; 05 step C)
+# The pool is savegarage.dev's own worker pool: the same relay endpoints as above (keys, crypt, status), but a request
+# is routed by the coordinator to a VOLUNTEER's jailbroken PS5, not the maintainer's one console. That is a materially
+# different privacy fact for a save (it is decrypted/encrypted on a community member's console, held in memory only, not
+# stored or logged), so the client only ever uses it with the player's explicit consent (engine/app.py pool_* gates, and
+# ui/app.js). Transport is identical, so PoolWorker and PoolCrypto are RelayWorker and RelayCrypto pointed at the pool
+# base URL and signing with a per-install token (installtoken), with a SERVICE the UI can name as a community console.
+POOL_BASE = (os.environ.get('SAVEGARAGE_POOL_URL') or 'https://pool.savegarage.dev').rstrip('/')
+POOL_KEYS_URL = os.environ.get('SAVEGARAGE_POOL_KEYS_URL') or POOL_BASE + '/relay/keys'
+POOL_CRYPT_URL = os.environ.get('SAVEGARAGE_POOL_CRYPT_URL') or POOL_BASE + '/relay/crypt'
+POOL_STATUS_URL = os.environ.get('SAVEGARAGE_POOL_STATUS_URL')     # else PoolCrypto.status_url derives it from the crypt URL
+# How the UI names the pool. "A community console" is the honest, player-facing fact (03-admin.md: a volunteer console).
+POOL_SERVICE = 'a community console in the Save Garage pool'
+
+
+class PoolWorker(RelayWorker):
+    """Transfer keys (ppr_derive) through the pool. Keys only: the 32-byte handshake in, 40 bytes out, no save, no
+    account ID, no sign-in, exactly as the maintainer key relay. Routed to a volunteer console by the coordinator."""
+    SERVICE = POOL_SERVICE
+
+    def __init__(self, url=None, token=None, version='', signer=None):
+        super().__init__(url=url or POOL_KEYS_URL, token=token, version=version, signer=signer)
+
+
+class PoolCrypto(RelayCrypto):
+    """decrypt, encrypt and resign through the pool. Unlike PoolWorker this carries the save and (for encrypt/resign)
+    the PSN account ID to a volunteer's console, so the client sends to it only under the player's crypt consent. Same
+    wire as the maintainer backup service; the coordinator routes it to a community worker."""
+    SERVICE = POOL_SERVICE
+
+    def __init__(self, url=None, token=None, version='', sleep=time.sleep, signer=None):
+        super().__init__(url=url or POOL_CRYPT_URL, token=token, version=version, sleep=sleep, signer=signer)
+
+    def status_url(self):
+        if POOL_STATUS_URL:
+            return POOL_STATUS_URL
+        return super().status_url()

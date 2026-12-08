@@ -6781,5 +6781,12 @@
 "Trying your PS5 too": "也在尝试你的 PS5",
 "Your own PS5 did part of this job. Show details says which steps.": "这项任务的一部分由你自己的 PS5 完成。显示详情会列出是哪些步骤。",
 "Your PS5’s helper isn’t answering": "你的 PS5 上的助手没有响应",
-"Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.": "请检查 GarlicTransfer 的助手是否仍在你的 PS5 上运行，或者登录 GarlicSaves 以便它接手。"
+"Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.": "请检查 GarlicTransfer 的助手是否仍在你的 PS5 上运行，或者登录 GarlicSaves 以便它接手。",
+"The Save Garage pool is a group of jailbroken PS5s that community volunteers run. A console in it does the same work GarlicSaves’ consoles do. It only ever helps when GarlicSaves is down or slow, and you can turn it off here at any time.": "Save Garage 池是一组由社区志愿者运行的越狱 PS5。池中的主机做的工作与 GarlicSaves 的主机相同。它只在 GarlicSaves 宕机或过慢时帮忙，你可以随时在这里将其关闭。",
+"Use the Save Garage pool for transfer keys": "使用 Save Garage 池获取传输密钥",
+"Only the 32-byte pairing handshake goes to a community console. No save, no PlayStation account ID and no sign-in are sent. This helps pairing, downloading and sending back when GarlicSaves’ key service is busy.": "只有 32 字节的配对握手会发往社区主机。不会发送存档、PlayStation 账号 ID 或登录信息。当 GarlicSaves 的密钥服务繁忙时，这有助于配对、下载和传回。",
+"Use the Save Garage pool to unlock and lock saves": "使用 Save Garage 池来解锁和锁定存档",
+"Your encrypted save and its PlayStation account ID are decrypted and encrypted on a community volunteer’s jailbroken PS5, which you don’t control. They are held in that console’s memory only for the job, and are not stored or logged. This is a different thing from Save Garage’s own backup service above. Leave this off if you would rather your save never pass through a stranger’s console.": "你的加密存档及其 PlayStation 账号 ID 会在一位你无法掌控的社区志愿者的越狱 PS5 上被解密和加密。它们仅在任务期间保留在该主机的内存中，不会被存储或记录。这与上面 Save Garage 自己的备用服务是不同的。如果你宁愿自己的存档永远不经过陌生人的主机，请保持关闭。",
+"A community console in the Save Garage pool is working on it": "Save Garage 池中的一台社区主机正在处理它",
+"Trying a community console in the Save Garage pool": "正在尝试 Save Garage 池中的一台社区主机"
 }

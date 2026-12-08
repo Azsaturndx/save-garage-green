@@ -645,9 +645,11 @@ class KeyService(unittest.TestCase):
 
     def test_ready_when_the_keys_can_come_from_elsewhere(self):
         self.health.keys(30.0, in_time=False)
-        with patch.object(app, 'LOCAL_WORKER', object()), patch.object(app, 'key_backup_allowed', return_value=True):
+        # 1.56.0 (poolclient): a key fallback (own worker, pool or maintainer relay) is now a KEY_CHAIN member, and
+        # key_fallback_ready() says whether any member's gate is open; key_service_state reads it
+        with patch.object(app, 'key_fallback_ready', return_value=True):
             self.assertTrue(app.key_service_state()['ready'])
-        with patch.object(app, 'LOCAL_WORKER', object()), patch.object(app, 'key_backup_allowed', return_value=False):
+        with patch.object(app, 'key_fallback_ready', return_value=False):
             self.assertFalse(app.key_service_state()['ready'])
 
     def test_the_check_asks_whether_garlicsaves_answers_only_when_nothing_else_says_no(self):
