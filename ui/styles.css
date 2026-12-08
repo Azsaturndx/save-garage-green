@@ -4935,6 +4935,10 @@ button.gg3-sw.gg3-hit, li.gg3-sw.gg3-hit .gg3-chip { outline: 2px dotted var(--s
 .hp-step b { margin-left: auto; font-weight: 600; }
 .hp-step.is-done b { color: var(--sg-text-accent); }
 .ct-list { display: grid; gap: .35rem; justify-items: start; }
+/* 1.56.0 (GitHub #196): the cars' trackers under Tracker removal, and Registered to's tracker switch */
+.ga-tracker-cars { display: grid; gap: var(--sg-space-2); }
+.ga-own-track { margin-top: var(--sg-space-2); }
+
 /* ==== tb3 (1.53.1): a light studio backdrop behind every garment picture. The pictures are transparent renders; on the
    dark tiles black gloves and chains disappeared. A neutral light-grey sweep (lighter in the middle) sits behind them,
    and a thin soft edge on the picture keeps white pieces apart from it. The pictures are also zoomed to what they show

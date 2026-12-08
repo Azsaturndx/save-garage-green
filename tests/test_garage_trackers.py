@@ -339,13 +339,15 @@ class Untrack(unittest.TestCase):
 @unittest.skipUnless(HAVE[DELIVERED], "the owner's 1 Dec 2026 download isn't on this machine")
 class OnCarsTheGameSaved(unittest.TestCase):
     """Cars Save Garage added that the game then delivered and saved, with the game's tracker words: parked ones are
-    offered, the ones in a safehouse's parking aren't."""
+    offered, the ones in a safehouse's parking only with experimental (1.56.0: trackerWhy 'parking', up to 1.55.0
+    'not_parked')."""
     def test_every_parked_one(self):
         b = open(DELIVERED, 'rb').read()
         hit = [v for v in cars(b) if v['trackerKind']]
         ok = [v['key'] for v in hit if v['trackerEdit']]
         self.assertTrue(ok and len(ok) < len(hit))
-        self.assertEqual({v['trackerWhy'] for v in hit if not v['trackerEdit']}, {'not_parked'})
+        self.assertEqual({v['trackerWhy'] for v in hit if not v['trackerEdit']}, {'parking'})
+        self.assertTrue(all(v['trackerExp'] for v in hit if not v['trackerEdit']))
         out, log = garage.apply(b, {'untrack': ok})
         self.assertEqual(len(log), len(ok))
         self.assertEqual(sorted(v['key'] for v in cars(out) if v['trackerKind']), sorted(v['key'] for v in hit if not v['trackerEdit']))
@@ -353,7 +355,7 @@ class OnCarsTheGameSaved(unittest.TestCase):
         self.assertEqual(garage.apply(out, {'untrack': ok}), (out, []))
         with self.assertRaises(fl.FeatureError) as e:
             garage.apply(b, {'untrack': [next(v['key'] for v in hit if not v['trackerEdit'])]})
-        self.assertEqual(str(e.exception), 'read_only')
+        self.assertEqual(str(e.exception), 'experimental_only')      # 1.56.0: a safehouse's parking, with experimental
 
 
 class PoliceVariants(unittest.TestCase):
@@ -534,7 +536,7 @@ console.log(JSON.stringify(out));
         app = self.app()
         for s in ("gaTrackerNote(s.file, c.v) : rep ? gaAddNote(rep.police) : c?.pick ? gaAddNote(c.pick.police)",
                   "gaAddNote(picks.some(([, a]) => a.police))", "data-act=\"ga-untrack\"", "if (a === 'ga-untrack')",
-                  "...(untrack.length ? {untrack} : {})", "v.key === k && v.trackerEdit)) delete g.untrack[k]",
+                  "...(untrack.length ? {untrack} : {})", "v.key === k && v.trackerEdit || v.key === k && v.trackerExp && gaExpSaved())) delete g.untrack[k]",
                   "'Remove tracker'", "'Keep the tracker'"):
             self.assertIn(s, app)
         # 1.50.0's first notes are gone, and the 1.49.0 switch is as it was

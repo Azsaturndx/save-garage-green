@@ -111,7 +111,14 @@ AIRCRAFT CALLED WITH SCOOTERBROTHERS (experimental; PS5-tested by a community te
   aircraft without it is model_not_garageable already; experimental_only otherwise) and a record: "record": "none" is
   bad_request, and the add always takes the donor record (no_donor when the aircraft has none). bad_slot_model: a slotModel that isn't a road car of SLOT_CARS, or on an add that isn't
   CALLABLE, or is an edition car, a police look or a standout other than an aircraft standout (STANDOUT VEHICLES CALLED
-  WITH SCOOTERBROTHERS below, 1.55.0). The "owned already" no-op of an add without a spot doesn't
+  WITH SCOOTERBROTHERS below, 1.55.0). 1.56.0 (Discord: "I keep adding them and they don't show up on scooter bro",
+  "where can I tick call it with scooter bros", a LAZER and the APC not in the app): an aircraft or military vehicle
+  added without "slotModel" goes in under its own item, which never lists in ScooterBrothers (SPECIAL_VEHICLES'
+  note), so the page ticks the call by default for any callable model but the Special vehicles (the player can
+  untick it) and offers a road car the save doesn't own; the engine still takes the plain add. The Rhino Tank's
+  record (a Special vehicle, drkush1738's crash when called) is its configuration 0 less the marker, word for word
+  the record the game delivered on a PS5 for issue #45: no data reason found, so only the page's call line changed.
+  The "owned already" no-op of an add without a spot doesn't
   apply (the row's ItemId is another model's); the same add again into the same spot changes nothing.
   Aircraft and military vehicles (1.53.1): the same tester found the slot works "with almost everything, all helis,
   military stuff, tanks" (Discord, 7 Dec 2026), so CALLABLE is the aircraft and the garage_unseen Military class (the
@@ -375,6 +382,13 @@ POLICE LOOK (add with "police": true; Neon Tide's method, GPL-3.0-or-later; gara
   holds a Lowline under its base spec, so _police_build takes a donor under <model>_police_spec only when the model's
   row item is vehiclespec_<model>_base_spec_item. Tested on a PS5 by NexusRisen (his report on the pull request, built
   on 1.51.0): delivered, takes fuel, and an auto body shop customised it. Not tested on the owner's PS5.
+  THE SAME CAR (1.56.0; Discord, xjessi: "a police Tempesta not added after saving"): an add without a spot, or with
+  a garage but no spot number, is skipped as "owned already" when the save (or that garage) holds the same car, and up
+  to 1.55.0 that was any row of the model's item: a police look or variant asked for on a save with the plain car (or
+  the reverse) was skipped with no word, and the page then said nothing changed, or saved the other edits without it.
+  Now the same car is the same item with the same look (_plan same_car: the police variant asked, by _police_variant;
+  else the police look or not, by _is_police_look), and a spot holding the model with another look is spot_taken.
+  copyedits no longer drops a police add for a save that owns the model.
 
 POLICE VARIANTS (add with "police": true and "variant": "<key>"; 1.50.0. Since 1.51.0, the owner's decision, no longer
   only with "experimental": true: every police and emergency look in the Police & emergency section is added with
@@ -696,6 +710,14 @@ REMOVE TRACKER ("untrack": [record id ...]; experimental, tested on the owner's 
   None), trackerEdit and trackerWhy (not_parked, no_record, shared or layout, _car_trackers). Refused: stale_item (no
   car has that record id), record_shared (two rows have it), read_only (a car whose tracker it doesn't take out). A
   car without a tracker is skipped, so applying the edit again changes nothing.
+  1.56.0 (GitHub #196: "Remove tracker isn't available on any car that comes with a tracker", a finished Xbox save):
+  the rules that keep it from a car are now each said on the card. read()'s trackerWhy is impound (in an impound lot),
+  not_parked (a personal, stored or edition car), parking, no_record, shared or layout. A car in a spot of a
+  safehouse's parking (Save Garage adds cars there with "experimental") was not_parked up to 1.55.0; its record and
+  tracker row are the same as a garage car's, so "untrack" takes its tracker out with "experimental" (trackerWhy
+  parking, trackerExp; experimental_only without it). Not tested on a PS5 in the parking. Nothing else hides it:
+  "untrack" needs no "experimental" for a garage car, the save's own tracker removal (tracker_too_early, below) is a
+  separate edit that doesn't take a tracker out of any car, and an Xbox save is edited exactly as a PS5 one.
   PS5 test (5 Dec 2026): a Toros 1.49.0 added with its tracker, which a mod shop refused on 4 Dec before Randy's Mamba
   mission, went into a mod shop after "untrack"; so did the police '19 Buffalo and police Tempesta of an end-of-story
   save.
@@ -3887,6 +3909,20 @@ def _plan(req, v, ctx):
         adds.append(dict(a, mode=mode, kind='edition'))
     gives += extra_gives
     garages = _garages(v, gives)
+    look_recs = list(ctx['records'].values())
+    look_ids = {r[K_REC_ID] & M32: [i] for i, r in enumerate(look_recs) if isinstance(r, dict) and isinstance(r.get(K_REC_ID), int)}
+
+    def same_car(r, a):
+        # 1.56.0 (Discord, xjessi: "a police Tempesta not added after saving"): the "owned already" no-op of an add
+        # matched the model's item alone, so a police look or a police variant was skipped, with no word, on a save that
+        # holds the plain car (and a plain add on one holding only the police look). The same car now is the same
+        # model with the same look: the police variant asked (POLICE VARIANTS), else the police look or not (POLICE LOOK)
+        if r['item'] != MODELS[a['model']]['item']:
+            return False
+        pv = _police_variant(r, look_recs, look_ids)
+        if a.get('variant') is not None:
+            return pv is not None and pv['key'] == a['variant']
+        return pv is None and _is_police_look(r, look_recs, look_ids) == bool(a.get('police'))
     for a in req['add']:
         if a['edition']:
             continue
@@ -3900,7 +3936,7 @@ def _plan(req, v, ctx):
                 raise fl.FeatureError('share_edition_missing')
         spot = a['spot']
         if spot is None:
-            if not sh and not a.get('slot_model') and any(r['item'] == MODELS[a['model']]['item'] for r in v['vehicles']):
+            if not sh and not a.get('slot_model') and any(same_car(r, a) for r in v['vehicles']):
                 continue                                # owned already: applying the edit again changes nothing
             pick = None
             prio = {'garage': 0, 'unavailable': 0, 'safehouse': 1, 'story': 1, 'edition': 2}
@@ -3937,7 +3973,7 @@ def _plan(req, v, ctx):
             if a.get('standout') and (g['kind'] != 'garage' or g['row'] is None):
                 raise fl.FeatureError('bad_spot', _standout_spot_why(pid, given=g['kind'] == 'garage'))
             if k is None:
-                if not sh and not a.get('slot_model') and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and r['item'] == MODELS[a['model']]['item']
+                if not sh and not a.get('slot_model') and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and same_car(r, a)
                                                 for r in v['vehicles']):
                     continue                            # that garage holds the model already: applying again changes nothing
                 k = next((x for x in SPOT_ORDER[(g['capacity'], ambient)] if (pid, ambient, x) not in taken), None)
@@ -3965,7 +4001,9 @@ def _plan(req, v, ctx):
                 if here and here[0]['item'] == MODELS[a['model']]['item']:
                     so = a.get('standout')
                     if so is None:
-                        continue                        # the ordinary add treats the model as the identity
+                        if same_car(here[0], a):
+                            continue                    # the ordinary add treats the model, with its look, as the identity
+                        raise fl.FeatureError('spot_taken')   # 1.56.0: the plain car in a police look's spot, or the reverse
                     # a Standout Vehicle is the same one only with the same preset, spec and parts in their order
                     cols = here[0]['cols']
                     entry = ctx['records'].get(cols[V_KEY] & M32)
@@ -4181,10 +4219,12 @@ def _car_trackers(v, recs):
     tracker word in its record's parts (TRACKER_WORDS) or a tracker row under it (TRACKER_ITEMS). state: key (record
     id, or None), index (the record's index, or None), kind ('advanced' when either part is the advanced tracker, else
     'integrated'), words (the tracker words), rows (the tracker rows) and why: None when "untrack" can take it out,
-    else not_parked (not standing in a garage spot: a personal, edition or impounded car, or a story car in a
-    safehouse's parking, as plates have it), no_record (SaveKey 0), shared (its SaveKey is on another row too, or on no
-    record or two) or layout (the record isn't as the game writes one or names another model, or a tracker row isn't a
-    lone row at the model's slotid_vmod_<model>_base_tracker, or there are two)."""
+    else impound (in an impound lot), not_parked (not standing in a spot of a garage or a safehouse's parking: a
+    personal, stored or edition car), no_record (SaveKey 0), shared (its SaveKey is on another row too, or on no record
+    or two), layout (the record isn't as the game writes one or names another model, or a tracker row isn't a lone row
+    at the model's slotid_vmod_<model>_base_tracker, or there are two) or parking (in a spot of a safehouse's parking
+    and otherwise as a garage car: "untrack" takes it out only with "experimental", 1.56.0, GitHub #196). Up to 1.55.0
+    a car in the parking or an impound lot was not_parked."""
     by_id = {}
     for i, rec in enumerate(recs):
         if isinstance(rec, dict) and isinstance(rec.get(K_REC_ID), int):
@@ -4213,8 +4253,10 @@ def _car_trackers(v, recs):
         par = v['by_guid'].get(r['parent_guid'])
         cont = v['by_guid'].get(par['parent_guid']) if par is not None and par['slot'] == S_GARAGE else None
         prop = v['by_guid'].get(cont['parent_guid']) if cont is not None else None
-        if prop is None or cont['slot'] == S_AMBIENT or r['slot'] not in SPOT_INDEX or \
-                PROPERTIES.get(prop['item'], {}).get('kind') == 'impound':
+        if prop is not None and PROPERTIES.get(prop['item'], {}).get('kind') == 'impound' or \
+                prop is None and r['cols'][V_IMPOUND]:
+            why = 'impound'                             # in an impound lot's garage, or impounded (read()'s where)
+        elif prop is None or r['slot'] not in SPOT_INDEX:
             why = 'not_parked'
         elif not key:
             why = 'no_record'
@@ -4224,6 +4266,8 @@ def _car_trackers(v, recs):
                 any(k['list'] != 1 or k['slot'] != J('slotid_vmod_%s_base_tracker' % m['name']) or v['kids'].get(k['guid'])
                     for k in trows):
             why = 'layout'
+        elif cont['slot'] == S_AMBIENT:
+            why = 'parking'                             # a safehouse's parking: "untrack" only with experimental (1.56.0)
         else:
             why = None
         out[r['guid']] = {'key': fl.hexid(key) if key else None, 'index': hits[0] if len(hits) == 1 else None,
@@ -4235,7 +4279,8 @@ def _car_trackers(v, recs):
 def _plan_untrack(req, v, state):
     """The cars whose tracker to take out: [(row, state)]. Each is named by record id (stale_item: no car has it;
     record_shared: two rows have it; read_only: the car has a tracker that "untrack" doesn't take out, _car_trackers'
-    why). A named car without a tracker is skipped, so applying the edit again changes nothing."""
+    why; experimental_only: a car in a safehouse's parking without "experimental"). A named car without a tracker is
+    skipped, so applying the edit again changes nothing."""
     plan = []
     for key in req['untrack']:
         hits = [r for r in v['vehicles'] if r['cols'][V_KEY] & M32 == key]
@@ -4246,7 +4291,9 @@ def _plan_untrack(req, v, state):
         st = state.get(hits[0]['guid'])
         if st is None:
             continue                                    # no tracker: nothing to take out (applying again is a no-op)
-        if st['why'] is not None:
+        if st['why'] == 'parking' and not req.get('experimental'):
+            raise fl.FeatureError('experimental_only')  # a safehouse's parking: only with experimental (1.56.0)
+        if st['why'] not in (None, 'parking'):
             raise fl.FeatureError('read_only')
         plan.append((hits[0], st))
     return plan
@@ -5603,6 +5650,9 @@ def read(b):
                              'trackerKind': (trackers.get(r['guid']) or {}).get('kind'),
                              'trackerEdit': r['guid'] in trackers and trackers[r['guid']]['why'] is None,
                              'trackerWhy': trackers[r['guid']]['why'] if r['guid'] in trackers else None,
+                             # 1.56.0 (GitHub #196): a car in a safehouse's parking whose tracker "untrack" takes out
+                             # with "experimental" (trackerWhy 'parking')
+                             'trackerExp': r['guid'] in trackers and trackers[r['guid']]['why'] == 'parking',
                              # a model Save Garage no longer adds (HELD BACK): the page says so on the car, with Remove
                              'heldBack': HELD_BACK.get(mh_inv),
                              # the red tag (RED TAG in the module notes): TAG_BIT in its VehicleBitSets, and whether Save

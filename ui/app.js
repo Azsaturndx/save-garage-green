@@ -8641,12 +8641,14 @@
       // a parked car on or off its police spec (garage.py POLICE SPEC, #155)
       for (const x of e.specs || []) if (/^[0-9a-f]{8}$/.test(String(x?.key)) && typeof x.police === 'boolean') g.specs[x.key] = x.police;
     }
-    for (const a of Object.values(g.add)) if (!a.edition && !a.spot) had[a.model] = (had[a.model] || 0) + 1;
+    // picks without a spot counted by model and look (1.56.0: a plain Tempesta pick hid a police Tempesta coming in)
+    const lookKey = a => `${String(a.model || '').toLowerCase()}:${a.police === true ? 'p' + String(a.variant || '') : ''}`;
+    for (const a of Object.values(g.add)) if (!a.edition && !a.spot) had[lookKey(a)] = (had[lookKey(a)] || 0) + 1;
     for (const a of e.add || []) {
-      const m = String(a.model || '').toLowerCase();
+      const m = String(a.model || '').toLowerCase(), lk = lookKey(a);
       if (!/^[0-9a-f]{8}$/.test(m)) continue;
       if (a.standout && (e.experimental !== true || !a.spot || !/^[0-9a-f]{8}$/.test(a.standout))) continue;
-      if (!a.edition && !a.spot && (got[m] = (got[m] || 0) + 1) <= (had[m] || 0)) continue;
+      if (!a.edition && !a.spot && (got[lk] = (got[lk] || 0) + 1) <= (had[lk] || 0)) continue;
       const pl = a.record === 'donor' && typeof a.plate === 'string' && a.plate ? gaParsePlate(a.plate) : null;
       gaPut(g, {model: m, ...(a.edition ? {edition: true} : {}), ...(a.spot ? {spot: String(a.spot)} : {}), ...(a.record ? {record: a.record === 'donor' ? 'donor' : 'none'} : {}),
         // an edit that went in "Without a car record" with Experimental keeps it (gaTidy gives other such picks their record, #196)
@@ -8808,6 +8810,8 @@
     // the ones new in 1.54.0 and the police spec of an untested model do (gaPickExp)
     if (Object.values(g.add).some(a => !a.edition && gaPickExp(X, a)) || Object.values(g.replace || {}).some(r => gaPickExp(X, r))) return true;
     if (Object.entries(g.specs || {}).some(([k, on]) => on && !(G.vehicles || []).find(v => v.key === k)?.specTested)) return true;
+    // a tracker taken out of a car in a safehouse's parking (garage.py REMOVE TRACKER, 1.56.0, GitHub #196)
+    if (Object.keys(g.untrack || {}).some(k => (G.vehicles || []).find(v => v.key === k)?.trackerExp)) return true;
     if (Object.values(g.replace || {}).some(r => gaBare(X.byId.get(r.model)))) return true;
     // a replacement takes the add's checks (garage.py): an ungaragerable model needs the opt-in there too
     if (Object.values(g.replace || {}).some(r => { const m = !r.police && X.byId.get(r.model); return m && m.tag === 'garage_unseen' && !m.special; })) return true;
@@ -8919,7 +8923,7 @@
     // a red-tag repair only for a car read() still offers it on, and not on a car going out
     for (const k of Object.keys(g.untag || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.untagEdit)) delete g.untag[k];
     // a tracker removal only for a car read() still offers it on, and not on a car going out
-    for (const k of Object.keys(g.untrack || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.trackerEdit)) delete g.untrack[k];
+    for (const k of Object.keys(g.untrack || {})) if (going.has(k) || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.trackerEdit || v.key === k && v.trackerExp && gaExpSaved())) delete g.untrack[k];
     if (g.tracker && S.garage[file]?.tracker?.state !== 'available') delete g.tracker;
     // mods only for a car read() still offers them on, and not on a car going out (garage.py MODS)
     for (const k of Object.keys(g.mods || {})) if (going.has(k) || !Object.keys(g.mods[k] || {}).length || !(S.garage[file]?.vehicles || []).some(v => v.key === k && v.modEdit)) delete g.mods[k];   // the save has it, or can't take it yet
@@ -8942,6 +8946,9 @@
       const X = gaIndex(S.garage[file]), calledSo = a => !!(a.standout && X.standouts.get(a.model + ':' + a.standout)?.called);
       for (const a of Object.values(g.add)) if (a.slotModel && (a.edition || a.police || (a.standout ? !calledSo(a) : !byId.get(a.model)?.callable) || !byId.get(a.slotModel)?.slotCar)) delete a.slotModel;
       for (const a of Object.values(g.add)) if (calledSo(a) && !a.slotModel) { const slot = gaSlotDefault(S.garage[file]); if (slot) { a.slotModel = slot; a.record = 'donor'; } }
+      // 1.56.0: a plane, helicopter or military vehicle picked with Experimental on is called by default (the player can
+      // untick it: noCall), since parked under its own item it never lists in ScooterBrothers (garage.py SPECIAL_VEHICLES)
+      if (S.ga.exp ?? gaExpSaved()) for (const a of Object.values(g.add)) if (!a.slotModel && !a.noCall && gaCallWanted(X, a)) { const slot = gaSlotFor(file, a); if (slot) { a.slotModel = slot; a.record = 'donor'; } }
       // armed (garage.py ARMED BUILDS): only a model read() gives an armed build (catalogue 'armed'; not the LAZER), never a standout
       for (const a of Object.values(g.add)) if (a.armed && (!byId.get(a.model)?.armed || a.standout)) delete a.armed;
       // GitHub #196: 1.42.2 to 1.55.0 picked an edition's car from the list (the '72 Deviant, the '55 Stanier) "Without a
@@ -9467,15 +9474,31 @@
     done: 'Randy’s Mamba mission is done in this save, so the game has unlocked it already.',
     too_early: 'Not available yet: this save is from before Randy’s showroom contact.',
     layout: 'This save’s unlock lists don’t look the way Save Garage expects, so this is left alone.'};
+  // GitHub #196 (1.56.0): on a finished save the switch is on and greyed out, and read as the way to take trackers out
+  // of cars ("no message when the remove tracker toggle is pressed"). It says now that it doesn't, and the cars' own
+  // tracker removal has a button for every car at once (the same "untrack" as Remove tracker on each car)
+  const GA_TRACKER_UNLOCK_ONLY = 'This switch only unlocks tracker removal in the story. It doesn’t take trackers out of cars: for that, use Remove every tracker below, or Remove tracker on one car.';
+  const GA_TRACKER_CARS = 'Remove every tracker takes the tracker out of each car here that Save Garage can, when you save. Tested on a PS5 on cars in a garage, not yet on aircraft, military vehicles or cars in a safehouse’s parking.';
+  const GA_TRACKER_SOME = 'Some trackers can’t be taken out here. Each of those cars says why on its card.';
+  function gaTrackerCars(s) {
+    const G = S.garage[s.file], g = gaDraft(s.file), withT = (G.vehicles || []).filter(v => v.trackerKind);
+    if (!withT.length) return '';
+    const can = withT.filter(v => gaTrackerCan(s.file, v)), staged = can.filter(v => g.untrack[v.key]).length;
+    return `<div class="ga-tracker-cars"><p class="note">${esc(T(GA_TRACKER_CARS))}</p>
+      ${can.length ? `<div class="ga-car-acts">${staged < can.length ? `<button type="button" class="btn small" data-act="ga-untrack-all">${ic('restore')}Remove every tracker <span class="ga-cust-n" data-no-i18n>${nf.format(can.length - staged)}</span></button>` : ''}
+        ${staged ? `<button type="button" class="btn small quiet" data-act="ga-untrack-none">${ic('restore')}Keep the trackers</button>` : ''}</div>` : ''}
+      ${withT.length > can.length ? `<p class="note ga-tracker-some">${esc(T(GA_TRACKER_SOME))}</p>` : ''}</div>`;
+  }
   function gaTracker(s) {
-    const G = S.garage[s.file], g = gaDraft(s.file), st = G.tracker?.state;
-    if (!st) return '';
+    const G = S.garage[s.file], g = gaDraft(s.file), st = G.tracker?.state, cars = gaTrackerCars(s);
+    if (!st) return cars ? `<div class="group ga-tracker"><div class="section-head"><h3>Trackers</h3></div>${cars}</div>` : '';
     const on = st === 'available' ? !!g.tracker : st === 'unlocked' || st === 'done';
     return `<div class="group ga-tracker${g.tracker ? ' is-on' : ''}"><div class="section-head"><h3>Tracker removal</h3>${riskTag('tested')}</div>
       <label class="toggle"><input type="checkbox" role="switch" id="ga-tracker" data-ga-tracker aria-describedby="ga-tracker-help" ${on ? 'checked' : ''} ${st === 'available' ? '' : 'disabled'}><span class="track" aria-hidden="true"></span> Unlock tracker removal</label>
       <p class="note" id="ga-tracker-help">Lets a mod shop customise cars with an advanced tracker before Randy’s Mamba mission. Experimental: Randy may not offer that mission afterwards.</p>
       ${st === 'too_early' ? ga3Problem(GA_TRACKER_STATE[st], 'Play on until Randy’s showroom contact, save in the game, then open that save here.')
-        : GA_TRACKER_STATE[st] ? `<p class="note ga-tracker-state">${GA_TRACKER_STATE[st]}</p>` : ''}</div>`;
+        : GA_TRACKER_STATE[st] ? `<p class="note ga-tracker-state">${GA_TRACKER_STATE[st]}</p>` : ''}
+      ${on && st !== 'available' ? `<p class="note ga-tracker-unlock-note">${esc(T(GA_TRACKER_UNLOCK_ONLY))}</p>` : ''}${cars}</div>`;
   }
   // a car's tracker (garage.py TRACKERS and REMOVE TRACKER; 1.50.0, Discord: mr.moony_'s Police '19 Buffalo, a V-STR):
   // a word in the car's record and, on some cars, one row under it, which a mod shop refuses. Save Garage adds cars
@@ -9490,14 +9513,25 @@
     aircraft: 'This aircraft has a tracker. On a PS5 a called P-996 LAZER with one couldn’t climb above about 30,000 feet.'};
   const GA_TRACKER_ADDS = 'Save Garage adds it without a tracker, so a mod shop should customise it.';
   const GA_TRACKER_TESTED = 'Tested on a PS5: a mod shop took cars Save Garage added without a tracker, and cars it took the tracker out of (someasshole found what a tracker is).';
-  const GA_TRACKER_WHY = {not_parked: 'Save Garage takes a tracker out only of a car parked in one of your garages.'};
+  // why Remove tracker isn't offered on a car, one line per rule (garage.py _car_trackers' why; 1.56.0, GitHub #196:
+  // "Remove tracker isn't available on any car that comes with a tracker", and up to 1.55.0 four of the rules shared
+  // the one line about the record's layout)
+  const GA_TRACKER_WHY = {not_parked: 'Save Garage takes a tracker out only of a car parked in one of your garages.',
+    impound: 'This car is in an impound lot, and Save Garage takes a tracker out only of a car parked in one of your garages.',
+    parking: 'This car is in a safehouse’s parking. Save Garage takes its tracker out there only with Experimental on.',
+    no_record: 'Save Garage can’t take this tracker out: the car has no parts record of its own.',
+    shared: 'Save Garage can’t take this tracker out: the car shares its parts record with another vehicle.'};
   const GA_TRACKER_CANT = 'Save Garage can’t take this tracker out: the car’s record isn’t laid out the way it expects.';
+  // a car in a safehouse's parking with Experimental on (garage.py REMOVE TRACKER 1.56.0: trackerExp)
+  const GA_TRACKER_PARKING = 'This car is in a safehouse’s parking. Experimental: taking a tracker out there isn’t tested on a PS5 yet.';
+  // whether Remove tracker is offered on a car now: a garage car, or one in a safehouse's parking with Experimental on
+  const gaTrackerCan = (file, v) => !!(v?.key && (v.trackerEdit || (v.trackerExp && gaExpOn(file))));
   // the note on a car with a tracker: what it has, or that it comes out with this edit, and why not when it can't
   function gaTrackerNote(file, v) {
     if (!v?.trackerKind) return '';
     const on = !!(v.key && gaDraft(file).untrack[v.key]);
     const what = on ? 'The tracker comes out when you save.' : GA_TRACKER_KIND[v.trackerKind] || GA_TRACKER_KIND.advanced;
-    const why = v.trackerEdit ? ` ${GA_TRACKER_TESTED}` : ` ${GA_TRACKER_WHY[v.trackerWhy] || GA_TRACKER_CANT}`;
+    const why = v.trackerEdit ? ` ${GA_TRACKER_TESTED}` : gaTrackerCan(file, v) ? ` ${GA_TRACKER_PARKING}` : ` ${GA_TRACKER_WHY[v.trackerWhy] || GA_TRACKER_CANT}`;
     return `<p class="note${on ? '' : ' warn'} ga-car-meta ga-tracker-note">${what}${why}</p>`;
   }
   // the note on a police car picked to add, or to replace a car: it goes in without a tracker
@@ -9681,7 +9715,9 @@
   // how to fix a tracker a mod shop refuses (gaTrackerNote says what is wrong and stays as the tests run it)
   function ga3TrackerFix(file, v) {
     if (!v?.trackerKind || (v.key && gaDraft(file).untrack[v.key])) return '';
-    const fix = v.trackerEdit ? 'Select Change this car, then Remove tracker.'
+    const fix = gaTrackerCan(file, v) ? 'Select Change this car, then Remove tracker.'
+      : v.trackerWhy === 'parking' ? 'Turn on Experimental at the top of this tab, then select Change this car and Remove tracker.'
+      : v.trackerWhy === 'impound' ? 'Get the car back from the impound lot in the game, park it in one of your garages, save, then open that save here again.'
       : v.trackerWhy === 'not_parked' ? 'Park the car in one of your garages in the game, save, then open the save here again.'
       : 'Remove the car here and add it again under Add a car: Save Garage adds cars without a tracker.';
     return `<p class="ga3-problem-fix ga3-fix-line"><b>How to fix it:</b> <span>${fix}</span></p>`;
@@ -9748,7 +9784,7 @@
     // Move (garage.py MOVING CARS): with Experimental on, for a car read() says can move
     const moveOk = !!(v.moveEdit && gaMoveKey(v) && gaExpOn(file)), moveOpen = moveOk && (S.ga.moveFor === `${file}:${o.id}` || !!gaMoveOf(file, v));
     const moveBtn = moveOk ? `<button class="btn small ga-move${moveOpen ? ' is-on' : ''}" data-act="ga-move" data-spot="${spot}" aria-expanded="${moveOpen}" aria-controls="${sid}-move" aria-describedby="${sid}-n">${ic('pin')}Move</button>` : '';
-    const trackBtn = v.trackerEdit && v.key
+    const trackBtn = gaTrackerCan(file, v)
       ? `<button class="btn small ga-untrack${g.untrack[v.key] ? ' is-on' : ''}" data-act="ga-untrack" data-key="${esc(v.key)}" aria-pressed="${!!g.untrack[v.key]}" aria-describedby="${sid}-n">${ic('restore')}${g.untrack[v.key] ? 'Keep the tracker' : 'Remove tracker'}</button>`
       : '';
     return `<div class="ga-mod-sec ga3-more"><div class="ga-mod-sec-head"><span class="ga-mod-sec-title">More for this car</span></div>
@@ -10276,7 +10312,18 @@
           <option value="jason"${cur === 'jason' ? ' selected' : ''}>Jason</option>
           <option value="lucia"${cur === 'lucia' ? ' selected' : ''}>Lucia</option>
         </select></label></div>
-      <p class="ga-mod-note">The game registers each car in a garage to Jason, to Lucia or to both. Not tested on a PS5: what the game does when this is changed isn’t known yet.</p></div>`;
+      <p class="ga-mod-note">The game registers each car in a garage to Jason, to Lucia or to both. Not tested on a PS5: what the game does when this is changed isn’t known yet.</p>${gaOwnerTracker(file, v, sid)}</div>`;
+  }
+  // GitHub #196 (1.56.0): a car registered here kept its tracker, since registering and Remove tracker are separate
+  // edits. Where the car has a tracker the Registered to section says so, with a switch that takes it out in the same
+  // save (the same "untrack" as Remove tracker), or why Save Garage can't
+  function gaOwnerTracker(file, v, sid) {
+    if (!v?.trackerKind || !v.key) return '';
+    const head = 'Registering a car doesn’t take its tracker out.';
+    if (!gaTrackerCan(file, v)) return `<p class="ga-mod-note ga-own-track-note">${esc(T(head))} ${esc(T(GA_TRACKER_WHY[v.trackerWhy] || GA_TRACKER_CANT))}</p>`;
+    const on = !!gaDraft(file).untrack[v.key];
+    return `<label class="toggle ga-own-track" for="${sid}-trk"><input type="checkbox" role="switch" id="${sid}-trk" data-ga-untrack-box="${esc(v.key)}" aria-describedby="${sid}-trk-n" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Also remove its tracker</label>
+      <p class="ga-mod-note ga-own-track-note" id="${sid}-trk-n">${esc(T(head))} ${esc(T('Turn this on to take it out in the same save, as Remove tracker does.'))}</p>`;
   }
   function gaCustomizePanel(file, v, o, sid) {
     const k = v.key ? esc(v.key) : '', g = gaDraft(file), secs = [];
@@ -10341,12 +10388,29 @@
   // helicopter, plane, military vehicle, tank and other vehicle the garage refuses as not garageable, with a record
   const gaCallOk = (expOn, a, m, so) => expOn && m?.callable && !a.edition && !a.police && !so;
   const gaSlotDefault = G => { const X = gaIndex(G); return X.byId.get(G.slotDefault)?.slotCar ? G.slotDefault : X.models.find(m => m.slotCar)?.model; };
+  // 1.56.0 (ScooterBrothers reports): the road car a new call takes, one the save doesn't own and no other call picked,
+  // so the app lists one car under that name (whether it lists two of one name is untested); the old default otherwise
+  const gaSlotUsed = (file, a, model) => { const X = gaIndex(S.garage[file]); return !!(X.byId.get(model)?.owned || Object.values(gaDraft(file).add).some(b => b !== a && b.slotModel === model)); };
+  function gaSlotFor(file, a) {
+    const G = S.garage[file], X = gaIndex(G), first = gaSlotDefault(G);
+    if (first && !gaSlotUsed(file, a, first)) return first;
+    return X.models.find(m => m.slotCar && !gaSlotUsed(file, a, m.model))?.model || first;
+  }
+  // a callable vehicle the game would park under its own item (not a Special vehicle, which lists as itself): the
+  // garage.py note under SPECIAL_VEHICLES, aircraft parked so "never list in ScooterBrothers" and clip in the garage
+  const gaCallWanted = (X, a) => { const m = X.byId.get(a.model); return !!(m?.callable && !m.special && !a.edition && !a.police && !a.standout); };
+  const GA_CALL_OFF = 'Without Call it with ScooterBrothers, a plane, helicopter or military vehicle parked in a garage doesn’t show in ScooterBrothers, and it can clip and explode inside the garage.';
+  const GA_CALL_DUP = 'You already have this road car, or another vehicle is called as it, so ScooterBrothers may show two cars with this name. Pick a road car you don’t own.';
+  const GA_SPECIAL_CALL = 'Call these from a wide open area, such as a field or an empty car park, away from traffic: they are very large. If the game crashes when one is delivered, remove it under Your garages and tell us your console and where you called it.';
   function gaCallSelect(X, key, a) {
     const box = `<label class="ga-sel ga-call" for="ga-call-${a.uid}"><input type="checkbox" id="ga-call-${a.uid}" data-ga-call="${esc(key)}"${a.slotModel ? ' checked' : ''}><span>Call it with ScooterBrothers (experimental)</span></label>`;
     if (!a.slotModel) return box;
     const opts = X.models.filter(m => m.slotCar).map(m => `<option value="${esc(m.model)}"${m.model === a.slotModel ? ' selected' : ''}>${esc(m.label || m.name)}</option>`).join('');
     return `${box}<label class="ga-sel" for="ga-calls-${a.uid}"><span>Road car’s slot</span><select id="ga-calls-${a.uid}" data-ga-call-slot="${esc(key)}">${opts}</select></label>${gaArmedBox(X, key, a)}`;
   }
+  // the line under a callable pick: why to call it when the box is off, or that the road car's name is taken
+  const gaCallWarn = (file, X, a) => !a.slotModel ? (gaCallWanted(X, a) ? `<p class="note warn ga-call-note ga-call-off">${esc(T(GA_CALL_OFF))}</p>` : '')
+    : gaSlotUsed(file, a, a.slotModel) ? `<p class="note warn ga-call-note ga-call-dup">${esc(T(GA_CALL_DUP))}</p>` : '';
   // armed (garage.py ARMED BUILDS, 1.54.0; experimental, not tested on a PS5): the game's configuration with its weapon
   // mounts (the Buzzard's gun and rocket pods), offered on a call of a model read() gives one (catalogue 'armed')
   const gaArmedOk = (X, a) => !!(a.slotModel && !a.standout && X.byId.get(a.model)?.armed);
@@ -10367,7 +10431,9 @@
   const GA_CALL_PS5_ONLY = 'Tested on a PS5 only. On an Xbox, a P-996 LAZER called this way crashed the game while it was being delivered, so keep a copy of your save before you try it.';
   const gaNotPs5 = () => xboxUI() || otherPlatform(S.state?.platform?.source);
   const gaCallPs5Only = (cls = 'ga-call-note') => gaNotPs5() ? `<p class="note warn ${cls} ga-call-ps5">${esc(GA_CALL_PS5_ONLY)}</p>` : '';
-  const GA_CALL_NOTE = 'It shows in ScooterBrothers under the road car’s name. Call it outside in an open area. Don’t open the garage door where it’s parked: it can explode.';
+  // 1.56.0 (ScooterBrothers reports: "LAZER not found", "I don't have a Banshee as an option"): say where to look in the
+  // app, with an example, and to call it from open ground
+  const GA_CALL_NOTE = 'In ScooterBrothers, look for the road car’s name (for example Banshee), not the aircraft’s. Call it outside in a wide open area, away from buildings. Don’t open the garage door where it’s parked: it can explode.';
   // the owner's PS5 (7 Dec 2026): a called P-996 LAZER arrived and flew, but its tracker kept it below about 30,000 feet
   // and its weapons didn't fire. Remove tracker under Your garages takes the tracker word out (garage.py
   // CALLED_TRACKER_WORDS), which no PS5 has shown yet
@@ -10393,7 +10459,7 @@
       const call = so?.called ? gaCallSlotOnly(X, key, a) : gaCallOk(expOn, a, m, so) ? gaCallSelect(X, key, a) : '';
       return `<li>${gaPic(gaPickModel(m, a), 'ga-thumb', so?.look || so?.game || so?.called || so?.mission ? null : so)}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc((so ? so.name : pv ? pv.label : a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model) + (a.policeSpec ? ' (police spec)' : ''))}</span>${so && m ? `<span class="sub" data-no-i18n>${esc(m.label || m.name)}</span>` : m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${pickOwner}${so || a.policeSpec ? '' : gaLookSelect(s.file, key, a, m)}${a.police || so || a.slotModel || a.policeSpec ? '' : gaRecordSelect(s.file, key, a, m)}${call}${gaPickPlate(key, a, so?.plate || GA_DONOR)}
-        <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}${so?.called ? gaStandoutNotes(X, a) : call && a.slotModel ? gaCallNotes(X, a) : ''}${a.policeSpec ? `<p class="note ga-pspec-note">${esc(GA_PSPEC_NOTE)}</p>` : ''}${m?.editionMissing && !a.edition ? `<p class="note ga-edmiss-note">${esc(GA_ED_MISSING_NOTE)}</p>` : ''}</li>`;
+        <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}${so?.called ? gaStandoutNotes(X, a) : call && a.slotModel ? gaCallNotes(X, a) : ''}${call ? gaCallWarn(s.file, X, a) : ''}${a.policeSpec ? `<p class="note ga-pspec-note">${esc(GA_PSPEC_NOTE)}</p>` : ''}${m?.editionMissing && !a.edition ? `<p class="note ga-edmiss-note">${esc(GA_ED_MISSING_NOTE)}</p>` : ''}</li>`;
     }).join('')}</ul>${gaAddNote(picks.some(([, a]) => a.police))}`;
   }
   // Add a car: the cars picked so far with their spot and record, then the models by class with a search
@@ -10747,7 +10813,7 @@
           <span class="sub"><span>${esc(gaClass(m.class))}</span></span><span class="ga-ed-risk">${tested ? GA_TESTED : riskTag('untested')}</span></div>
         <div class="ga-ed-act">${state}</div></li>`;
     }).join('');
-    const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade, ’20 Marshall and ’92 Patriot have been confirmed on a PS5: they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. The first three are too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p>`;
+    const intro = `<p>Military, emergency and service vehicles the game gives no way to own in the story. Each is added like any car, with a record so the game can deliver it. The Rhino Tank, Brigade, ’20 Marshall and ’92 Patriot have been confirmed on a PS5: they show in your phone’s vehicle app (ScooterBrothers) and you call them from there. The first three are too big to drive out of a garage, so always summon them with the app rather than fetching them from the garage. The rest take the same route but no PS5 has shown them yet.</p><p class="note ga-special-call">${esc(T(GA_SPECIAL_CALL))}</p>`;
     const rest = `${gaBlockNote(s.file, plan, why)}
         <ul class="ga-ed-list">${cards}</ul>`;
     if (openByDefault) {
@@ -11908,14 +11974,18 @@
       if (el.checked && !v.specTested && !gaExpOn(s.file)) return;
       if (el.checked === !!v.policeSpec) delete g.specs[k]; else g.specs[k] = el.checked;
     } else if (d.gaCall !== undefined) {             // a callable vehicle called with ScooterBrothers (experimental): the Banshee's slot first
-      const a = g.add[d.gaCall], slot = gaSlotDefault(G);
-      if (a) { if (el.checked && gaExpOn(s.file) && slot) { a.slotModel = slot; a.record = 'donor'; } else delete a.slotModel; }
+      const a = g.add[d.gaCall], slot = a && gaSlotFor(s.file, a);
+      if (a) { if (el.checked && gaExpOn(s.file) && slot) { a.slotModel = slot; a.record = 'donor'; delete a.noCall; } else { delete a.slotModel; a.noCall = true; } }
     } else if (d.gaCallSlot !== undefined) {         // the road car whose slot it takes
       const a = g.add[d.gaCallSlot];
       if (a?.slotModel && gaIndex(G).byId.get(el.value)?.slotCar) a.slotModel = el.value;
     } else if (d.gaArmed !== undefined) {            // the call armed (garage.py ARMED BUILDS; experimental)
       const a = g.add[d.gaArmed];
       if (a) { if (el.checked && gaExpOn(s.file) && gaArmedOk(gaIndex(G), a)) a.armed = true; else delete a.armed; }
+    } else if (d.gaUntrackBox !== undefined) {       // Registered to: also take the car's tracker out (REMOVE TRACKER, GitHub #196)
+      const k = d.gaUntrackBox, v = (G.vehicles || []).find(x => x.key === k);
+      if (!gaTrackerCan(s.file, v)) return;
+      if (el.checked) g.untrack[k] = true; else delete g.untrack[k];
     } else if (d.gaMove !== undefined) {             // a parked car into another spot (garage.py MOVING CARS)
       g.moves = (g.moves || []).filter(m => m.key !== d.gaMove);
       if (el.value) g.moves.push({key: d.gaMove, to: el.value});
@@ -12141,6 +12211,8 @@
     for (const [spot, r] of Object.entries(g.replace || {})) { const m = X.byId.get(r.model); if (gaBare(m) || m?.editionMissing || gaPickExp(X, r) || (m && m.tag === 'garage_unseen' && !m.special && !r.police)) delete g.replace[spot]; }
     g.mods = {}; g.swaps = {}; g.sirens = {}; g.owners = {}; g.moves = [];
     for (const [k, on] of Object.entries(g.specs || {})) if (on && !(G.vehicles || []).find(v => v.key === k)?.specTested) delete g.specs[k];
+    // a tracker taken out of a car in a safehouse's parking (garage.py REMOVE TRACKER 1.56.0: experimental there)
+    for (const k of Object.keys(g.untrack || {})) if ((G.vehicles || []).find(v => v.key === k)?.trackerExp) delete g.untrack[k];
     gaExpSet(false);
     gaTidy(file);
   }
@@ -17363,6 +17435,12 @@
         if (g.untrack[k]) delete g.untrack[k]; else g.untrack[k] = true;
         gaTidy(s.file); gaRender();
         $(`[data-act="ga-untrack"][data-key="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
+        return;
+      }
+      if (a === 'ga-untrack-all' || a === 'ga-untrack-none') {   // every car's tracker out, or none (GitHub #196)
+        for (const v of G.vehicles || []) if (v.key && v.trackerKind) { if (a === 'ga-untrack-all' && gaTrackerCan(s.file, v)) g.untrack[v.key] = true; else if (a === 'ga-untrack-none') delete g.untrack[v.key]; }
+        gaTidy(s.file); gaRender();
+        $(`[data-act="${a === 'ga-untrack-all' ? 'ga-untrack-none' : 'ga-untrack-all'}"]`)?.focus({preventScroll: true});
         return;
       }
       if (a === 'ga-untag-all' || a === 'ga-untag-none') {

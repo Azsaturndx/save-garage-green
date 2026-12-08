@@ -304,8 +304,10 @@ def _garage(dst, choice, skipped):
             continue
         a = {k: v for k, v in a.items() if k != 'spot'}
         m = hexid(a['model'])
-        if not a.get('slotModel') and m in (have_editions if a.get('edition') else have_models):
+        if not a.get('slotModel') and not a.get('police') and m in (have_editions if a.get('edition') else have_models):
             continue                                            # that save has it: garage.py would skip it (as items do)
+        # a police look or variant (1.56.0, xjessi's police Tempesta): garage.py skips it only where the same look is
+        # there already, so it goes to the engine, which tells a police Tempesta from the plain one
         adds.append(a)
     out = {}
     if adds:
