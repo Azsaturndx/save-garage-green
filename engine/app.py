@@ -4847,6 +4847,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
         return min(times) if times else None
     waiting_for_data = False
     data_seen = False
+    no_global_ipv6 = False          # ipv6detect: the PS5 wants IPv6 data and this PC has no global IPv6, only link-local
     unsupported = False
     disconnects = 0
     searched = False
@@ -4901,6 +4902,20 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
         note = transfer_path_note(line) or data_address_note(line)
         if note:
             log(note)
+        if not data_seen and low.startswith('[compat] wanted a global ipv6 data address but found none'):
+            # ipv6detect: the PS5 asked over IPv6 and re-sent its power request without opening the data connection, and
+            # dt_source found no global IPv6 on the adapter facing the PS5, so it can only point the console at a
+            # link-local address a stuck console (the CFI-71xx pattern, #56) won't reach. Steer to the IPv4 path up front
+            # (this fires around the second power request, seconds in, well before the ~30 s console timeout), rather than
+            # waiting for the two-disconnect ipv6_data_unreached hint. The send-back keeps waiting and the transport is
+            # unchanged: a console that does accept the link-local address still opens its data connection and the next
+            # '[data] connection from' clears this hint, so a send-back that already works is untouched. The hint is
+            # re-set on each reconnection (a fresh control connection clears it to console_connected first); the log line
+            # goes once.
+            if not no_global_ipv6:
+                no_global_ipv6 = True
+                log('The PS5 asked for the save over IPv6, but this computer has no global IPv6 address, only a link-local one the PS5 is not reaching. Turn on Send over IPv4 and send again.')
+            stage('waiting_console', hint={'code': 'ipv6_no_global', 'platform': sys.platform})
         if '[data] connection from' in low or '[tcp] connection from' in low:
             log(connection_note(line))
         note = registry_note(line)
@@ -4918,12 +4933,12 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             waiting_for_data = not data_seen
         elif '[data] connection from' in low:
             data_seen = True
-            waiting_for_data, disconnects = False, 0
+            waiting_for_data, disconnects, no_global_ipv6 = False, 0, False
             stage('console_connected', hint=None)
         elif waiting_for_data and not files and '[cmd] session ended: connection closed' in low:
             waiting_for_data = False
             disconnects += 1
-            if disconnects >= 2:
+            if disconnects >= 2 and not no_global_ipv6:     # the specific no-global-IPv6 steer wins over the generic one
                 stage('waiting_console', hint={'code': 'ipv6_data_unreached', 'platform': sys.platform})
                 log('The console reconnected without opening the IPv6 data connection (TCP 1005).')
         if '[tcp] connection from' in low:

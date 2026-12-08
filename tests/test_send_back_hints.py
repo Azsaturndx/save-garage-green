@@ -165,5 +165,60 @@ class LocalIPv6Tests(unittest.TestCase):
             self.assertEqual(translated(how), [], how)
 
 
+class NoGlobalIPv6Tests(Uploads):
+    """ipv6detect (1.56.0, NW-102264-5): the PS5 asked for its data over IPv6, re-sent the power request without opening
+    the data connection, and dt_source found no global IPv6 on the facing adapter (only a link-local one the console is
+    not reaching, the CFI-71xx pattern). Save Garage recognises that from the tool's "wanted a global IPv6 ... found none"
+    line and steers to IPv4 up front, well before the ~30 s timeout, without touching the transport."""
+    ASKED = '[compat] the PS5 asked for the newer console info: IPv6 data, oracle keys'
+    FOUND_NONE = '[compat] wanted a global IPv6 data address but found none; using link-local'
+    STEER = {'code': 'ipv6_no_global', 'platform': sys.platform}
+
+    def test_no_global_ipv6_fires_the_steer_card(self):
+        hints, logs = self.run_upload(["[tcp] connection from ('192.0.2.2', 50000)", self.ASKED, self.FOUND_NONE])
+        self.assertEqual(hints[-1], self.STEER)
+        self.assertTrue(any('no global IPv6 address' in m and 'Send over IPv4' in m for m in logs), logs)
+
+    def test_global_ipv6_present_does_not_steer(self):
+        # the console gets a global IPv6 and opens its data connection: a working send-back, never the steer
+        hints, _ = self.run_upload(["[tcp] connection from ('192.0.2.2', 50000)", self.ASKED,
+                                     '[compat] advertising a global IPv6 data address (DT_ADVERTISE=global)',
+                                     "[data] connection from ('2001:db8::2', 50001)", '[cmd] response complete cmd=0x94'])
+        self.assertNotIn(self.STEER, hints)
+
+    def test_a_link_local_console_that_connects_is_untouched(self):
+        # no "found none" line: the console reaches the link-local address and the send-back is byte-for-byte as before
+        hints, _ = self.run_upload(["[tcp] connection from ('192.0.2.2', 50000)", self.ASKED,
+                                     "[data] connection from ('fe80::2%eth0', 50001)", '[cmd] response complete cmd=0x94'])
+        self.assertNotIn(self.STEER, hints)
+
+    def test_the_generic_unreached_hint_does_not_replace_the_specific_one(self):
+        # two control closes without a data connection would otherwise set ipv6_data_unreached; the specific steer wins
+        lines = ["[tcp] connection from ('192.0.2.2', 50000)", self.ASKED, self.FOUND_NONE,
+                 '[cmd] session ended: connection closed after 0/24 bytes',
+                 "[tcp] connection from ('192.0.2.2', 50002)", self.ASKED, self.FOUND_NONE,
+                 '[cmd] session ended: connection closed after 0/24 bytes']
+        hints, _ = self.run_upload(lines)
+        self.assertEqual(hints[-1], self.STEER)
+        self.assertNotIn({'code': 'ipv6_data_unreached', 'platform': sys.platform}, hints)
+
+    def test_the_card_handles_the_hint_and_offers_ipv4(self):
+        body = JS[JS.index('function uploadNetworkHelp('):]
+        body = body[:body.index('\n  }\n')]
+        self.assertIn("hint?.code === 'ipv6_no_global'", body)
+        self.assertIn('ipv4Step(on)', body)
+
+    def test_its_texts_in_every_language(self):
+        texts = ['The PS5 asked for the save over IPv6, but this computer has no global IPv6 address.',
+                 'The PS5 connected over IPv4, then asked to receive the save over IPv6, and this computer has only a '
+                 'link-local IPv6 address for it, which the PS5 is not reaching.',
+                 'Send it over IPv4 instead:',
+                 'Keep this page open. Search again on the PS5 and select Save Garage.']
+        for t in texts:
+            self.assertIn(t, JS)
+            self.assertNotIn('—', t)
+            self.assertEqual(translated(t), [], t)
+
+
 if __name__ == '__main__':
     unittest.main()

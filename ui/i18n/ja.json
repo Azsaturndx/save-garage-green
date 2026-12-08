@@ -6813,5 +6813,8 @@
 "pick a configuration below to put in its spot.": "下から設定を選んで、その場所に置きます。",
 "A configuration can only replace a car parked inside a standard garage.": "設定は、通常のガレージに停められている車だけを置き換えられます。",
 "Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "この置き換えをキャンセルして通常のガレージの車を選ぶか、代わりにこの設定を空いている場所に追加してください。",
-"Or replace it with a game configuration look": "または、ゲームの設定ルックに置き換える"
+"Or replace it with a game configuration look": "または、ゲームの設定ルックに置き換える",
+"The PS5 asked for the save over IPv6, but this computer has no global IPv6 address.": "PS5 はセーブデータを IPv6 で要求しましたが、このコンピューターにはグローバル IPv6 アドレスがありません。",
+"The PS5 connected over IPv4, then asked to receive the save over IPv6, and this computer has only a link-local IPv6 address for it, which the PS5 is not reaching.": "PS5 は IPv4 で接続した後、セーブデータを IPv6 で受け取るよう要求しましたが、このコンピューターにはそのためのリンクローカル IPv6 アドレスしかなく、PS5 はそれに到達できません。",
+"Send it over IPv4 instead:": "代わりに IPv4 で送信してください:"
 }
