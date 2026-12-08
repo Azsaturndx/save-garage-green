@@ -6840,5 +6840,6 @@
 "Tested on Xbox": "Проверено на Xbox",
 "Tested on PS5 and Xbox": "Проверено на PS5 и Xbox",
 "Known to crash": "Известно, что вылетает",
-"May crash, see the warning": "Может вылететь, см. предупреждение"
+"May crash, see the warning": "Может вылететь, см. предупреждение",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "Некоторые игроки сообщают, что это может привести к вылету игры, когда оно появляется или вызывается в игре. Сохраните резервную копию сейва перед его загрузкой."
 }

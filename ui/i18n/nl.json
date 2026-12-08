@@ -6840,5 +6840,6 @@
 "Tested on Xbox": "Getest op Xbox",
 "Tested on PS5 and Xbox": "Getest op PS5 en Xbox",
 "Known to crash": "Crasht, bekend probleem",
-"May crash, see the warning": "Kan crashen, zie de waarschuwing"
+"May crash, see the warning": "Kan crashen, zie de waarschuwing",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "Sommige spelers melden dat dit de game kan laten crashen wanneer het in de game verschijnt of wordt opgeroepen. Bewaar een back-up van je savegame voordat je hem laadt."
 }

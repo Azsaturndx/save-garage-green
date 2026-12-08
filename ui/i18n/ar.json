@@ -6840,5 +6840,6 @@
 "Tested on Xbox": "مُختبَر على Xbox",
 "Tested on PS5 and Xbox": "مُختبَر على PS5 وXbox",
 "Known to crash": "معروف أنه يُسبب تعطّلًا",
-"May crash, see the warning": "قد يتعطّل، راجع التحذير"
+"May crash, see the warning": "قد يتعطّل، راجع التحذير",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "أبلغ بعض اللاعبين أن هذا قد يتسبب في تعطّل اللعبة عند ظهوره أو استدعائه داخل اللعبة. احتفظ بنسخة احتياطية من ملف الحفظ قبل تحميله."
 }

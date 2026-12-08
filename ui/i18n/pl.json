@@ -6840,5 +6840,6 @@
 "Tested on Xbox": "Przetestowane na Xbox",
 "Tested on PS5 and Xbox": "Przetestowane na PS5 i Xbox",
 "Known to crash": "Wiadomo, że się zawiesza",
-"May crash, see the warning": "Może się zawiesić, zobacz ostrzeżenie"
+"May crash, see the warning": "Może się zawiesić, zobacz ostrzeżenie",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "Niektórzy gracze zgłaszają, że może to spowodować awarię gry, gdy pojawia się lub jest wzywane w grze. Zachowaj kopię zapasową zapisu, zanim go wczytasz."
 }

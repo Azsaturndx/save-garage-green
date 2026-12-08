@@ -6840,5 +6840,6 @@
 "Tested on Xbox": "Xbox에서 테스트됨",
 "Tested on PS5 and Xbox": "PS5와 Xbox에서 테스트됨",
 "Known to crash": "충돌하는 것으로 확인됨",
-"May crash, see the warning": "충돌할 수 있음, 경고 참고"
+"May crash, see the warning": "충돌할 수 있음, 경고 참고",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "이것을 게임에서 생성하거나 불러낼 때 게임이 충돌할 수 있다고 보고한 플레이어들이 있습니다. 불러오기 전에 세이브 파일의 백업을 보관하세요."
 }

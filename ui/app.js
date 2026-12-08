@@ -11022,6 +11022,14 @@
   // the line under a callable pick: why to call it when the box is off, or that the road car's name is taken
   const gaCallWarn = (file, X, a) => !a.slotModel ? (gaCallWanted(X, a) ? `<p class="note warn ga-call-note ga-call-off">${esc(T(GA_CALL_OFF))}</p>` : '')
     : gaSlotUsed(file, a, a.slotModel) ? `<p class="note warn ga-call-note ga-call-dup">${esc(T(GA_CALL_DUP))}</p>` : '';
+  // CRASH-PRONE pick (garage.py CRASH_WARN_MODELS / CRASH_WARN_POLICE_SPEC and the ScooterBrothers calls): players
+  // report the game can crash when this vehicle is spawned ('20 Marshall, Pulsebike, Police Riot), when it is on police
+  // spec (the police Lamborghini / Sovereign 107, Police Riot) or when an aircraft or military vehicle is called with
+  // ScooterBrothers. These features stay on; this is a calm warning with a keep-a-backup line (crashWarnText). A called
+  // standout (so.called) and any road car's slot pick (a.slotModel) are in the call category.
+  const gaCrashProne = (a, m, so) => !!(m?.crashWarn || (a.policeSpec && m?.crashWarnSpec) || a.slotModel || so?.called);
+  const gaCrashWarn = (file, a, m, so) => gaCrashProne(a, m, so)
+    ? `<p class="note warn ga-crash-note">${esc(T(S.garage[file]?.crashWarnText || ''))}</p>` : '';
   // armed (garage.py ARMED BUILDS, 1.54.0; experimental): the game's configuration with its weapon mounts (the Buzzard's
   // gun and rocket pods), offered on a call of a model read() gives one (catalogue 'armed'). 1.56.0 (GitHub #195,
   // bruhmometum, Xbox): the first player confirmation that the Armed Valkyrie's and Buzzard's weapons fire, picked on
@@ -11072,7 +11080,7 @@
       const call = so?.called ? gaCallSlotOnly(X, key, a) : gaCallOk(expOn, a, m, so) ? gaCallSelect(X, key, a) : '';
       return `<li>${gaPic(gaPickModel(m, a), 'ga-thumb', so?.look || so?.game || so?.called || so?.mission ? null : so)}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc((so ? so.name : pv ? pv.label : a.police && m ? `Police ${m.label || m.name}` : m?.label || a.model) + (a.policeSpec ? ' (police spec)' : ''))}</span>${so && m ? `<span class="sub" data-no-i18n>${esc(m.label || m.name)}</span>` : m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${pickOwner}${so || a.policeSpec ? '' : gaLookSelect(s.file, key, a, m)}${a.police || so || a.slotModel || a.policeSpec ? '' : gaRecordSelect(s.file, key, a, m)}${call}${gaPickPlate(key, a, so?.plate || GA_DONOR)}
-        <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}${so?.called ? gaStandoutNotes(X, a) : call && a.slotModel ? gaCallNotes(X, a) : ''}${call ? gaCallWarn(s.file, X, a) : ''}${a.policeSpec ? `<p class="note ga-pspec-note">${esc(GA_PSPEC_NOTE)}</p>` : ''}${m?.editionMissing && !a.edition ? `<p class="note ga-edmiss-note">${esc(GA_ED_MISSING_NOTE)}</p>` : ''}</li>`;
+        <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span>${a.record === 'donor' ? gaPlateErr('ga-pplate-err-' + a.uid) : ''}${so?.called ? gaStandoutNotes(X, a) : call && a.slotModel ? gaCallNotes(X, a) : ''}${call ? gaCallWarn(s.file, X, a) : ''}${a.policeSpec ? `<p class="note ga-pspec-note">${esc(GA_PSPEC_NOTE)}</p>` : ''}${gaCrashWarn(s.file, a, m, so)}${m?.editionMissing && !a.edition ? `<p class="note ga-edmiss-note">${esc(GA_ED_MISSING_NOTE)}</p>` : ''}</li>`;
     }).join('')}</ul>${gaAddNote(picks.some(([, a]) => a.police))}`;
   }
   // Add a car: the cars picked so far with their spot and record, then the models by class with a search

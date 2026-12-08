@@ -6840,5 +6840,6 @@
 "Tested on Xbox": "Xboxで検証済み",
 "Tested on PS5 and Xbox": "PS5とXboxで検証済み",
 "Known to crash": "クラッシュすることが確認済み",
-"May crash, see the warning": "クラッシュするおそれあり、警告を参照"
+"May crash, see the warning": "クラッシュするおそれあり、警告を参照",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "これをゲーム内で出現させたり呼び出したりするとゲームがクラッシュすることがある、と報告しているプレイヤーがいます。読み込む前にセーブデータのバックアップを取ってください。"
 }

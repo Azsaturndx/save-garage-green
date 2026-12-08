@@ -6843,5 +6843,6 @@
 "Tested on Xbox": "已在 Xbox 上测试",
 "Tested on PS5 and Xbox": "已在 PS5 和 Xbox 上测试",
 "Known to crash": "已知会崩溃",
-"May crash, see the warning": "可能崩溃，见警告"
+"May crash, see the warning": "可能崩溃，见警告",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "一些玩家报告，这在游戏中生成或被召唤时可能会导致游戏崩溃。加载前请保留一份存档备份。"
 }

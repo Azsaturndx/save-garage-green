@@ -6840,5 +6840,6 @@
 "Tested on Xbox": "Testado no Xbox",
 "Tested on PS5 and Xbox": "Testado no PS5 e Xbox",
 "Known to crash": "Sabe-se que trava",
-"May crash, see the warning": "Pode travar, veja o aviso"
+"May crash, see the warning": "Pode travar, veja o aviso",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "Alguns jogadores relatam que isto pode travar o jogo quando aparece ou é chamado no jogo. Mantenha um backup do seu save antes de carregá-lo."
 }

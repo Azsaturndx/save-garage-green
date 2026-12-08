@@ -6840,5 +6840,6 @@
 "Tested on Xbox": "Testé sur Xbox",
 "Tested on PS5 and Xbox": "Testé sur PS5 et Xbox",
 "Known to crash": "Connu pour planter",
-"May crash, see the warning": "Peut planter, voir l’avertissement"
+"May crash, see the warning": "Peut planter, voir l’avertissement",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "Certains joueurs signalent que cela peut faire planter le jeu quand cela apparaît ou est appelé en jeu. Gardez une sauvegarde de votre partie avant de la charger."
 }
