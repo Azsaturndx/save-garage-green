@@ -10937,10 +10937,12 @@
       : v.mission ? '<span class="wd-tag ga-tag--exp">Experimental</span><span class="wd-tag">Not tested on a PS5</span><span class="wd-tag">Mission version</span>'
       : `<span class="wd-tag ga-tag--exp">Experimental</span>${v.image ? '' : '<span class="wd-tag">No photo yet</span>'}`;
     // GAME VARIANTS (1.54.0): what a look has, and a car that clips through its garage door (Bret's Rebel, #170); 1.55.0:
-    // an aircraft standout's call warnings, and how many of a mission version's parts are left out
+    // an aircraft standout's call warnings, and how many of a mission version's parts are left out; 1.56.0 (#201): a
+    // plain standout whose signature look is a mission-only modkit the game can't put on an owned car (read() note)
     const note = v.oversized ? `<p class="note warn ga-card-note">${esc(GA_OVERSIZED)}</p>`
       : v.called ? `${gaCallPs5Only('ga-card-note')}<p class="note warn ga-card-note">${esc(GA_CALL_NOTE)}</p>`
-      : v.mission && v.dropped ? `<p class="note ga-card-note">${esc(v.dropped === 1 ? GA_MISSION_DROPPED_1 : GA_MISSION_DROPPED.replace('{0}', nf.format(v.dropped)))}</p>` : '';
+      : v.mission && v.dropped ? `<p class="note ga-card-note">${esc(v.dropped === 1 ? GA_MISSION_DROPPED_1 : GA_MISSION_DROPPED.replace('{0}', nf.format(v.dropped)))}</p>`
+      : !v.look && !v.game && !v.called && !v.mission && v.note ? `<p class="note warn ga-card-note">${esc(v.note)}</p>` : '';
     // a mission look's configuration number is the mission version's: its 3D view is that version's model, if there is one
     const m3 = v.mission ? (m ? gaM3d({...m, model: v.mission}, v.config) : '') : gaM3d(m, v.config);
     return `<li class="ga-card${picked ? ' on' : ''}">

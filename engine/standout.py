@@ -35,6 +35,19 @@ CALLED = garagevariants.CALLED
 MISSION = garagevariants.MISSION
 ALL = {**RECIPES, **CONFIG_LOOKS, **GAME, **CALLED, **MISSION}
 BY_PRESET = {preset: (model, preset) for model, preset in ALL}
+# RECIPE_NOTES (1.56.0, GitHub #201): a standout whose signature look is a mission-only modkit the game applies only
+# inside its own mission, so an owned copy cannot carry it. Save Garage still writes the game's real configuration (its
+# model, base spec, item, V_PRESET and part list), but the game paints the added car in the model's base paint. The
+# Charred Toros is the game's toros_cmp_san4san_drug_house_preset1 (a nameless San4San campaign preset, base paint
+# 0xff012433): its gold body and scorched rear are a mission look, not part of the preset's parts and not a colour Save
+# Garage writes (garage.py: the factory paint word is not proven, so none is written). The game's gold Toros a player
+# can keep is the Lustrous Toros (toros_unique_leaflinks_golden_preset1), offered as a game variant.
+RECIPE_NOTES = {
+    (0xba5334ac, 0x842a9a8f): (
+        'In the game this Toros gets its gold body and scorched rear from its mission, and the game does not put that '
+        'look on a car you own, so an added one keeps the plain dark paint of the base model. For a gold Toros you can '
+        'keep, add the Lustrous Toros instead.'),
+}
 
 
 def recipe(model, preset):
@@ -75,8 +88,9 @@ def mission(model, preset):
 
 
 def note(model, preset):
-    """What a look has, or why a car is called rather than driven out (garagevariants.NOTE), or None."""
-    return garagevariants.NOTE.get((model, preset))
+    """What a look has, or why a car is called rather than driven out (garagevariants.NOTE), or why a standout's
+    signature look cannot be carried on an owned car (RECIPE_NOTES, GitHub #201), or None."""
+    return garagevariants.NOTE.get((model, preset)) or RECIPE_NOTES.get((model, preset))
 
 
 def tracker_slot(model):
