@@ -6836,5 +6836,6 @@
 "After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.": "После загрузки сохранения проверьте ногти, сохранитесь в игре, загрузитесь снова и один раз зайдите в салон, чтобы убедиться, что он работает.",
 "One nail polish owned, which the salon applies.": "Один лак в наличии, его наносит салон.",
 "Keep one nail polish and take the rest off, or go natural:": "Оставить один лак и убрать остальные, или натурально:",
-"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage не смог скачать файл ключей с GitHub. Повторите попытку через мгновение или выберите «Загрузить файл самому», чтобы задать его из скачанной копии. В «Показать подробности» есть точная ошибка."
+"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage не смог скачать файл ключей с GitHub. Повторите попытку через мгновение или выберите «Загрузить файл самому», чтобы задать его из скачанной копии. В «Показать подробности» есть точная ошибка.",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "Некоторые игроки сообщают, что это может привести к вылету игры, когда оно появляется или вызывается в игре. Сохраните резервную копию сейва перед его загрузкой."
 }

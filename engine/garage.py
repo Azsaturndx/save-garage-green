@@ -1185,6 +1185,23 @@ SLOT_CARS = frozenset(mh for mh, m in MODELS.items()
                       if m['tag'] == 'garage_seen' and m['class'] != 'Bikes' and m['item'] and mh not in HELD_BACK
                       and mh not in EDITIONS)
 SLOT_DEFAULT = 0xc1e908d2                                # the Banshee, the slot the PS5 test used
+# CRASH-PRONE VEHICLES AND CALLS (1.56.0; dev_scratch/research/tested-matrix.md, 8 Dec 2026). A curated list of added
+# vehicles and ScooterBrothers calls that players have reported can crash the game when spawned or called. These
+# features stay on and Save Garage writes exactly what it wrote before: the ONLY effect is an in-app warning
+# (CRASH_WARN_TEXT, with a keep-a-backup line) on the card. Keep the list here, in one place, so it is easy to extend as
+# reports are confirmed or cleared.
+#   CRASH_WARN_MODELS: adding and spawning the model is reported to crash ('20 Marshall: dacooderr, im.fam; Pulsebike:
+#     xey1337; Police Riot: zpd3, rolm, oosf_, 030forever).
+#   CRASH_WARN_POLICE_SPEC: the model on police spec is reported to crash (the "police Lamborghini" / Sovereign 107 and
+#     the Police Riot on police spec: zpd3, rolm, oosf_, 030forever).
+#   The ScooterBrothers aircraft/APC/helicopter calls (CALLABLE above and the CALLED aircraft standouts) are reported to
+#     crash on call as a whole category (Buzzard, APC, P-996 LAZER, helicopters: drkush1738, beeb.o, 0gk, fmorais1337),
+#     so the warning is carried by the catalogue's "callable" flag and a standout's "called" flag rather than a separate
+#     per-model list. The ScooterBrothers default stays on (owner's decision); this is a warning only.
+CRASH_WARN_TEXT = ('Some players report this can crash the game when it is spawned or called in game. Keep a backup of '
+                   'your save before you load it.')
+CRASH_WARN_MODELS = frozenset({J('marshall'), J('pulsebike'), J('riot')})
+CRASH_WARN_POLICE_SPEC = frozenset({J('sovereign107'), J('riot')})
 PROPERTIES = {p[0]: dict(zip(('id', 'kind', 'name', 'label', 'storage', 'containers', 'layout', 'section', 'state', 'counted',
                               'sold', 'storyGiven'), p)) for p in gd.PROPERTIES}
 UPGRADES_NOTE = ('Turbo, transmission and nitrous work on parked garage cars, confirmed on a PS5. Engine stages, '
@@ -5602,7 +5619,10 @@ def read(b):
            # the phone app's name words (vehiclenames.py), in the game's order: the app name of a shared car is picked here
            'appNames': [{'hash': fl.hexid(h), 'text': en, 'list': 'first' if label.startswith('VEH_NAME_') else 'last'}
                         for label, h, en in vn.NAMES],
-           'share': {'experimental': True, 'tested': True}}
+           'share': {'experimental': True, 'tested': True},
+           # the warning the page puts on a crash-prone card (CRASH_WARN_MODELS / CRASH_WARN_POLICE_SPEC and the
+           # ScooterBrothers calls): calm, with a keep-a-backup line (dev_scratch/research/tested-matrix.md)
+           'crashWarnText': CRASH_WARN_TEXT}
     out['standouts'] = []
     for (mh, preset), recipe in standout.offered():
         try:
@@ -5623,6 +5643,9 @@ def read(b):
                                  # mission version's look (mission: the version's model hash for the 3D view, and
                                  # dropped: how many of its parts only another model has, left out)
                                  'called': standout.called(mh, preset),
+                                 # CRASH-PRONE: a called aircraft standout is in the ScooterBrothers call category
+                                 # players report can crash on call, so its card shows crashWarnText (a warning only)
+                                 'crashWarn': standout.called(mh, preset),
                                  **({'mission': fl.hexid(mi[0]), 'dropped': mi[1]}
                                     if (mi := standout.mission(mh, preset)) else {'mission': None, 'dropped': 0})})
     try:
@@ -5838,6 +5861,11 @@ def read(b):
                     # AIRCRAFT CALLED WITH SCOOTERBROTHERS: an aircraft or other CALLABLE model that can take a road car's
                     # slot (it has a record), and a road car that can lend its slot ("slotModel")
                     'callable': mh in CALLABLE and d is not None, 'slotCar': mh in SLOT_CARS,
+                    # CRASH-PRONE (CRASH_WARN_MODELS / CRASH_WARN_POLICE_SPEC): players report the game can crash when
+                    # this is spawned, or when this model is spawned on police spec; the card shows crashWarnText. The
+                    # ScooterBrothers call warning rides the "callable" flag above (the whole call category is reported
+                    # crash-prone), so it is not repeated here. A warning only; nothing about what is written changes.
+                    'crashWarn': mh in CRASH_WARN_MODELS, 'crashWarnSpec': mh in CRASH_WARN_POLICE_SPEC,
                     # ARMED BUILDS: the configuration "armed": true writes on a call, with its weapon-mount parts
                     'armed': {'config': garm.ARMED[mh]['configNumber'],
                               'weapons': [fl.hexid(w) for w in garm.ARMED[mh]['weapons']]}

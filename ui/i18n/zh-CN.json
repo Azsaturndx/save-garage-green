@@ -6839,5 +6839,6 @@
 "After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.": "载入存档后检查指甲，在游戏中保存，再次载入，并去一次沙龙确认仍可正常使用。",
 "One nail polish owned, which the salon applies.": "拥有一款指甲油，由沙龙为其涂用。",
 "Keep one nail polish and take the rest off, or go natural:": "保留一款指甲油并去掉其余的，或回到自然：",
-"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage 无法从 GitHub 下载密钥文件。请稍后重试，或选择“自己载入文件”从你已下载的副本设置。显示详情中有确切的错误。"
+"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage 无法从 GitHub 下载密钥文件。请稍后重试，或选择“自己载入文件”从你已下载的副本设置。显示详情中有确切的错误。",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "一些玩家报告，这在游戏中生成或被召唤时可能会导致游戏崩溃。加载前请保留一份存档备份。"
 }

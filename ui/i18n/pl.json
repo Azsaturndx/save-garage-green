@@ -6836,5 +6836,6 @@
 "After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.": "Po wczytaniu zapisu sprawdź paznokcie, zapisz w grze, wczytaj ponownie i odwiedź raz salon, aby sprawdzić, czy nadal działa.",
 "One nail polish owned, which the salon applies.": "Jeden lakier w posiadaniu, który nakłada salon.",
 "Keep one nail polish and take the rest off, or go natural:": "Zostaw jeden lakier i zdejmij resztę, albo naturalnie:",
-"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage nie mógł pobrać pliku kluczy z GitHuba. Spróbuj ponownie za chwilę albo wybierz „Wczytaj plik samodzielnie”, aby ustawić go z pobranej kopii. Pokaż szczegóły zawiera dokładny błąd."
+"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage nie mógł pobrać pliku kluczy z GitHuba. Spróbuj ponownie za chwilę albo wybierz „Wczytaj plik samodzielnie”, aby ustawić go z pobranej kopii. Pokaż szczegóły zawiera dokładny błąd.",
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "Niektórzy gracze zgłaszają, że może to spowodować awarię gry, gdy pojawia się lub jest wzywane w grze. Zachowaj kopię zapasową zapisu, zanim go wczytasz."
 }
