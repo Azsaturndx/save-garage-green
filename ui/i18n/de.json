@@ -6496,5 +6496,19 @@
 "Nothing was sent, and no save was changed.": "Es wurde nichts gesendet und kein Spielstand geändert.",
 "Check that it is a story save: the Autosave or a save you made in the game.": "Prüfe, ob es ein Story-Spielstand ist: der Autosave oder ein Spielstand, den du im Spiel gespeichert hast.",
 "Save Garage can’t read this save": "Save Garage kann diesen Spielstand nicht lesen",
-"Download your saves again from the Xbox cloud, then open the editor.": "Lade deine Spielstände erneut aus der Xbox-Cloud herunter und öffne dann den Editor."
+"Download your saves again from the Xbox cloud, then open the editor.": "Lade deine Spielstände erneut aus der Xbox-Cloud herunter und öffne dann den Editor.",
+"The cloud has a newer copy of this save than your download: the game saved after you downloaded it. Sending now would lose that newer progress.": "Die Cloud hat eine neuere Kopie dieses Spielstands als dein Download: Das Spiel hat nach deinem Download gespeichert. Wenn du jetzt sendest, geht dieser neuere Fortschritt verloren.",
+"Close GTA VI on your Xbox first, so it stops saving.": "Schließe GTA VI zuerst auf deiner Xbox, damit es nicht mehr speichert.",
+"Another device is using this save right now": "Ein anderes Gerät nutzt diesen Spielstand gerade",
+"Xbox cloud storage says another device has this save open. Usually GTA VI is still running on your Xbox or on a PC, and the save stays locked until the game closes. It isn’t a newer save.": "Der Xbox-Cloudspeicher meldet, dass ein anderes Gerät diesen Spielstand geöffnet hat. Meist läuft GTA VI noch auf deiner Xbox oder auf einem PC, und der Spielstand bleibt gesperrt, bis das Spiel geschlossen wird. Es ist kein neuerer Spielstand.",
+"Close GTA VI on your Xbox (and any PC running it).": "Schließe GTA VI auf deiner Xbox (und auf jedem PC, auf dem es läuft).",
+"A game in Quick Resume can still hold the save. On the Xbox, press the Xbox button, highlight GTA VI, press Menu, then choose Quit.": "Ein Spiel in Schnellfortsetzen kann den Spielstand weiter belegen. Drücke auf der Xbox die Xbox-Taste, markiere GTA VI, drücke die Menütaste und wähle Beenden.",
+"The connection between this computer and Xbox cloud storage failed. This is the connection, not your save.": "Die Verbindung zwischen diesem Computer und dem Xbox-Cloudspeicher ist fehlgeschlagen. Das liegt an der Verbindung, nicht an deinem Spielstand.",
+"Check that this computer is online: open a website.": "Prüfe, ob dieser Computer online ist: Öffne eine Website.",
+"Turn off a VPN or proxy, and allow Save Garage in your antivirus or firewall.": "Schalte ein VPN oder einen Proxy aus und erlaube Save Garage in deinem Virenschutz oder deiner Firewall.",
+"Xbox cloud storage didn’t answer in time": "Der Xbox-Cloudspeicher hat nicht rechtzeitig geantwortet",
+"Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "Save Garage hat beim Xbox-Cloudspeicher angefragt, und es kam nicht rechtzeitig eine Antwort. Die Verbindung ist langsam oder bricht ab, oder der Xbox-Cloudspeicher ist gerade langsam.",
+"Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "Nutze ein Kabel oder geh näher an den Router, und pausiere große Downloads oder Streams in diesem Netzwerk.",
+"Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "Ein anderes Gerät nutzt diesen Spielstand gerade. Schließe GTA VI auf deiner Xbox (und auf jedem PC, auf dem es läuft), warte eine Minute und sende dann erneut.",
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Der Xbox-Cloudspeicher hat nicht rechtzeitig geantwortet. Warte eine Minute, nutze wenn möglich ein Kabel oder ein stärkeres WLAN-Signal und versuche es dann erneut."
 }

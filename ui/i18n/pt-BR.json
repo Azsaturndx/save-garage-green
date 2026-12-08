@@ -6496,5 +6496,19 @@
 "Nothing was sent, and no save was changed.": "Nada foi enviado e nenhum save foi alterado.",
 "Check that it is a story save: the Autosave or a save you made in the game.": "Confira se é um save do modo história: o salvamento automático ou um save que você fez no jogo.",
 "Save Garage can’t read this save": "O Save Garage não consegue ler este save",
-"Download your saves again from the Xbox cloud, then open the editor.": "Baixe seus saves de novo da nuvem do Xbox e depois abra o editor."
+"Download your saves again from the Xbox cloud, then open the editor.": "Baixe seus saves de novo da nuvem do Xbox e depois abra o editor.",
+"The cloud has a newer copy of this save than your download: the game saved after you downloaded it. Sending now would lose that newer progress.": "A nuvem tem uma cópia mais nova deste save do que o seu download: o jogo salvou depois que você baixou. Enviar agora faria você perder esse progresso mais novo.",
+"Close GTA VI on your Xbox first, so it stops saving.": "Feche o GTA VI no seu Xbox primeiro, para ele parar de salvar.",
+"Another device is using this save right now": "Outro dispositivo está usando este save agora",
+"Xbox cloud storage says another device has this save open. Usually GTA VI is still running on your Xbox or on a PC, and the save stays locked until the game closes. It isn’t a newer save.": "O armazenamento em nuvem do Xbox diz que outro dispositivo está com este save aberto. Normalmente o GTA VI ainda está rodando no seu Xbox ou num PC, e o save fica bloqueado até o jogo fechar. Não é um save mais novo.",
+"Close GTA VI on your Xbox (and any PC running it).": "Feche o GTA VI no seu Xbox (e em qualquer PC que esteja rodando o jogo).",
+"A game in Quick Resume can still hold the save. On the Xbox, press the Xbox button, highlight GTA VI, press Menu, then choose Quit.": "Um jogo na Retomada Rápida ainda pode prender o save. No Xbox, aperte o botão Xbox, selecione GTA VI, aperte Menu e escolha Sair.",
+"The connection between this computer and Xbox cloud storage failed. This is the connection, not your save.": "A conexão entre este computador e o armazenamento em nuvem do Xbox falhou. O problema é a conexão, não o seu save.",
+"Check that this computer is online: open a website.": "Confira se este computador está online: abra um site.",
+"Turn off a VPN or proxy, and allow Save Garage in your antivirus or firewall.": "Desligue a VPN ou o proxy, e libere o Save Garage no seu antivírus ou firewall.",
+"Xbox cloud storage didn’t answer in time": "O armazenamento em nuvem do Xbox não respondeu a tempo",
+"Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "O Save Garage pediu ao armazenamento em nuvem do Xbox, e nenhuma resposta chegou a tempo. A conexão está lenta ou caindo, ou o armazenamento em nuvem do Xbox está lento agora.",
+"Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "Use um cabo, ou chegue mais perto do roteador, e pause downloads ou streams grandes nesta rede.",
+"Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "Outro dispositivo está usando este save agora. Feche o GTA VI no seu Xbox (e em qualquer PC que esteja rodando o jogo), espere um minuto e envie de novo.",
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "O armazenamento em nuvem do Xbox não respondeu a tempo. Espere um minuto, use um cabo ou um sinal de Wi-Fi mais forte se puder e tente de novo."
 }

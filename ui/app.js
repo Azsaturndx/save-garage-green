@@ -663,12 +663,23 @@
     // Xbox (ui/xbox-download.js)
     xbox_cloud_denied: {title: 'Xbox said no to this account', why: 'Xbox cloud storage refused this account. It may not be the account that plays GTA VI.',
       steps: ['Open the Xbox app.', 'Sign in with the account that owns and plays GTA VI.', 'Check the account again here.'], fix: {xbox: 'signin', label: 'Go to Sign in'}},
-    xbox_cloud_changed: {tone: 'warn', title: 'Your Xbox save changed since you downloaded it', why: 'Someone played or the cloud synced after your download. Sending now would lose that newer progress.',
-      steps: ['Download the saves again.', 'Make your edits again.', 'Send to Xbox.'], fix: {xbox: 'download', label: 'Go to Download'}},
+    // 1.56.0: only a real change is this card; the cloud's lock (GTA VI still running somewhere) is xbox_cloud_locked
+    xbox_cloud_changed: {tone: 'warn', title: 'Your Xbox save changed since you downloaded it', why: 'The cloud has a newer copy of this save than your download: the game saved after you downloaded it. Sending now would lose that newer progress.',
+      steps: ['Close GTA VI on your Xbox first, so it stops saving.', 'Download the saves again.', 'Make your edits again.', 'Send to Xbox.'], fix: {xbox: 'download', label: 'Go to Download'}},
+    // 1.56.0 (jayeng12, denis_2_, Discord, 8 Dec 2026): "AcquireLock: HTTP 409, service code=2019 ... locked by another
+    // client". The save is in use, not changed: nothing to download again. No "Send anyway": breaking the lock would take
+    // the save from a game that is still running (engine/xbox_cloud/errors.py)
+    xbox_cloud_locked: {tone: 'warn', title: 'Another device is using this save right now', why: 'Xbox cloud storage says another device has this save open. Usually GTA VI is still running on your Xbox or on a PC, and the save stays locked until the game closes. It isn’t a newer save.',
+      steps: [['Close GTA VI on your Xbox (and any PC running it).', 'A game in Quick Resume can still hold the save. On the Xbox, press the Xbox button, highlight GTA VI, press Menu, then choose Quit.'],
+        'Wait a minute.', 'Send again.'], fix: {retry: true}},
     xbox_signed_out: {tone: 'warn', title: 'Nobody is signed in to the Xbox app', why: 'Save Garage uses the Xbox app’s sign-in, and no account is signed in there.',
       steps: ['Open the Xbox app.', 'Sign in with the account that plays GTA VI.', 'Try again.'], fix: {xbox: 'signin', label: 'Go to Sign in'}},
     xbox_account_changed: {tone: 'warn', title: 'The Xbox app has another account now', why: 'The Xbox app is now signed in to a different account.', steps: ['Go back to Sign in.', 'Check the account again.'], fix: {xbox: 'signin', label: 'Go to Sign in'}},
-    xbox_network: {title: 'Can’t reach Xbox cloud storage', why: 'Save Garage got no answer from Xbox cloud storage.', steps: ['Check that this computer is online.', 'Turn off a VPN or firewall that may block it.', 'Try again.']},
+    // 1.56.0 (qo30, Discord, 8 Dec 2026): no connection and no answer in time are two cards, each with what to do
+    xbox_network: {title: 'Can’t reach Xbox cloud storage', why: 'The connection between this computer and Xbox cloud storage failed. This is the connection, not your save.',
+      steps: ['Check that this computer is online: open a website.', 'Turn off a VPN or proxy, and allow Save Garage in your antivirus or firewall.', 'Try again.'], fix: {retry: true}},
+    xbox_cloud_timeout: {title: 'Xbox cloud storage didn’t answer in time', why: 'Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.',
+      steps: ['Wait a minute.', 'Use a cable, or move closer to the router, and pause big downloads or streams on this network.', 'Try again.'], fix: {retry: true}},
     xbox_service_busy: {title: 'Xbox cloud storage is busy', why: 'Xbox cloud storage is busy or down right now.', steps: PB_WAIT_TRY},
     xbox_cloud_not_found: {tone: 'warn', title: 'No GTA VI saves in this Xbox account’s cloud', why: 'Xbox cloud storage has no GTA VI saves for this account.',
       steps: ['Play GTA VI on the Xbox while online, and save once.', 'Wait a minute for it to sync.', 'Try again.']},
@@ -763,8 +774,10 @@
     }
     // Windows: pairing nearly always fails at the firewall
     if (raw === 'pair_failed' && ctx.os === 'win') p.fix2 = {act: 'fw-allow', label: 'Allow Save Garage through Windows Firewall'};
-    // the fix: the action that failed, again
-    if (p.fix?.retry) { const r = PB_RETRY[ctx.kind]; p.fix = r ? {act: r[0], label: r[1]} : null; }
+    // the cloud's lock, met before anything was sent (AcquireLock is the send's first request): say so
+    if (raw === 'xbox_cloud_locked' && /\bAcquireLock\b/.test(e.detail || '')) p.steps.unshift(PB_UNTOUCHED);
+    // the fix: the action that failed, again (the Xbox flow says which one in ctx.retry, [its action, the label])
+    if (p.fix?.retry) { const r = ctx.kind === 'xbox' ? ctx.retry : PB_RETRY[ctx.kind]; p.fix = r ? (ctx.kind === 'xbox' ? {xboxAct: r[0], label: r[1]} : {act: r[0], label: r[1]}) : null; }
     if (p.fix?.back) p.fix = {...p.fix, data: {back: SIGNIN_BACK[ctx.kind] || ''}};
     p.help ||= HELP_ERR[raw] || null;
     // Show details: the code, then what the engine said, then its log (technical, in English, for a report)
@@ -787,6 +800,7 @@
     const li = s => Array.isArray(s) ? `<li><span class="pb-step">${esc(s[0])}</span>${sub(s[1])}</li>` : `<li><span class="pb-step">${esc(s)}</span></li>`;
     const btn = (f, primary) => !f ? '' : f.go ? `<button type="button" class="btn small${primary ? ' primary' : ''}" data-act="pb-go" data-go="${esc(JSON.stringify(f.go))}">${esc(f.label)}</button>`
       : f.xbox ? `<button type="button" class="btn small${primary ? ' primary' : ''}" data-xbox-go="${esc(f.xbox)}">${esc(f.label)}</button>`
+      : f.xboxAct ? `<button type="button" class="btn small${primary ? ' primary' : ''}" data-xbox-action="${esc(f.xboxAct)}">${esc(f.label)}</button>`
       : `<button type="button" class="btn small${primary ? ' primary' : ''}" data-act="${esc(f.act)}"${Object.entries(f.data || {}).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>${esc(f.label)}</button>`;
     const acts = [opts.noFix ? '' : opts.fixHtml || btn(p.fix, true), btn(p.fix2, !p.fix && !opts.fixHtml), p.help && !opts.noHelp ? helpLink(p.help[0], p.help[1], 'More help') : '',
       opts.close ? `<button type="button" class="btn small quiet" data-act="pb-close">Close</button>` : ''].filter(Boolean).join('');

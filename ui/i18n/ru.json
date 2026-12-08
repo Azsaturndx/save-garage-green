@@ -6496,5 +6496,19 @@
 "Nothing was sent, and no save was changed.": "Ничего не отправлено, и ни одно сохранение не изменено.",
 "Check that it is a story save: the Autosave or a save you made in the game.": "Проверь, что это сохранение сюжетного режима: автосохранение или сохранение, сделанное в игре.",
 "Save Garage can’t read this save": "Save Garage не может прочитать это сохранение",
-"Download your saves again from the Xbox cloud, then open the editor.": "Скачай сохранения снова из облака Xbox, затем открой редактор."
+"Download your saves again from the Xbox cloud, then open the editor.": "Скачай сохранения снова из облака Xbox, затем открой редактор.",
+"The cloud has a newer copy of this save than your download: the game saved after you downloaded it. Sending now would lose that newer progress.": "В облаке более новая копия этого сохранения, чем твоя загрузка: игра сохранилась после скачивания. Если отправить сейчас, этот более новый прогресс пропадёт.",
+"Close GTA VI on your Xbox first, so it stops saving.": "Сначала закрой GTA VI на Xbox, чтобы игра перестала сохраняться.",
+"Another device is using this save right now": "Сейчас это сохранение использует другое устройство",
+"Xbox cloud storage says another device has this save open. Usually GTA VI is still running on your Xbox or on a PC, and the save stays locked until the game closes. It isn’t a newer save.": "Облачное хранилище Xbox сообщает, что это сохранение открыто на другом устройстве. Обычно GTA VI всё ещё запущена на твоём Xbox или на ПК, и сохранение заблокировано, пока игра не закроется. Это не более новое сохранение.",
+"Close GTA VI on your Xbox (and any PC running it).": "Закрой GTA VI на Xbox (и на любом ПК, где она запущена).",
+"A game in Quick Resume can still hold the save. On the Xbox, press the Xbox button, highlight GTA VI, press Menu, then choose Quit.": "Игра в режиме быстрого возобновления может всё ещё держать сохранение. На Xbox нажми кнопку Xbox, выбери GTA VI, нажми Меню и выбери Выйти.",
+"The connection between this computer and Xbox cloud storage failed. This is the connection, not your save.": "Соединение между этим компьютером и облачным хранилищем Xbox не установилось или прервалось. Дело в подключении, а не в твоём сохранении.",
+"Check that this computer is online: open a website.": "Проверь, что этот компьютер в сети: открой любой сайт.",
+"Turn off a VPN or proxy, and allow Save Garage in your antivirus or firewall.": "Отключи VPN или прокси и разреши Save Garage в антивирусе или брандмауэре.",
+"Xbox cloud storage didn’t answer in time": "Облачное хранилище Xbox не ответило вовремя",
+"Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "Save Garage отправил запрос в облачное хранилище Xbox, но ответ не пришёл вовремя. Подключение медленное или обрывается, либо облачное хранилище Xbox сейчас работает медленно.",
+"Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "Подключись кабелем или подойди ближе к роутеру, и поставь на паузу большие загрузки или стримы в этой сети.",
+"Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "Сейчас это сохранение использует другое устройство. Закрой GTA VI на Xbox (и на любом ПК, где она запущена), подожди минуту, затем отправь снова.",
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Облачное хранилище Xbox не ответило вовремя. Подожди минуту, по возможности подключись кабелем или к более сильному Wi-Fi, затем попробуй снова."
 }

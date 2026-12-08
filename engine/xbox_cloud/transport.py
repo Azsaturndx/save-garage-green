@@ -127,6 +127,16 @@ def check_url(url):
     raise ToolError('Refused an unexpected Xbox cloud address')
 
 
+def failure_kind(exc):
+    """What a request that never got an answer ran into, for the log and errors.classify: the exception's type, the one
+    urllib wrapped (URLError's reason), and ", timed out" when it waited too long rather than failed to connect (1.56.0:
+    the card says which). Never the message itself, which may hold an address."""
+    reason = getattr(exc, 'reason', None)
+    kind = type(exc).__name__ + ('/' + type(reason).__name__ if isinstance(reason, BaseException) else '')
+    slow = isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError) or str(reason or '').strip().lower() == 'timed out'
+    return kind + (', timed out' if slow else '')
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -177,7 +187,13 @@ class Transport:
                 if retry and attempt < self.retries:
                     time.sleep(min(0.1 * 2**attempt, 1))
                     continue
-                raise ToolError(f"{stage}: network failure ({type(exc).__name__})") from None
+                raise ToolError(f"{stage}: network failure ({failure_kind(exc)})") from None
+            except ToolError as exc:
+                # the broker's own failure (errors.classify reads it): which request it was, for the log (1.56.0)
+                if str(exc).startswith('Native request failed'):
+                    self.audit.emit(stage=stage, method=method, status=None, error_type='NativeRequestFailed', attempt=attempt)
+                    raise ToolError(f"{exc} (at {stage})") from None
+                raise
             self.audit.emit(stage=stage, method=method, host=urlsplit(url).hostname, status=r.status_code)
             if r.status_code in expected:
                 return r

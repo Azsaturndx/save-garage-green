@@ -6496,5 +6496,19 @@
 "Nothing was sent, and no save was changed.": "لم يُرسل شيء، ولم يتغير أي ملف حفظ.",
 "Check that it is a story save: the Autosave or a save you made in the game.": "تأكد أنه ملف حفظ للقصة: الحفظ التلقائي أو ملف حفظ صنعته في اللعبة.",
 "Save Garage can’t read this save": "لا يستطيع Save Garage قراءة ملف الحفظ هذا",
-"Download your saves again from the Xbox cloud, then open the editor.": "نزّل ملفات الحفظ مرة أخرى من سحابة Xbox، ثم افتح المحرر."
+"Download your saves again from the Xbox cloud, then open the editor.": "نزّل ملفات الحفظ مرة أخرى من سحابة Xbox، ثم افتح المحرر.",
+"The cloud has a newer copy of this save than your download: the game saved after you downloaded it. Sending now would lose that newer progress.": "في السحابة نسخة من ملف الحفظ هذا أحدث من التي نزّلتها: حفظت اللعبة بعد التنزيل. الإرسال الآن سيُضيّع ذلك التقدّم الأحدث.",
+"Close GTA VI on your Xbox first, so it stops saving.": "أغلق GTA VI على Xbox أولًا حتى يتوقف عن الحفظ.",
+"Another device is using this save right now": "جهاز آخر يستخدم ملف الحفظ هذا الآن",
+"Xbox cloud storage says another device has this save open. Usually GTA VI is still running on your Xbox or on a PC, and the save stays locked until the game closes. It isn’t a newer save.": "يقول تخزين Xbox السحابي إن جهازًا آخر فتح ملف الحفظ هذا. عادةً تكون GTA VI ما زالت تعمل على Xbox أو على حاسوب، ويبقى ملف الحفظ مقفلًا حتى تُغلق اللعبة. ليس هذا ملف حفظ أحدث.",
+"Close GTA VI on your Xbox (and any PC running it).": "أغلق GTA VI على Xbox (وعلى أي حاسوب يشغّلها).",
+"A game in Quick Resume can still hold the save. On the Xbox, press the Xbox button, highlight GTA VI, press Menu, then choose Quit.": "قد تبقى اللعبة في الاستئناف السريع ممسكة بملف الحفظ. على Xbox، اضغط زر Xbox، وحدّد GTA VI، واضغط زر القائمة، ثم اختر إنهاء.",
+"The connection between this computer and Xbox cloud storage failed. This is the connection, not your save.": "فشل الاتصال بين هذا الحاسوب وتخزين Xbox السحابي. المشكلة في الاتصال، لا في ملف الحفظ.",
+"Check that this computer is online: open a website.": "تحقق من أن هذا الحاسوب متصل بالإنترنت: افتح أي موقع.",
+"Turn off a VPN or proxy, and allow Save Garage in your antivirus or firewall.": "أوقف VPN أو الوكيل (proxy)، واسمح لـ Save Garage في برنامج مكافحة الفيروسات أو جدار الحماية.",
+"Xbox cloud storage didn’t answer in time": "لم يردّ تخزين Xbox السحابي في الوقت المحدد",
+"Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "أرسل Save Garage طلبًا إلى تخزين Xbox السحابي، ولم يصل ردّ في الوقت المحدد. الاتصال بطيء أو ينقطع، أو أن تخزين Xbox السحابي بطيء الآن.",
+"Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "استخدم كابلًا أو اقترب من الراوتر، وأوقف مؤقتًا التنزيلات أو البثّ الكبيرة على هذه الشبكة.",
+"Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "جهاز آخر يستخدم ملف الحفظ هذا الآن. أغلق GTA VI على Xbox (وعلى أي حاسوب يشغّلها)، وانتظر دقيقة، ثم أرسل مجددًا.",
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "لم يردّ تخزين Xbox السحابي في الوقت المحدد. انتظر دقيقة، واستخدم كابلًا أو إشارة Wi-Fi أقوى إن أمكن، ثم حاول مجددًا."
 }

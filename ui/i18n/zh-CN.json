@@ -6499,5 +6499,19 @@
 "Nothing was sent, and no save was changed.": "没有发送任何内容，也没有更改任何存档。",
 "Check that it is a story save: the Autosave or a save you made in the game.": "请确认这是剧情存档：自动存档或你在游戏里保存的存档。",
 "Save Garage can’t read this save": "Save Garage 无法读取这个存档",
-"Download your saves again from the Xbox cloud, then open the editor.": "从 Xbox 云重新下载你的存档，然后打开编辑器。"
+"Download your saves again from the Xbox cloud, then open the editor.": "从 Xbox 云重新下载你的存档，然后打开编辑器。",
+"The cloud has a newer copy of this save than your download: the game saved after you downloaded it. Sending now would lose that newer progress.": "云端的这个存档比你下载的更新：你下载之后游戏又保存过。现在发送会丢失那些较新的进度。",
+"Close GTA VI on your Xbox first, so it stops saving.": "先在 Xbox 上关闭 GTA VI，让它停止保存。",
+"Another device is using this save right now": "另一台设备正在使用这个存档",
+"Xbox cloud storage says another device has this save open. Usually GTA VI is still running on your Xbox or on a PC, and the save stays locked until the game closes. It isn’t a newer save.": "Xbox 云存储表示另一台设备打开了这个存档。通常是 GTA VI 还在你的 Xbox 或某台电脑上运行，在游戏关闭之前存档会一直被锁定。这不是更新的存档。",
+"Close GTA VI on your Xbox (and any PC running it).": "在 Xbox 上关闭 GTA VI（以及正在运行它的任何电脑）。",
+"A game in Quick Resume can still hold the save. On the Xbox, press the Xbox button, highlight GTA VI, press Menu, then choose Quit.": "处于快速恢复中的游戏仍可能占用存档。在 Xbox 上按 Xbox 按钮，选中 GTA VI，按菜单按钮，然后选择退出。",
+"The connection between this computer and Xbox cloud storage failed. This is the connection, not your save.": "这台电脑与 Xbox 云存储之间的连接失败了。问题出在连接上，不是你的存档。",
+"Check that this computer is online: open a website.": "检查这台电脑是否在线：打开一个网站试试。",
+"Turn off a VPN or proxy, and allow Save Garage in your antivirus or firewall.": "关闭 VPN 或代理，并在杀毒软件或防火墙中允许 Save Garage。",
+"Xbox cloud storage didn’t answer in time": "Xbox 云存储没有及时响应",
+"Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "Save Garage 向 Xbox 云存储发出了请求，但没有及时收到响应。可能是连接太慢或时断时续，也可能是 Xbox 云存储现在很慢。",
+"Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "改用网线，或靠近路由器，并暂停这个网络上的大型下载或串流。",
+"Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "另一台设备正在使用这个存档。在 Xbox 上关闭 GTA VI（以及正在运行它的任何电脑），等一分钟，然后重新发送。",
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Xbox 云存储没有及时响应。等一分钟，尽量改用网线或更强的 Wi-Fi 信号，然后再试一次。"
 }

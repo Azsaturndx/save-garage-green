@@ -38,6 +38,22 @@ MISSING_HRESULTS = {'0x80040154', '0x80004002', '0x80070002', '0x80073CF3', '0x8
 # Not signed in / no user / user cancelled the silent sign-in.
 SIGNED_OUT_HRESULTS = {'0x8015DC09', '0x8015DC0A', '0x8015DC12', '0x8015DC13', '0x89235172', '0x89235175', '0x800704C7'}
 
+# 1.56.0 (jayeng12, Discord, 8 Dec 2026): "AcquireLock: HTTP 409, service code=2019; The requested context is locked by
+# another client and the requestor didn't specify breakLock=true". That is the cloud's lock on the save, held while GTA VI
+# runs on an Xbox or a PC, not a newer save: it was xbox_cloud_changed ("Your Xbox save changed since you downloaded it")
+# before, which sent people to download and redo their edits for nothing, again and again (denis_2_).
+# Save Garage never asks for breakLock=true: breaking the lock takes the save from a game that is still running, and its
+# unsaved progress with it, and nothing public says that is how the Xbox app does it.
+LOCK_CODES = {'2019'}
+LOCK_TEXT = re.compile(r'(?i)locked by another client|\bAcquireLock: HTTP 409\b')
+# A request that got no answer in time, rather than one that couldn't connect (1.56.0, qo30, Discord, 8 Dec 2026: "no
+# answer from Xbox cloud storage" said neither). The broker's HttpClient gives up after 30 s (TaskCanceledException on
+# .NET Framework, TimeoutException under it on newer .NET); the upload addresses' own requests raise TimeoutError.
+TIMEOUT_TYPES = ('TaskCanceledException', 'TimeoutException', 'OperationCanceledException', 'TimeoutError', 'timeout')
+# ERROR_INTERNET_TIMEOUT / WINHTTP timeout, COR_E_OPERATIONCANCELED, COR_E_TIMEOUT, ERROR_TIMEOUT, WSAETIMEDOUT
+TIMEOUT_HRESULTS = {'0x80072EE2', '0x8013153B', '0x80131505', '0x800705B4', '0x8007274C'}
+TIMEOUT_TEXT = re.compile(r'(?i)timed out|time-?out|task was canceled|operation was canceled')
+
 CHANGED = ('Cloud save changed since download', 'Concurrent cloud modification', 'Cloud changed while preparing',
            'Container changed while downloading', 'Container index changed during backup')
 
@@ -62,11 +78,12 @@ def broker_init(state):
     if hresult in SIGNED_OUT_HRESULTS:
         return 'xbox_signed_out'
     if state.get('stage') == 'ProfileCheck':
-        # the profile check's own request failed: signing it (the Xbox app's sign-in) or sending it (the network)
+        # the profile check's own request failed: signing it (the Xbox app's sign-in) or sending it (the network: no
+        # answer in time, or no connection)
         if state.get('requestStage') == 'GetNativeCredentials':
             return 'xbox_signin_expired'
         if state.get('requestStage') == 'HttpSend':
-            return 'xbox_network'
+            return 'xbox_cloud_timeout' if kind in TIMEOUT_TYPES or hresult in TIMEOUT_HRESULTS else 'xbox_network'
     return 'xbox_broker_failed'
 
 
@@ -122,6 +139,27 @@ def broker_detail(state):
     return 'Native broker initialization failed: ' + ' / '.join(parts)
 
 
+def timed_out(text):
+    """True when a failed request's text says it got no answer in time: the transport's "network failure (<type>, timed
+    out)" or the broker's "Native request failed: <hresult> / HttpSend / <type> / <message>"."""
+    if text.startswith('Native request failed'):
+        parts = [p.strip() for p in text[len('Native request failed:'):].split(' / ', 3)]
+        hresult = parts[0].upper().replace('0X', '0x') if parts else ''
+        kind = parts[2].rsplit('.', 1)[-1] if len(parts) > 2 else ''
+        return hresult in TIMEOUT_HRESULTS or kind in TIMEOUT_TYPES or bool(TIMEOUT_TEXT.search(parts[3] if len(parts) > 3 else ''))
+    m = re.search(r'network failure \(([^)]*)\)', text)
+    return bool(m) and (bool(TIMEOUT_TEXT.search(m.group(1))) or any(t in re.split(r'[^A-Za-z]+', m.group(1)) for t in TIMEOUT_TYPES))
+
+
+def locked(exc, text, status):
+    """True for the cloud's lock held by another device (409 with service code 2019, or at AcquireLock): not a change."""
+    if str(status) != '409':
+        return False
+    m = re.search(r'\bservice code=(\d+)', text)
+    return (getattr(exc, 'stage', None) == 'AcquireLock' or str(getattr(exc, 'code', None)) in LOCK_CODES
+            or bool(LOCK_TEXT.search(text)) or bool(m and m.group(1) in LOCK_CODES))
+
+
 def from_status(status):
     status = int(status)
     if status in (401, 403):
@@ -146,11 +184,13 @@ def classify(exc):
     if status is None:
         m = re.search(r'\bHTTP (\d{3})\b', text)
         status = m and m.group(1)
+    if status and locked(exc, text, status):
+        return 'xbox_cloud_locked', text
     code = from_status(status) if status else None
     if code:
         return code, text
     if 'network failure' in text:
-        return 'xbox_network', text
+        return ('xbox_cloud_timeout' if timed_out(text) else 'xbox_network'), text
     if any(s in text for s in CHANGED):
         return 'xbox_cloud_changed', text
     if text.startswith('Native request failed'):
@@ -158,7 +198,7 @@ def classify(exc):
         if '/ GetNativeCredentials /' in text:
             return 'xbox_signin_expired', text
         if '/ HttpSend /' in text:
-            return 'xbox_network', text
+            return ('xbox_cloud_timeout' if timed_out(text) else 'xbox_network'), text
     if text.startswith(('Native broker disconnected', 'Native broker connection is closed',
                         'Native broker session is not authenticated')):
         return 'xbox_broker_closed', text

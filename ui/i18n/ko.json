@@ -6496,5 +6496,19 @@
 "Nothing was sent, and no save was changed.": "아무것도 보내지 않았고, 어떤 세이브도 바뀌지 않았어요.",
 "Check that it is a story save: the Autosave or a save you made in the game.": "스토리 세이브인지 확인하세요: 자동 저장이나 게임에서 직접 저장한 세이브예요.",
 "Save Garage can’t read this save": "Save Garage가 이 세이브를 읽을 수 없어요",
-"Download your saves again from the Xbox cloud, then open the editor.": "Xbox 클라우드에서 세이브를 다시 다운로드한 다음 편집기를 여세요."
+"Download your saves again from the Xbox cloud, then open the editor.": "Xbox 클라우드에서 세이브를 다시 다운로드한 다음 편집기를 여세요.",
+"The cloud has a newer copy of this save than your download: the game saved after you downloaded it. Sending now would lose that newer progress.": "클라우드에 다운로드한 것보다 새로운 이 세이브가 있어요. 다운로드한 뒤에 게임이 저장했어요. 지금 보내면 그 새로운 진행 상황이 사라져요.",
+"Close GTA VI on your Xbox first, so it stops saving.": "먼저 Xbox에서 GTA VI를 종료해서 저장이 멈추게 하세요.",
+"Another device is using this save right now": "다른 기기가 지금 이 세이브를 사용 중이에요",
+"Xbox cloud storage says another device has this save open. Usually GTA VI is still running on your Xbox or on a PC, and the save stays locked until the game closes. It isn’t a newer save.": "Xbox 클라우드 저장소에 따르면 다른 기기가 이 세이브를 열어 두었어요. 보통 Xbox나 PC에서 GTA VI가 아직 실행 중이고, 게임이 종료될 때까지 세이브가 잠겨 있어요. 더 새로운 세이브가 아니에요.",
+"Close GTA VI on your Xbox (and any PC running it).": "Xbox에서 GTA VI를 종료하세요(GTA VI를 실행 중인 PC가 있으면 그것도요).",
+"A game in Quick Resume can still hold the save. On the Xbox, press the Xbox button, highlight GTA VI, press Menu, then choose Quit.": "빠른 다시 시작에 있는 게임도 세이브를 잡고 있을 수 있어요. Xbox에서 Xbox 버튼을 누르고 GTA VI를 선택한 다음 메뉴 버튼을 누르고 끝내기를 고르세요.",
+"The connection between this computer and Xbox cloud storage failed. This is the connection, not your save.": "이 컴퓨터와 Xbox 클라우드 저장소 사이의 연결이 실패했어요. 세이브가 아니라 연결 문제예요.",
+"Check that this computer is online: open a website.": "이 컴퓨터가 온라인인지 확인하세요. 웹사이트를 열어 보세요.",
+"Turn off a VPN or proxy, and allow Save Garage in your antivirus or firewall.": "VPN이나 프록시를 끄고, 백신 프로그램이나 방화벽에서 Save Garage를 허용하세요.",
+"Xbox cloud storage didn’t answer in time": "Xbox 클라우드 저장소가 제시간에 응답하지 않았어요",
+"Save Garage asked Xbox cloud storage, and no answer came back in time. The connection is slow or dropping, or Xbox cloud storage is slow right now.": "Save Garage가 Xbox 클라우드 저장소에 요청했지만 제시간에 응답이 오지 않았어요. 연결이 느리거나 끊기고 있거나, 지금 Xbox 클라우드 저장소가 느려요.",
+"Use a cable, or move closer to the router, and pause big downloads or streams on this network.": "유선으로 연결하거나 공유기 가까이로 가고, 이 네트워크의 큰 다운로드나 스트리밍을 일시 중지하세요.",
+"Another device is using this save right now. Close GTA VI on your Xbox (and any PC running it), wait a minute, then send again.": "다른 기기가 지금 이 세이브를 사용 중이에요. Xbox에서 GTA VI를 종료하고(GTA VI를 실행 중인 PC가 있으면 그것도요), 1분 기다린 다음 다시 보내세요.",
+"Xbox cloud storage didn’t answer in time. Wait a minute, use a cable or a stronger Wi-Fi signal if you can, then try again.": "Xbox 클라우드 저장소가 제시간에 응답하지 않았어요. 1분 기다리고, 가능하면 유선 연결이나 더 강한 Wi-Fi 신호를 쓴 다음 다시 시도하세요."
 }
