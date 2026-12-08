@@ -493,13 +493,18 @@ def _use_backends(b):
 
 def key_fallback_ready():
     """Whether a key fallback that is NOT the user's own console can serve now, so the "do not delete your save" gate can
-    promise keys without GarlicSaves: the maintainer key relay while the backup switch is on, or the pool while its keys
-    consent is on. The own worker is judged by whether it actually answered (key_service_state), never assumed ready
-    here, so GarlicSaves' limited / paused / busy is never hidden behind a worker that went quiet. Pool off and no
+    promise keys without GarlicSaves: the maintainer key relay while the backup switch is on (one owner-run, highly
+    available service). The own worker is judged by whether it actually answered (key_service_state), never assumed
+    ready here, so GarlicSaves' limited / paused / busy is never hidden behind a worker that went quiet. The volunteer
+    pool is deliberately NOT counted here (IH1): it is best-effort and designed to fail safe to GarlicSaves (it serves
+    no keys unless the owner's trusted reference console or enough volunteers are online), and PoolWorker.available()
+    only checks that a signer/token exists, never that any keys worker is reachable, so keys-consent alone is no promise
+    that keys can be obtained. Counting it would let the Send-back step tell a player it is safe to delete the only
+    console copy when keys may be unobtainable, risking a stranded save; instead the gate falls through to the
+    GarlicSaves reachability probe and the normal busy / limited / unreachable reporting. The pool is still used to
+    fetch keys when opted in (poolrouting.KeyChain); only this delete-step readiness claim excludes it. Pool off and no
     maintainer relay: False, exactly as #200's "the relay can step in" test."""
     if LOCAL_WORKER is not None and LOCAL_WORKER is not OWN and key_backup_allowed():
-        return True
-    if POOL_KEYS is not None and pool_keys_allowed():
         return True
     return False
 
