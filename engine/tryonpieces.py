@@ -64,6 +64,24 @@ MASKS (1.55.0, experimental, not tested in an outfit on a PS5; docs/outfit-notes
     black) are left out. Face bandanas, helmets, armour and costumes are not here.
   Their states: BASE, as the game's ped variations wear every one.
 
+BOOTS PLAYERS ASKED FOR (1.56.0, experimental, not tested on a PS5)
+  * Vicki's dancer boots for Lucia (GitHub #184, larcoix's picture: Vicki in fishnet sleeves and stockings, a bikini
+    top and black high-heeled lace-up boots). Vicki (cs_vicki) is on Lucia's body, fr1. Her ped data (SixNG ped-parts,
+    gamefiles/work/npc152/cs_vicki) wears bootscombat_fr1_003_calf_sh_full, item b9871841, in her three fishnet looks
+    (the screenshot's), and bootscombat_fr1_002_calf_sh_full, item fb74931b, in her bikini and G-string look; Mona Lisa
+    wears b9871841 too. 'sh' is the heel word of the game's high-heeled shoes (shoescourts_fr1_004_slider_sh, ...);
+    Lucia's own Combat Boots are model 001, flat ('fh'). Each model has only that one kit (GTA VI Explorer's item
+    table: black, made for other characters), none is in the item database, the catalogue or the garment drops, and
+    npcgarments.SWAPPED_LOOKS already has b9871841 in Vicki's beach look as a piece no shop sells. A PC player's mod
+    test put Vicki's pieces on Lucia, and the game swapped them for her defaults after a save and reload
+    (dev_notes/npc_clothing.md), so they may not stay on.
+  * Billy's white racing boots for Jason (gtanonsense on Discord). Billy (cs_billy, mr1) wears
+    bootsmotorcross_mr1_000_calf_fh_full, item 87eaf5ef, white, in 7 of his 9 outfits: the model of Jason's own
+    Motocross Boots (the catalogue family J:bootsmotorcross_mr1_000, black, blue and navy, and the Dirt Bike outfit's
+    870b4320) in a colour no shop sells, so it joins that family. EJ (cs_ej_billysgang) wears another white kit of the
+    model, de0c284b, with the same colours; one is enough. Lucia's model of the boots has no white kit in the game, so
+    there is none for her.
+
 PIECES: one per item: id, who, cat (the picker's category: full, tops, bottoms, shoes, hats, glasses, under, other),
   name (the readable name, English like every garment name), model (<type>_<body>_<number>), drawable (the game's 3D
   file), internal (joaat-checked internal name or None), colour (a colour word or None) and rgb ('#rrggbb' or None),
@@ -356,6 +374,12 @@ PIECES = [
     _p('9851d678', 'jason', 'hats', 'Wooden demon mask (costume)', 'schelmetdemon_mr1_000',
        'schelmetdemon_mr1_000_regular_ws00_full', 'A long carved wooden face mask', ['demon', 'devil', 'mask', 'wooden mask',
        'halloween', 'costume'], internal='garment_schelmetdemon_mr1_000_002_001'),
+    # ---------------------------------------------------------------- Jason: Billy's white racing boots (BOOTS above)
+    _p('87eaf5ef', 'jason', 'shoes', 'Motocross boots (Billy’s, white)', 'bootsmotorcross_mr1_000',
+       'bootsmotorcross_mr1_000_calf_fh_full', 'Billy’s white motocross racing boots, the model of Jason’s own Motocross '
+       'Boots in a colour no shop sells', ['boots', 'motocross', 'motorcross', 'racing boots', 'race boots', 'dirt bike',
+       'billy', 'alpine', 'white'], colour='white', rgb='#acacac', fam='J:bootsmotorcross_mr1_000:669806ce',
+       worn=['Billy']),
     # ---------------------------------------------------------------- Jason: uniforms and work wear
     _p('5622698a', 'jason', 'tops', 'Firefighter coat (costume)', 'coatturnout_mr1_000', 'coatturnout_mr1_000_loose_c_hl_full',
        'A firefighter’s turnout coat with reflective stripes', ['firefighter', 'fireman', 'turnout', 'coat', 'uniform',
@@ -401,6 +425,15 @@ PIECES = [
        'shortspajama_mr1_000_regular_mw_mid_full', 'Pyjama shorts with piping', ['pyjamas', 'pajamas', 'pjs', 'sleepwear',
        'shorts', 'costume', 'navy'], internal='garment_shortspajama_mr1_000_002_001', colour='navy', rgb='#000042'),
     # ---------------------------------------------------------------- Lucia (fr1)
+    # Vicki's dancer boots (BOOTS above, GitHub #184)
+    _p('b9871841', 'lucia', 'shoes', 'High-heeled combat boots (Vicki’s dancer outfit)', 'bootscombat_fr1_003',
+       'bootscombat_fr1_003_calf_sh_full', 'Black lace-up calf boots on a high heel, from Vicki’s dancer outfit with the '
+       'fishnets', ['boots', 'heels', 'high heels', 'heeled boots', 'platform', 'combat boots', 'dancer', 'stripper',
+       'vicki', 'black'], colour='black', rgb='#1c1c1c', worn=['Vicki', 'Monalisa']),
+    _p('fb74931b', 'lucia', 'shoes', 'High-heeled combat boots, model 2 (Vicki’s dancer outfit)', 'bootscombat_fr1_002',
+       'bootscombat_fr1_002_calf_sh_full', 'Black high-heeled calf boots from Vicki’s bikini dancer look',
+       ['boots', 'heels', 'high heels', 'heeled boots', 'platform', 'combat boots', 'dancer', 'stripper', 'vicki',
+        'black'], colour='black', worn=['Vicki']),
     _p('7f442986', 'lucia', 'hats', 'Bunny masquerade mask (red)', 'masksmasquerade_fr1_011',
        'masksmasquerade_fr1_011_fc_un_full', 'A masquerade eye mask with bunny ears', ['bunny', 'rabbit', 'masquerade',
        'animal', 'furry', 'ears'] + _MASK, colour='red', worn=['Camila Fuentes'], trunk=True),

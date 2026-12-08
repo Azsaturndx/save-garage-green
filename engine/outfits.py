@@ -287,6 +287,35 @@ def mask_ids():
     return _MASK_IDS
 
 
+# ARMOUR TIP (1.56.0; oosf_ on Discord: "buying body armour reverts the sheriff armour and loses outfits"). Every torso
+# armour garment is one garment type, armortorso* (the sheriff and SWAT armour armortorsoswat, Lucia's police vest
+# armortorsolaw, the motocross chest armour, and the Body Armor vest the gun shop sells, armortorsomilitary), so a look
+# wears one of them at a time. The vest the shop sells is the only one the game keeps armour for (player.py: ArmourParts
+# part 1 is the vest's), and the game writes a bought vest into the outfit worn and into its own look records (the
+# base looks 13cbed55 and 765d2dbe hold it in several saves). So buying armour puts the vest where the other armour
+# was; that the outfits went too is the report's, no before-and-after save shows it yet. For the Outfit editor's tip
+# only: nothing written to a save reads it.
+def armour_piece(g):
+    """Whether this garment (int or hex) is torso armour other than the vest the shop sells (ARMOUR TIP): its internal
+    name's kind, or its garment family's model kind, is armortorso*, not armortorsomilitary."""
+    g = int(g, 16) if isinstance(g, str) else g
+    kind, _ = _kind(g)
+    return bool(kind and kind.startswith('armortorso') and kind != 'armortorsomilitary')
+
+
+_ARMOUR_IDS = None
+
+
+def armour_ids():
+    """Every known garment (hex, sorted) armour_piece names (the same candidates as trunk_ids)."""
+    global _ARMOUR_IDS
+    if _ARMOUR_IDS is None:
+        cand = (set(items.ITEMS) | {int(x, 16) for x in garmentdata.FOUND} | {int(x, 16) for x in D.NAMES}
+                | {int(x, 16) for x in items.FAMILIES_PAGE['vars']})
+        _ARMOUR_IDS = sorted('%08x' % g for g in cand if armour_piece(g))
+    return _ARMOUR_IDS
+
+
 def record_text(slot, kits, label, flag):
     """A SavedOutfits record as the game writes it: kits [(garment, state)], all hashes as ints."""
     k = b','.join(b'{"$0x65121749":{"$data":"0x%08x"},"$0x3eaddcd7":{"$data":"0x%08x"}}' % (g, s) for g, s in kits)
