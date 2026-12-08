@@ -151,6 +151,10 @@
   const RATE_LIMITED = 'Wait a minute and try again. GarlicSaves is getting too many requests right now, so it is briefly limiting them. Nothing is wrong with your PS5 or Save Garage.';
   // saves from other platforms (engine/platforms.py and xboxsave.py): the refusals that say the same thing to a player
   const PLAT_DAMAGED = 'This save is damaged, or it wasn’t written by the game, so Save Garage won’t open it.';
+  // xbox_not_jsav: the container checks out (the game's own seal, its sizes) but what is inside isn't a story save's JSAV.
+  // Save Garage never writes one (it reads back everything it writes), so it is a read refusal and nothing more (qyyg,
+  // Discord, 8 Dec 2026, took "damaged" for damage Save Garage did and deleted his saves)
+  const PLAT_UNREADABLE = 'Save Garage can’t read what’s inside this save, so it won’t open it. It may not be a story save, or it may be damaged.';
   const PLAT_NONE = 'Save Garage found no GTA VI story save in it. Choose a save file, the folder of a save, a zip of saves, or the folder a cloud save download made.';
   const PLAT_BIG = 'That’s too big. Save Garage opens files, folders and zips of up to 64 MB.';
   const PLAT_GONE = 'That file isn’t on this computer any more. Choose it again.';
@@ -443,7 +447,7 @@
     // saves from other platforms, and the key file the Xbox format needs (docs/API.md, "Saves from other platforms")
     platform_no_saves: PLAT_NONE, xbox_not_a_save: PLAT_NONE, platform_too_big: PLAT_BIG, xbox_too_big: PLAT_BIG, xbox_bad_upload: PLAT_BIG,
     xbox_bad_header: PLAT_DAMAGED, xbox_bad_checksum: PLAT_DAMAGED, xbox_truncated: PLAT_DAMAGED, xbox_bad_tag: PLAT_DAMAGED,
-    xbox_bad_padding: PLAT_DAMAGED, xbox_bad_lz4: PLAT_DAMAGED, xbox_bad_header_blob: PLAT_DAMAGED, xbox_size_mismatch: PLAT_DAMAGED, xbox_not_jsav: PLAT_DAMAGED,
+    xbox_bad_padding: PLAT_DAMAGED, xbox_bad_lz4: PLAT_DAMAGED, xbox_bad_header_blob: PLAT_DAMAGED, xbox_size_mismatch: PLAT_DAMAGED, xbox_not_jsav: PLAT_UNREADABLE,
     xbox_bad_jsav: PLAT_DAMAGED, xbox_container_mismatch: PLAT_DAMAGED, platform_bad_manifest: PLAT_DAMAGED,
     platform_missing_blob: PLAT_DAMAGED, platform_slot_mismatch: PLAT_DAMAGED, platform_header_mismatch: PLAT_DAMAGED,
     platform_no_such_save: PLAT_GONE, platform_no_upload: PLAT_GONE, platform_no_export: PLAT_GONE, xbox_no_import: PLAT_GONE,
@@ -527,6 +531,8 @@
   const PB_UNKNOWN_STEPS = ['Try again.', 'If it happens again, close Save Garage and start it again.',
     'Still stuck? Choose Copy details below and send them to us on Discord or GitHub.'];
   const PB_SAFE = 'Your save is safe: nothing was changed.';
+  const PB_UNTOUCHED = 'Nothing was sent, and no save was changed.';
+  const PB_STORY = 'Check that it is a story save: the Autosave or a save you made in the game.';
   const PB_SETTING = 'Save Garage couldn’t change this setting';
   const PB_RETRY = {pair: ['pair', 'Start pairing again'], download: ['download', 'Download again'], 'retry-decrypt': ['retry-decrypt', 'Try again'],
     upload: ['upload', 'Send again'], connect: ['discover', 'Find my PS5 again'], signin: ['signin', 'Sign in again'], repack: ['cloud-check', 'Check my saves again']};
@@ -673,6 +679,9 @@
       'Update the Xbox app and Gaming Services in the Microsoft Store.', 'Restart the PC.', 'Try again.', 'If it still fails, use a PC with an Intel or AMD processor.']},
     xbox_windows_arm_update: {title: 'Windows needs an update for Xbox cloud saves', why: 'On an ARM PC, Save Garage starts the Xbox app’s sign-in as an ARM64 program, and this version of Windows didn’t allow it.',
       steps: ['Install the latest Windows updates in Settings, then Windows Update.', 'Restart the PC.', 'Try again.']},
+    // 1.56.0: a save whose content isn't a story save's JSAV is only refused, never touched (qyyg, Discord, 8 Dec 2026);
+    // in the Xbox flow the steps are the Xbox ones (problemOf)
+    xbox_not_jsav: {tone: 'warn', title: 'Save Garage can’t read this save', why: null, steps: [PB_UNTOUCHED, 'Choose another copy of the save.', PB_STORY, PB_SUPPORT]},
     xbox_cloud_failed: {title: 'The Xbox cloud step didn’t work', why: 'Something went wrong while talking to Xbox cloud storage.',
       steps: ['Check that the Xbox app is signed in.', 'Close Save Garage, open it again, then try again.', 'If it fails again, restart the PC.']},
     // the update itself
@@ -747,6 +756,11 @@
     // the PS5's system software: 14.40 sends back slowly and some PS5s on it stop part way (GitHub #126)
     if (/^upload_(failed|incomplete)$/.test(raw) && /^14\.(4|5|6|7|8|9)/.test(ctx.firmware || ''))
       p.steps.splice(p.steps.length - 1, 0, ['Your PS5 has system software 14.40 or later. On it, sending can stop part way.', 'A second try right away often goes through. A cable instead of Wi-Fi makes it much faster.']);
+    // an Xbox cloud save Save Garage can't read: download it again (the card's other steps are for a file from this computer)
+    if (raw === 'xbox_not_jsav' && ctx.kind === 'xbox') {
+      p.steps = [PB_UNTOUCHED, 'Download your saves again from the Xbox cloud, then open the editor.', PB_STORY, PB_SUPPORT];
+      p.fix = {xbox: 'download', label: 'Go to Download'};
+    }
     // Windows: pairing nearly always fails at the firewall
     if (raw === 'pair_failed' && ctx.os === 'win') p.fix2 = {act: 'fw-allow', label: 'Allow Save Garage through Windows Firewall'};
     // the fix: the action that failed, again

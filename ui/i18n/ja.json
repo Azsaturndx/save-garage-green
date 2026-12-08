@@ -6491,5 +6491,10 @@
 "Add-on not seen in this save": "このセーブに見当たらないアドオン",
 "This car comes with an add-on that this save shows no sign of: none of its edition cars and not its garage. Save Garage can’t see what your account owns, so either the add-on isn’t on this account or the game hasn’t given it out in this save yet. Save Garage adds the car anyway only with Experimental on. That isn’t tested: the game may not show a car from an add-on the account doesn’t have.": "この車はアドオンの車ですが、このセーブにはそのアドオンの形跡がありません(そのエディションの車もガレージもありません)。Save Garage はアカウントが何を持っているかを見られないため、このアカウントにアドオンがないか、このセーブではまだゲームが渡していないかのどちらかです。Save Garage は「実験的」がオンのときに限ってこの車を追加します。テストはされていません。アカウントが持っていないアドオンの車は、ゲームに表示されないかもしれません。",
 "Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "Save Garage はこのコンピューターに設定されたプロキシを使いました（「詳細を表示」を参照）。プロキシを使っていない場合は、その設定を削除して Save Garage を起動し直してください。",
-"If websites open but this keeps happening, copy the details below and add them to your report.": "Web サイトは開けるのにこれが続く場合は、下の詳細をコピーして報告に添えてください。"
+"If websites open but this keeps happening, copy the details below and add them to your report.": "Web サイトは開けるのにこれが続く場合は、下の詳細をコピーして報告に添えてください。",
+"Save Garage can’t read what’s inside this save, so it won’t open it. It may not be a story save, or it may be damaged.": "Save Garageはこのセーブデータの中身を読み取れないため、開きません。ストーリーのセーブデータではないか、壊れている可能性があります。",
+"Nothing was sent, and no save was changed.": "何も送信されておらず、どのセーブデータも変更されていません。",
+"Check that it is a story save: the Autosave or a save you made in the game.": "ストーリーのセーブデータか確認してください：オートセーブ、またはゲーム内で保存したセーブデータです。",
+"Save Garage can’t read this save": "Save Garageはこのセーブデータを読み取れません",
+"Download your saves again from the Xbox cloud, then open the editor.": "Xboxクラウドからセーブデータをもう一度ダウンロードしてから、エディターを開いてください。"
 }

@@ -2494,7 +2494,7 @@ file editing. All jobs share the existing single-job lock; moving between screen
 | `/api/xbox-cloud/signin` | `{}` | Job: verify the Xbox app account against Microsoft's profile service and discover exact GTA VI metadata. |
 | `/api/xbox-cloud/confirm` | `{"titleId":"..."}` | Job: reconnect the displayed account and game, verifying cloud read permission. |
 | `/api/xbox-cloud/download` | `{}` | Job: full raw download, immutable hashes and a separate editable tree; replace the current list with this batch only. |
-| `/api/xbox-cloud/editor` | `{"fetchKeys":true}` | Job: open all recognised story saves through the existing local editor. Fetch format keys only when explicitly requested. |
+| `/api/xbox-cloud/editor` | `{"fetchKeys":true}` | Job: open all recognised story saves through the existing local editor. Fetch format keys only when explicitly requested. A save that can't be read (an `xbox_` code of reading it, such as `xbox_not_jsav`: the container checks out but holds no story save's JSAV) refuses the job with nothing written; since 1.56.0 the detail starts with its slot and title (`SARC0005 (title): ...`). |
 | `/api/xbox-cloud/backup` | `{}` | Job: choose a directory and copy the verified batch to its timestamped child folder. |
 | `/api/xbox-cloud/folder` | `{"which":"download"}` or `{"which":"backup"}` (nothing else) | Open that actual existing directory. |
 | `/api/xbox-cloud/prepared?container=...` | ASAV bytes, `application/octet-stream` | Job: authenticate and import a prepared story save into that existing slot, preserving other saved edits. Since 1.52.0 a container made for another slot or platform is moved into this slot (`platforms.fit_slot`, below) instead of failing with `xbox_slot_mismatch`. |
