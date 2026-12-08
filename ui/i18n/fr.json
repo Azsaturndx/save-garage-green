@@ -6836,5 +6836,9 @@
 "After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.": "Après avoir chargé la sauvegarde, vérifiez les ongles, sauvegardez dans le jeu, rechargez, puis passez une fois au salon pour vérifier qu'il fonctionne encore.",
 "One nail polish owned, which the salon applies.": "Un vernis possédé, que le salon applique.",
 "Keep one nail polish and take the rest off, or go natural:": "Garder un vernis et retirer le reste, ou au naturel :",
-"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage n’a pas pu télécharger le fichier de clés depuis GitHub. Réessaie dans un instant, ou choisis « Charger le fichier moi-même » pour le définir à partir d’une copie téléchargée. Afficher les détails contient l’erreur exacte."
+"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage n’a pas pu télécharger le fichier de clés depuis GitHub. Réessaie dans un instant, ou choisis « Charger le fichier moi-même » pour le définir à partir d’une copie téléchargée. Afficher les détails contient l’erreur exacte.",
+"Tested on Xbox": "Testé sur Xbox",
+"Tested on PS5 and Xbox": "Testé sur PS5 et Xbox",
+"Known to crash": "Connu pour planter",
+"May crash, see the warning": "Peut planter, voir l’avertissement"
 }

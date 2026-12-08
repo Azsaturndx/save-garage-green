@@ -6836,5 +6836,9 @@
 "After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.": "세이브를 불러온 뒤 손발톱을 확인하고, 게임에서 저장한 다음 다시 불러오고, 살롱에 한 번 들러 여전히 작동하는지 확인하세요.",
 "One nail polish owned, which the salon applies.": "보유한 매니큐어가 하나이며, 살롱이 이를 적용합니다.",
 "Keep one nail polish and take the rest off, or go natural:": "매니큐어 하나만 남기고 나머지 제거, 또는 자연 그대로:",
-"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage가 GitHub에서 키 파일을 다운로드하지 못했습니다. 잠시 후 다시 시도하거나, “파일 직접 불러오기”를 선택해 다운로드한 사본에서 설정하세요. 자세히 보기에 정확한 오류가 있습니다."
+"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage가 GitHub에서 키 파일을 다운로드하지 못했습니다. 잠시 후 다시 시도하거나, “파일 직접 불러오기”를 선택해 다운로드한 사본에서 설정하세요. 자세히 보기에 정확한 오류가 있습니다.",
+"Tested on Xbox": "Xbox에서 테스트됨",
+"Tested on PS5 and Xbox": "PS5와 Xbox에서 테스트됨",
+"Known to crash": "충돌하는 것으로 확인됨",
+"May crash, see the warning": "충돌할 수 있음, 경고 참고"
 }

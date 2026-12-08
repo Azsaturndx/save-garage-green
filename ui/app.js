@@ -3244,6 +3244,10 @@
   const expMark = () => `<span class="exp-mark">${sign('caution')}<span>Experimental</span></span>`;
   // a road sign: tested (green square), caution (yellow diamond), danger (red octagon)
   function sign(kind) { return `<svg aria-hidden="true"><use href="#i-sign-${kind}"/></svg>`; }
+  // a console-aware "tested" badge from the one curated status map (ui/tested-status.js), in the same .risk styles:
+  // "Tested on PS5", "Tested on Xbox", "Tested on PS5 and Xbox", "Not tested yet", or a short crash status. Empty
+  // when a key is not in the map, so the map is the single place a section's status is kept.
+  const testedBadge = key => window.SGTested ? window.SGTested.badge(key) : '';
 
   // ---- drafts: what the user wants each save to look like, always relative to the original save
   function seedDraft(s) {
@@ -3675,7 +3679,7 @@
         ${pend ? `<li>${ic('time')}<span>BuckMe pending is money on its way. BuckMe shows it as pending, and the game pays it into the bank bit by bit, when there is room under the limit.</span></li>` : ''}
         <li>${ic('info')}<span>Cash or Family Savings of $0 isn’t stored in the save, so it isn’t listed here. Get a little in the game, save, and download again to edit it.</span></li></ul></section>`;
     return `
-      <div class="group mg3 mg3-money"><div class="section-head"><h2>Money</h2>${riskTag('tested')}
+      <div class="group mg3 mg3-money"><div class="section-head"><h2>Money</h2>${testedBadge('money')}
         <p class="mg3-lead">Change how much money is in your bank and the other places money is kept.</p></div>
       ${!items.length ? empty('This save has no money balances to edit.', 'cash') + limits
         : `<div class="mg3-money-top">${bank || sav ? `<div class="bank-stack" aria-hidden="true">${bankFace(bank, sav, shown)}</div>` : ''}${bank ? card(bank) : ''}</div>
@@ -3741,7 +3745,7 @@
     const hero = d.ammo.length ? `<div class="mg3-hero"><button class="btn primary mg3-big" data-act="mg3-ammo-all" ${any ? '' : 'disabled'}>${ic('ammo')}<span>Fill all ammo</span></button>
         <ul class="mg3-status" id="mg3-ammo-status" tabindex="-1">${[[0, 'lucia', 'Lucia'], [1, 'jason', 'Jason']].filter(([inv]) => by(inv).length).map(([inv, k, n]) => `<li>${person(k, n)}<span>${status(inv)}</span></li>`).join('')}</ul>
         <p class="mg3-line is-ok">${sign('tested')}<span>Tested on a PS5. The game keeps up to a full load and cuts larger amounts back to it.</span></p></div>` : '';
-    return `<div class="mg3 mg3-guns"><div class="section-head"><h2>Guns and ammo</h2>${riskTag('tested')}
+    return `<div class="mg3 mg3-guns"><div class="section-head"><h2>Guns and ammo</h2>${testedBadge('guns')}
         <p class="mg3-lead">Fill up Lucia’s and Jason’s ammo, and give them guns they don’t have yet.</p></div>
       ${hero}
       ${d.ammo.length ? block(0, 'Lucia') + block(1, 'Jason') : empty('Neither character is carrying ammo in this save.', 'ammo')}
@@ -6386,7 +6390,7 @@
     const X = wdIndex(), R = S.items[s.file], W = S.wd;
     if (!X || !R) return loading('Reading this save…');
     const who = W.who, c = wdChar(s.file, who);
-    const head = `<div class="section-head wd3-head"><h2>Wardrobe and gear</h2>${riskTag('caution')}
+    const head = `<div class="section-head wd3-head"><h2>Wardrobe and gear</h2>${testedBadge('wardrobe')}
         <p class="wd3-lead">Give Lucia and Jason clothes, outfits and weapons. Nothing changes in your save until you save your edits.</p>
         ${wd3Fold('wd3-about', 'How it works', `<p>Adds clothing in every colour, piercings, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. It leaves out hair, makeup and tattoos, because the game’s own shops (barber, salon, tattoo parlour) manage those, and filling them in breaks the shops. Add those one at a time from their lists if you want them. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn: do that in the game. A gun part for a slot with nothing fitted is fitted, as the game fits a part you buy. Tested on a PS5 for clothing: it shows in the wardrobe once the save loads. Not checked yet: the other items, and whether everything stays after the game saves and loads again.</p>`, 'wd3-about')}</div>`;
     if (!c || c.problem) return head + wd3Who(s, who) + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>` + wdFixInventory(s, who);
@@ -10019,7 +10023,7 @@
 
   function panelGarage(s) {
     const G = S.garage[s.file];
-    const head = `<div class="section-head"><h2>Garage</h2>${riskTag('caution')}
+    const head = `<div class="section-head"><h2>Garage</h2>${testedBadge('garage')}
         <p>Parks cars in free spots of the garages the save owns, adds edition cars, and gives garages and properties, each written the way the game writes it. Nothing is bought, and no money is spent.</p></div>`;
     if (G.problem) return head + `<div class="callout danger">${esc(ERR['save_' + G.problem] || ERR.save_layout_changed)}</div>`;
     const plan = gaPlan(s.file), sub = ['mine', 'studio', 'add', 'police', 'special', 'props', 'share'].includes(S.ga.sub) ? S.ga.sub : 'mine';
@@ -13859,7 +13863,7 @@
     const d = draftOf(s.file).completion;
     const ev = C.missedEvents?.events || [], evOk = ev.filter(e => e.canReoffer ?? (e.kind === 'post' && e.present)).length;
     const ch = C.cheats && !C.cheats.problem ? C.cheats : null, chPick = cheatPick(d.cheats, C.cheats).some(Boolean);
-    return `<div class="section-head"><h2>Completion</h2>${riskTag('tested')}
+    return `<div class="section-head"><h2>Completion</h2>${testedBadge('completion')}
         <p>The game’s own 100% checklist for this save. Complete everything safe at once, or one part at a time, and see the new figure before you save.</p></div>
       ${compExpBar(s.file)}
       ${compSummary(s)}
@@ -14242,7 +14246,7 @@
     const armour = worldField('Armour', 'tested', `Now ${nf2.format(w.armour)} of ${nf2.format(w.armourMax)}, for both characters’ armour together. The game shows a character’s armour only while that character wears the vest.`,
       d.armour === 'full' ? pp3Waiting('Will be filled.', `data-act="world-undo" data-what="armour"`)
         : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`);
-    return `<div class="pp3 pp3-world"><div class="section-head pp3-head"><h2>Lucia and Jason</h2>
+    return `<div class="pp3 pp3-world"><div class="section-head pp3-head"><h2>Lucia and Jason</h2>${testedBadge('world')}
         <p>Their skills, body, armour and criminal profile, how close they are, and the world: the time of day and the map.</p></div>
       ${characterGroups(s)}
       <section class="group pp3-group" aria-labelledby="pp3-hp-h"><div class="section-head"><h3 id="pp3-hp-h">Health and armour</h3></div><div class="pp3-cards">${health}${armour}</div></section>
