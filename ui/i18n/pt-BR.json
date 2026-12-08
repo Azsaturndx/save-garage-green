@@ -6491,5 +6491,19 @@
 "Add-on not seen in this save": "Complemento não visto neste save",
 "This car comes with an add-on that this save shows no sign of: none of its edition cars and not its garage. Save Garage can’t see what your account owns, so either the add-on isn’t on this account or the game hasn’t given it out in this save yet. Save Garage adds the car anyway only with Experimental on. That isn’t tested: the game may not show a car from an add-on the account doesn’t have.": "Este carro vem com um complemento do qual este save não mostra sinal: nenhum dos carros da edição e nem a garagem dela. O Save Garage não consegue ver o que a sua conta tem, então ou o complemento não está nesta conta ou o jogo ainda não o entregou neste save. O Save Garage adiciona o carro mesmo assim só com Experimental ativado. Isso não foi testado: o jogo pode não mostrar um carro de um complemento que a conta não tem.",
 "Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "O Save Garage usou um proxy configurado neste computador (veja Mostrar detalhes). Se você não usa proxy, remova essa configuração e abra o Save Garage de novo.",
-"If websites open but this keeps happening, copy the details below and add them to your report.": "Se os sites abrem mas isso continua acontecendo, copie os detalhes abaixo e adicione ao seu relato."
+"If websites open but this keeps happening, copy the details below and add them to your report.": "Se os sites abrem mas isso continua acontecendo, copie os detalhes abaixo e adicione ao seu relato.",
+"Decrypting this save…": "Descriptografando este save…",
+"{0} save isn’t decrypted yet, so it wasn’t checked.": "{0} save ainda não foi descriptografado, então não foi verificado.",
+"{0} saves aren’t decrypted yet, so they weren’t checked.": "{0} saves ainda não foram descriptografados, então não foram verificados.",
+"Open a save to decrypt it.": "Abra um save para descriptografá-lo.",
+"GarlicSaves is busy right now": "O GarlicSaves está sobrecarregado agora",
+"Don’t delete your PS5 save yet. Try again in a few minutes.": "Ainda não apague o save no PS5. Tente de novo em alguns minutos.",
+"Don’t delete your PS5 save yet.": "Ainda não apague o save no PS5.",
+"Your edits are safe in Save Garage.": "Suas edições estão seguras no Save Garage.",
+"Save Garage asks GarlicSaves again in {0} s.": "O Save Garage vai consultar o GarlicSaves de novo em {0} s.",
+"Save Garage asks GarlicSaves again in {0} min {1} s.": "O Save Garage vai consultar o GarlicSaves de novo em {0} min {1} s.",
+"Checking GarlicSaves…": "Verificando o GarlicSaves…",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer.": "O GarlicSaves está sobrecarregado agora, então o Save Garage não iniciou a transferência.",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Your edits are safe in Save Garage.": "O GarlicSaves está sobrecarregado agora, então o Save Garage não iniciou a transferência. Suas edições estão seguras no Save Garage.",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Don’t delete your PS5 save yet. Your edits are safe in Save Garage.": "O GarlicSaves está sobrecarregado agora, então o Save Garage não iniciou a transferência. Ainda não apague o save no PS5. Suas edições estão seguras no Save Garage."
 }

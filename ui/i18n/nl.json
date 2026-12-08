@@ -6491,5 +6491,19 @@
 "Add-on not seen in this save": "Add-on niet gezien in deze save",
 "This car comes with an add-on that this save shows no sign of: none of its edition cars and not its garage. Save Garage can’t see what your account owns, so either the add-on isn’t on this account or the game hasn’t given it out in this save yet. Save Garage adds the car anyway only with Experimental on. That isn’t tested: the game may not show a car from an add-on the account doesn’t have.": "Deze auto hoort bij een add-on waarvan deze save geen spoor heeft: geen van de editie-auto’s en niet de garage ervan. Save Garage kan niet zien wat je account bezit: de add-on staat niet op dit account, of het spel heeft hem in deze save nog niet uitgedeeld. Save Garage voegt de auto toch alleen toe met Experimenteel aan. Dat is niet getest: het spel toont een auto van een add-on die het account niet heeft misschien niet.",
 "Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "Save Garage gebruikte een proxy die op deze computer is ingesteld (zie Details tonen). Gebruik je geen proxy, haal die instelling dan weg en start Save Garage opnieuw.",
-"If websites open but this keeps happening, copy the details below and add them to your report.": "Openen websites wel, maar blijft dit gebeuren, kopieer dan de details hieronder en voeg ze toe aan je melding."
+"If websites open but this keeps happening, copy the details below and add them to your report.": "Openen websites wel, maar blijft dit gebeuren, kopieer dan de details hieronder en voeg ze toe aan je melding.",
+"Decrypting this save…": "Deze savegame wordt ontsleuteld…",
+"{0} save isn’t decrypted yet, so it wasn’t checked.": "{0} savegame is nog niet ontsleuteld en is daarom niet gecontroleerd.",
+"{0} saves aren’t decrypted yet, so they weren’t checked.": "{0} savegames zijn nog niet ontsleuteld en zijn daarom niet gecontroleerd.",
+"Open a save to decrypt it.": "Open een savegame om hem te ontsleutelen.",
+"GarlicSaves is busy right now": "GarlicSaves is nu te druk",
+"Don’t delete your PS5 save yet. Try again in a few minutes.": "Verwijder je PS5-savegame nog niet. Probeer het over een paar minuten opnieuw.",
+"Don’t delete your PS5 save yet.": "Verwijder je PS5-savegame nog niet.",
+"Your edits are safe in Save Garage.": "Je wijzigingen zijn veilig in Save Garage.",
+"Save Garage asks GarlicSaves again in {0} s.": "Save Garage vraagt het GarlicSaves over {0} s opnieuw.",
+"Save Garage asks GarlicSaves again in {0} min {1} s.": "Save Garage vraagt het GarlicSaves over {0} min {1} s opnieuw.",
+"Checking GarlicSaves…": "GarlicSaves wordt gecontroleerd…",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer.": "GarlicSaves is nu te druk, dus Save Garage is de overdracht niet begonnen.",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Your edits are safe in Save Garage.": "GarlicSaves is nu te druk, dus Save Garage is de overdracht niet begonnen. Je wijzigingen zijn veilig in Save Garage.",
+"GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Don’t delete your PS5 save yet. Your edits are safe in Save Garage.": "GarlicSaves is nu te druk, dus Save Garage is de overdracht niet begonnen. Verwijder je PS5-savegame nog niet. Je wijzigingen zijn veilig in Save Garage."
 }

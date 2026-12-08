@@ -194,11 +194,12 @@ class Repack(unittest.TestCase):
                   'applied': None} for n, t in tops.items()]
         calls = []
 
-        def enc(s, sl, mod):
+        def enc(mod, sl):                       # 1.56.0: the folder made ready here, encrypted at the send-back
             calls.append((sl['file'], pathlib.Path(mod), (pathlib.Path(mod) / sl['inner']).read_bytes()))
         with patch.dict(app.STATE, {'session': str(sess), 'slots': slots, 'localEdit': False, 'selectionId': 'sel',
                                     'user': {'id': 'u1'}, 'title': 'PPSA01547', 'readyToUpload': False}), \
-                patch.object(app, 'encrypt_and_import', enc), patch.object(app, 'stage'), patch.object(app, 'log'):
+                patch.object(app, 'prepare_encrypt', enc), patch.object(app, 'encrypt_slot', side_effect=AssertionError('no encrypt here')), \
+                patch.object(app, 'stage'), patch.object(app, 'log'):
             out = fn()
             state = {'ready': app.STATE['readyToUpload'], 'slots': [dict(s) for s in app.STATE['slots']]}
         return out, calls, state, sess
@@ -228,6 +229,8 @@ class Repack(unittest.TestCase):
             self.assertFalse(by['sdimg_SAVEDATASARC0001']['modified'])
             self.assertEqual(app.saved_edits(sess, 'sdimg_SAVEDATASARC0006'),
                              ({}, [{'kind': 'stat', 'label': app.REPACK_LABEL, 'from': '', 'to': 'done'}]))
+            self.assertEqual(sorted(p.name for p in (sess / 'mod').glob('*' + app.ENCRYPT_PENDING)),
+                             [n + app.ENCRYPT_PENDING for n in todo])     # encrypted at the send-back
 
     def test_refusals(self):
         with TemporaryDirectory() as d:

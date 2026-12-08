@@ -171,6 +171,8 @@
     not_paired: 'This PS5 isn’t paired yet. Pair it first.',
     power_timeout: 'Go back to the PS5 home screen and try again. The power-button wait timed out.',
     key_timeout: 'Wait a minute and try again. GarlicSaves’ key service didn’t answer in time, because its worker consoles are busy. Nothing is wrong with your PS5 or Save Garage.',
+    // 1.56.0: a send-back not started while the PS5 couldn't get its transfer keys (state.keyService)
+    key_service_busy: 'GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Don’t delete your PS5 save yet. Your edits are safe in Save Garage.',
     key_rate_limited: RATE_LIMITED,
     // GarlicSaves turned down the key of this computer's sign-in (HTTP 401, or 403 from its API): the job box offers Sign in again
     key_disabled: 'GarlicSaves refused your sign-in for key requests. It may have been turned off, or it may have expired. Sign in again, then try once more.',
@@ -555,6 +557,8 @@
       steps: ['Check that this computer is online: open any website.', 'Turn off a VPN or proxy if you use one.', 'Try again.'], fix: {retry: true}},
     garlic_unavailable: {title: 'GarlicSaves is down right now', why: 'GarlicSaves’ servers are down or too busy. Nothing is wrong with your PS5 or Save Garage.', steps: PB_WAIT_TRY, fix: {retry: true}},
     key_timeout: {title: 'GarlicSaves is too busy right now', why: 'GarlicSaves didn’t answer in time, because it is busy. Nothing is wrong with your PS5 or Save Garage.', steps: ['Wait a minute.', 'Try again.'], fix: {retry: true}},
+    key_service_busy: {tone: 'warn', title: 'GarlicSaves is busy right now', why: 'GarlicSaves is busy right now, so Save Garage didn’t start the transfer. Your edits are safe in Save Garage.',
+      steps: ['Don’t delete your PS5 save yet.', 'Wait a few minutes.', 'Try again.'], fix: {retry: true}},
     key_rate_limited: {tone: 'warn', title: 'Too many requests for now', why: RATE_LIMITED, steps: ['Wait a minute.', 'Try again.'], fix: {retry: true}},
     key_disabled: {title: 'Your GarlicSaves sign-in stopped working', why: 'GarlicSaves turned down your sign-in. It may have expired, or it may have been turned off.',
       steps: ['Sign in to GarlicSaves again.', 'Try once more.'], fix: {act: 'signin', label: 'Sign in again', back: true}},
@@ -945,8 +949,20 @@
   }
 
   // ------------------------------------------------------------ state
-  const slotsSig = st => (st.slots || []).map(s => s.file + ':' + s.revision).join('|') + '|' + st.entryId + '|' + (st.draftSession || '');
+  // which download is open: its saves (decrypted or not, or left out) and where it came from. 1.56.0: a save decrypted
+  // on demand (state.slots[].decrypt) joins the same download, so it is not part of this; each decrypted save's revision
+  // is kept apart (slotRevs), and a save whose revision changes is a new save, as before (revsChanged)
+  const slotsSig = st => [...(st.slots || []), ...(st.skipped || [])].map(s => s.file).sort().join('|') + '|' + st.entryId + '|' + (st.draftSession || '');
+  const legacySig = st => (st.slots || []).map(s => s.file + ':' + s.revision).join('|') + '|' + st.entryId + '|' + (st.draftSession || '');   // before 1.56.0, for drafts kept across an update
+  const slotRevs = st => Object.fromEntries((st.slots || []).filter(s => !s.decrypt).map(s => [s.file, s.revision]));
+  const revsChanged = (was, now) => Object.entries(now).some(([f, r]) => was && f in was && was[f] !== r);
   const slotOf = file => (S.state?.slots || []).find(s => s.file === file);
+  // a save of the download not decrypted yet (1.56.0): decrypted when it is opened. waiting: not asked for yet; queued and
+  // running: being decrypted; failed: decryptError says why, and Try again asks again
+  const pendingDec = s => !!s?.decrypt;
+  const decrypting = s => ['waiting', 'queued', 'running'].includes(s?.decrypt);
+  // the save the page opens: the first in the list that is decrypted or being decrypted, else the first
+  const firstOpen = list => list.find(x => !x.decrypt || x.decrypt === 'queued' || x.decrypt === 'running') || list[0] || null;
   const running = () => S.state?.job?.status === 'running';
   // which slot a save is, numbered as the game numbers them (SARC0000 is Manual save 1): two saves of the same mission
   // look the same by their title, an Autosave and a manual save alike (1.51.0: "I'm not editing my autosave")
@@ -954,7 +970,7 @@
   const label = s => isAuto(s) ? 'Autosave' : (m => m ? `Manual save ${Number(m[1]) + 1}` : 'Manual save')(/SARC([0-9]{4})$/.exec(s.inner || s.file || ''));
   // the slot as a badge, next to the save's title in the save bar and the save picker
   const slotTag = s => `<span class="slot-tag${isAuto(s) ? ' is-auto' : ''}">${label(s)}</span>`;
-  const missionName = s => String(s.subtitle || s.file).replace(/^\(Autosave\)\s*/, '');
+  const missionName = s => String(s.subtitle || (s.decrypt ? '' : s.file)).replace(/^\(Autosave\)\s*/, '');
   // a slot left out of the download because it couldn't be read (state.skipped): its title, else its file's number
   const skippedName = s => s.subtitle ? missionName(s) : s.file.replace(/^sdimg_(SAVEDATA)?/, '');
   // the steps: a Save Garage from before 1.30.0 has no GarlicSaves sign-in (no state.garlic), so no Sign in step either
@@ -1063,12 +1079,12 @@
     const prevJob = S.lastJob;
     const job = st.job || {};
     const jobKey = job.id + ':' + job.status;
-    const sig = slotsSig(st);
+    const sig = slotsSig(st), revs = slotRevs(st);
     if (prevJob && prevJob !== jobKey && job.kind === 'recover' && job.status === 'done') {
       S.journeyFrom = otherPlatform(returnFrom) ? returnFrom : null;      // a save from another platform: its last step is Send back
       returnFile = null; returnTarget = null; returnFrom = null;
     }
-    if (sig !== S.sig) {                         // new download: forget per-save data
+    if (sig !== S.sig || revsChanged(S.revs, revs)) {   // new download (or a save in it changed): forget per-save data
       S.copyOpen = false; S.copyTo = {}; S.deleted = false;
       const recovered = st.recoveredFrom && st.recoveredFrom === S.state?.draftSession;   // a recovery made from what was open
       const keepDrafts = recovered ? Object.fromEntries(Object.entries(S.drafts).filter(([file]) => file !== st.recoveredSlot)) : {};
@@ -1076,10 +1092,14 @@
       eqForget(); oeForget();                  // Equip by hash and Outfit editor caches: an old save's slots must never seed a new one
       dkForget();                              // the kept drafts: asked for again for what is open now, never dropped for it unasked
       const slots = sortedSlots(st);
-      S.slot = recovered && slots.some(x => x.file === st.recoveredSlot) ? st.recoveredSlot : slots.length ? slots[0].file : null;
+      S.slot = recovered && slots.some(x => x.file === st.recoveredSlot) ? st.recoveredSlot : firstOpen(slots)?.file || null;
+      S.revs = {};
     }
+    S.revs = {...S.revs, ...revs};
+    // the save open is no longer in the list (1.56.0: it couldn't be read when it was decrypted, and is in state.skipped now)
+    if (S.slot && st.slots?.length && !st.localEdit && !st.slots.some(x => x.file === S.slot)) S.slot = firstOpen(sortedSlots(st))?.file || null;
     if (S.restartDrafts && st.hasSession && !st.update?.restarting && !S.restarting) {
-      if (S.restartDrafts.sig === sig) {
+      if (S.restartDrafts.sig === sig || S.restartDrafts.sig === legacySig(st)) {
         S.drafts = draftsFix(S.restartDrafts.drafts);     // a page from an older version: drafts in its shapes
         S.slot = S.restartDrafts.slot;
       }
@@ -1106,7 +1126,7 @@
     // edits being saved make any export made before them out of date: its download goes (the destination picked stays).
     // Cleared while the save runs, not when it ends, so an export made after it is never cleared.
     if ((job.kind === 'patch' || job.kind === 'restore') && job.status === 'running') for (const P of Object.values(S.plat || {})) { P.result = null; P.error = null; }
-    for (const s of st.slots || []) safely('seed', () => seedDraft(s));
+    for (const s of st.slots || []) if (!pendingDec(s)) safely('seed', () => seedDraft(s));
     // each part drawn on its own: one that fails (a section's data in a shape it doesn't expect) never stops the bar and
     // the job boxes being drawn (1.52.0: it did, so a save's progress or error never showed, and the poll took the
     // exception for Save Garage not answering)
@@ -1462,7 +1482,8 @@
     }
   }
   function foldWarnings() {
-    const list = $$('.callout', main).filter(el => !el.matches('.info, .ok, [role="alert"]') && !el.closest('details, [data-job], [data-stall], [data-fw-check], [data-pick-msg], .job, .help-groups, .pending, dialog') && el.getClientRects().length);
+    // key-busy: the Send back step's "don't delete your PS5 save yet" is never folded (1.56.0)
+    const list = $$('.callout', main).filter(el => !el.matches('.info, .ok, [role="alert"], .key-busy') && !el.closest('details, [data-job], [data-stall], [data-fw-check], [data-pick-msg], .job, .help-groups, .pending, dialog') && el.getClientRects().length);
     if (list.length < 2) return;
     const rank = el => el.matches('.danger, .signin-first') ? 0 : 1;
     const keep = list.reduce((a, b) => rank(b) < rank(a) ? b : a);
@@ -1534,9 +1555,11 @@
     const job = st.job || {};
     const s = slotOf(S.slot);
     const key = view === 'help' ? 'help' : [view, view === 'credits' ? flowView(st) : '', st.console?.host, st.paired, st.pairingStatus, st.rememberPairing, st.hasSession, S.sig, st.readyToUpload,   // Help never changes, so its open answers stay open
-      view === 'edit' ? [S.slot, S.tab, job.kind === 'recover' && job.status === 'done', st.reuseSummary?.localGroup && st.reuseSummary.sourceDate, S.detail[S.slot] ? 1 : 0, S.stats[S.slot] ? 1 : 0, S.items[S.slot] ? 1 : 0, S.catalog ? 1 : 0, S.garage[S.slot] ? 1 : 0, s?.modified, JSON.stringify(s?.applied || null)].join(',') : '',
+      view === 'edit' ? [S.slot, S.tab, job.kind === 'recover' && job.status === 'done', st.reuseSummary?.localGroup && st.reuseSummary.sourceDate, S.detail[S.slot] ? 1 : 0, S.stats[S.slot] ? 1 : 0, S.items[S.slot] ? 1 : 0, S.catalog ? 1 : 0, S.garage[S.slot] ? 1 : 0, s?.modified, JSON.stringify(s?.applied || null), s?.decrypt || '', s?.decryptError?.code || '',
+        (st.slots || []).map(x => x.decrypt || '').join('')].join(',') : '',
       view === 'connect' ? [S.searching, JSON.stringify(S.consoles)].join(',') : '',
-      view === 'send' ? [st.backupReady, sentBack(job), (st.slots || []).map(x => x.modified).join(''),
+      view === 'send' ? [st.backupReady, sentBack(job), (st.slots || []).map(x => x.modified).join(''), keyBlock(st)?.why || '',
+        Math.ceil((keyBlock(st)?.seconds || 0) / 5), S.keyCheck?.done ? 1 : 0, S.keyCheck?.busy ? 1 : 0,
         (st.users || []).map(u => u.id).join(' '), S.sendTo || ''].join(',') : '',
       ['signin', 'pair', 'download'].includes(view) ? signinKey(st) : '',
       ['pair', 'download', 'send'].includes(view) ? job.status === 'running' : ''].join('|');   // st3: the time hint moves into the job box while it runs
@@ -1556,6 +1579,7 @@
     const fwBox = main.querySelector('[data-fw-check]');
     if (fwBox) showFirewall(fwBox);
     if (main.querySelector('[data-cloud-check]')) cloudMount();      // Check my saves for cloud problems (cloudcheck.py)
+    if (view === 'send' && !running() && (st.readyToUpload || sendTarget(st)) && !sentBack(job)) keyCheck();   // before the delete step (1.56.0)
     if (main.querySelector('[data-wd-check]')) wdcMount();           // an earlier clothing edit missing from this download (wardrobecheck.py)
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
     if (view === 'edit' && S.tab === 'teleport' && main.querySelector('[data-tpm-host]')) tpMount();   // the 3D map, moved into this drawing
@@ -2820,6 +2844,25 @@
     return parts.join(', ');
   }
 
+  // a save not decrypted yet (1.56.0): its state in the save list, and in place of the Edit sections while it is open
+  const decState = x => x.decrypt === 'queued' || x.decrypt === 'running' ? '<span class="m dec-state">Decrypting this save…</span>' : '';
+  function decPanel(s) {
+    if (s.decrypt === 'failed') {
+      const e = s.decryptError || {code: 'internal'};
+      return problemCard({code: e.code, detail: e.detail || '', until: e.until}, {level: 2, ctx: {kind: 'download'},
+        fixHtml: `<button class="btn small primary" type="button" data-act="decrypt-slot" data-file="${esc(s.file)}">${ic('refresh')}Try again</button>`});
+    }
+    return loading('Decrypting this save…');
+  }
+  // ask for a save to be decrypted (it was opened, or picked to copy edits to); the state that comes back shows it
+  function decryptSlot(file) {
+    const x = slotOf(file);
+    if (!x || !['waiting', 'failed'].includes(x.decrypt) || !S.state?.selectionId) return;
+    x.decrypt = 'queued';                        // at once, until the answer: no second request for it
+    api('/api/decrypt-slot', {file, selectionId: S.state.selectionId}).then(st => { if (st) onState(st); })
+      .catch(e => { x.decrypt = 'failed'; x.decryptError = {code: e.code || 'request_failed', detail: e.detail || ''}; S.mainKey = ''; renderMain(); renderPending(); });
+  }
+
   function viewEdit() {
     const st = S.state;
     const s = slotOf(S.slot);
@@ -2832,10 +2875,10 @@
     // 100%; in a section it is a slim bar that stays at the top while the section scrolls.
     const head = `<section class="title-card save-head" aria-labelledby="save-h">
         <div class="sh-meta">${slotTag(s)}${saved(s.savedAt, newest)}${s.modified && !st.localEdit ? '<span class="m">Edited</span>' : ''}</div>
-        <h1 id="save-h" data-no-i18n>${esc(missionName(s))}</h1>
+        ${pendingDec(s) ? `<h1 id="save-h">${esc(label(s))}</h1>` : `<h1 id="save-h" data-no-i18n>${esc(missionName(s))}</h1>`}
         ${home ? `${st.user?.name ? `<p>PS5 account: <strong>${esc(st.user.name)}</strong></p>` : ''}
         ${st.titleCopy?.several ? `<p>Game copy: <strong>${gtaCopy(st.titleCopy.title, st.titleCopy.region)}</strong></p>` : ''}
-        <p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${isAuto(s) ? ' Continue in the game loads this save.' : ''}${s.modified && !st.localEdit ? ' This save has edits waiting to be sent.' : ''}</p>` : ''}</section>`;
+        ${pendingDec(s) ? '' : `<p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${isAuto(s) ? ' Continue in the game loads this save.' : ''}${s.modified && !st.localEdit ? ' This save has edits waiting to be sent.' : ''}</p>`}` : ''}</section>`;
     // the Autosave, said plainly where it is chosen: edits to it were the ones players lost (1.52.0), a manual save keeps them
     const autoNote = isAuto(s) && !st.localEdit && home ? `<div class="callout autosave-head" role="note"><strong>This is the Autosave.</strong>
         <span>The game writes over the Autosave as soon as it saves again, so edits to it are easy to lose.</span>
@@ -2844,7 +2887,10 @@
     const multi = (st.slots || []).length > 1;     // a file opened on its own is the only save: no row to choose from
     const row = `<div class="saves" role="group" aria-label="Choose a save">${sortedSlots(st).map(x => `
         <button class="save" data-act="slot" data-file="${esc(x.file)}" aria-pressed="${x.file === s.file}">
-          <span class="k">${slotTag(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${x.xboxContainer && x.percent != null ? `<span>${nf2.format(x.percent)}%</span>` : ''}${saved(x.savedAt, newest)}${x.modified ? '<span class="m">Edited</span>' : ''}</button>`).join('')}</div>`;
+          <span class="k">${slotTag(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${x.xboxContainer && x.percent != null ? `<span>${nf2.format(x.percent)}%</span>` : ''}${saved(x.savedAt, newest)}${x.modified ? '<span class="m">Edited</span>' : ''}${decState(x)}</button>`).join('')}</div>`;
+    // 1.56.0: a save not decrypted yet is decrypted when it is opened; until then its state takes the place of the tasks
+    if (pendingDec(s) && !st.localEdit) return `${home ? head : sectionNav(sel)}${multi ? row : ''}
+      <section id="panel" class="dec-panel" aria-live="polite">${decPanel(s)}</section>`;
     // in a section the slim bar names the save (its h1), and the other saves wait one click away under Change save
     return `
       ${home ? head + autoNote + (multi ? row : '') : sectionNav(sel) + (multi ? `<details class="other-save change-save" data-keep="changeSave" ${S.keep.changeSave ? 'open' : ''}><summary>${ic('chevron-down')}Change save</summary>${row}</details>` : '')}
@@ -2886,7 +2932,7 @@
     const s = slotOf(S.slot);
     return `<div class="edit-nav" data-edit-nav>
         <div class="en-row"><button type="button" class="btn small quiet en-back" data-act="tab" data-tab="overview">${ic('chevron-right')}All tasks</button>
-          <span class="en-save">${slotTag(s)}<h1 class="en-t" id="save-h" data-no-i18n>${esc(missionName(s))}</h1>${saved(s.savedAt)}</span></div>
+          <span class="en-save">${slotTag(s)}${pendingDec(s) ? `<h1 class="en-t" id="save-h">${esc(label(s))}</h1>` : `<h1 class="en-t" id="save-h" data-no-i18n>${esc(missionName(s))}</h1>`}${saved(s.savedAt)}</span></div>
         <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.filter(([id]) => id !== 'overview').map(([id, name, icon]) => `
           <button class="round" role="tab" id="tab-${id}" aria-selected="${sel === id}" aria-controls="panel" tabindex="${sel === id ? 0 : -1}" data-act="tab" data-tab="${id}"><span class="disc">${ic(icon)}<span class="tag" data-count="${id}"></span></span><span class="lbl">${name}</span></button>`).join('')}</div></div>`;
   }
@@ -7422,7 +7468,7 @@
       const t = oeNow(s.file, who, c, sel), kits = t ? t.kits : [], i = c.slots.findIndex(x => x.slot === sel);
       const labels = c.labels.map(l => `<option value="${l.hash}" ${t && t.label === l.hash ? 'selected' : ''}>${esc(l.name || '0x' + l.hash.toUpperCase())}</option>`).join('');
       const others = c.slots.filter(sl => sl.slot !== sel && oeFree(s.file, who, c, sl));
-      const saves = (S.state?.slots || []).filter(x => x.file !== s.file);
+      const saves = (S.state?.slots || []).filter(x => x.file !== s.file && !pendingDec(x));   // a save not decrypted yet can't take it (1.56.0)
       const edited = sel in dr.slots, x = oeSlotLabel(c, c.slots[i], s.file, who), staged = oeStaged(s.file, who, sel);
       const oc = ofChar(s.file, who), heldId = oc?.outfitSlots?.find(sl => sl.slot === sel)?.has || null;
       const heldOutfit = heldId ? oc?.outfits?.find(z => z.id === heldId) : null;
@@ -14688,7 +14734,7 @@
   // ---- after the edit view renders: load what it needs
   async function afterEdit() {
     const s = slotOf(S.slot);
-    if (!s) return;
+    if (!s || pendingDec(s)) return;            // nothing to read until it is decrypted (1.56.0)
     const file = s.file;
     if (!SECTIONS.some(([id]) => id === S.tab) || S.tab === 'overview') {   // the overview's rings come from World, read in the background
       if (!S.world[file] && !S.worldBusy?.[file]) {
@@ -14803,7 +14849,7 @@
     // its param.sfo declares that size already (or the slot was re-packed): a re-pack keeps an image's size, so it has
     // nothing left to change (PR #146; a PS Plus copy re-packed on 1.52.0 still didn't download, CE-107174-0)
     oversized_kept: 'Its image is bigger than the game makes this kind of save, and a re-pack keeps that size, so it won’t change this one. A PS Plus cloud copy of it may still fail to download: keep the save on your PS5.'};
-  const cloudSig = st => `${st.selectionId}|${(st.slots || []).map(x => x.modified ? 1 : 0).join('')}`;
+  const cloudSig = st => `${st.selectionId}|${(st.slots || []).map(x => (x.modified ? 1 : 0) + (pendingDec(x) ? 'w' : '')).join('')}`;   // again as saves are decrypted (1.56.0)
   const cloudMb = n => `${(n / 1e6).toFixed(1)} MB`;
   async function cloudMount(force) {
     const st = S.state, C = S.cloud ||= {};
@@ -14841,7 +14887,9 @@
           <p>Each save marked above is encrypted again from this download, unchanged: your progress in it stays exactly as it is. It gets room to stay compressed (the 1.49.0 fix) and a param.sfo that matches its image (the 1.50.0 fix). Then send your saves back as usual: delete the GTA VI save on the PS5 and click Send save to PS5. The other saves go back exactly as downloaded. When the PS5 has them, upload to PS Plus again so the cloud copy is replaced.</p>${total}</details>
         <div class="row"><button class="btn" type="button" data-act="cloud-fix" ${busy ? 'disabled' : ''}>${ic('refresh')}${n === 1 ? 'Re-pack 1 save' : `Re-pack ${nf.format(n)} saves`}</button></div>` : '';
       const clean = !r.flagged ? `<p class="callout ok" role="status">${r.slots.length === 1 ? 'No cloud problems found in the save of this download.' : `No cloud problems found in the ${nf.format(r.slots.length)} saves of this download.`}</p>` : '';
-      body = clean + list + (n ? '' : total) + fix;
+      // 1.56.0: a save is decrypted when it is opened, and only a decrypted save can be checked
+      const waiting = r.waiting ? `<p class="note">${r.waiting === 1 ? '1 save isn’t decrypted yet, so it wasn’t checked.' : `${nf.format(r.waiting)} saves aren’t decrypted yet, so they weren’t checked.`} Open a save to decrypt it.</p>` : '';
+      body = clean + list + waiting + (n ? '' : total) + fix;
     }
     host.innerHTML = `<section class="panel cloud-check" aria-labelledby="cloud-h">${head}${body}
       <div class="row"><button class="btn small quiet" type="button" data-act="cloud-check" ${C.busy || busy ? 'disabled' : ''}>${ic('search')}Check my saves again</button></div>${jobBox('repack')}</section>`;  renderJob();
@@ -14895,6 +14943,34 @@
     act('/api/cloud-fix', {files, selectionId: st.selectionId});
   }
 
+  // ---- the transfer keys before a send-back (1.56.0). 8 Dec 2026: players deleted their PS5 save as this step says, the
+  // send-back then got no keys from a busy GarlicSaves, and the PS5 was left with no save. The step asks
+  // /api/key-check before it shows the delete step (S.keyCheck, at most once a minute), and while the keys can't come
+  // (state.keyService: Save Garage's pause, a rate limit, or GarlicSaves busy on its last key request) it says so, with
+  // how long is left, instead of the delete step; the engine doesn't start a send-back then either (key_service_busy)
+  const KEYCHECK_FOR = 60000;
+  function keyBlock(st) {
+    const k = st?.keyService;
+    if (k && !k.ready) return k;
+    const c = S.keyCheck;
+    // the check adds whether GarlicSaves answers at all; the rest the state says, as it changes (a pause ending)
+    return c && c.done && c.why === 'unreachable' && Date.now() - c.at < KEYCHECK_FOR ? c : null;
+  }
+  function keyCheck(force) {
+    const c = S.keyCheck;
+    if (c?.busy || (!force && c?.done && Date.now() - c.at < KEYCHECK_FOR)) return;
+    S.keyCheck = {...(c || {}), busy: true};
+    api('/api/key-check').then(r => { S.keyCheck = {...r, done: true, at: Date.now()}; })
+      .catch(() => { S.keyCheck = {ready: true, done: true, at: Date.now()}; })      // the send-back's own check still stands
+      .finally(() => { S.mainKey = ''; renderMain(); });
+  }
+  function keyBusyCard(k, during) {
+    const wait = k.seconds ? `<p data-key-wait>Save Garage asks GarlicSaves again in ${ago(k.seconds)}.</p>` : '';
+    return `<div class="callout key-busy" role="status"><div><strong>${k.why === 'unreachable' ? 'Can’t reach GarlicSaves' : 'GarlicSaves is busy right now'}</strong>
+      ${during ? '' : '<p>Don’t delete your PS5 save yet. Try again in a few minutes.</p>'}${wait}<p>Your edits are safe in Save Garage.</p>
+      ${during ? '' : `<div class="row"><button class="btn small" type="button" data-act="key-check" ${S.keyCheck?.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button></div>`}</div></div>`;
+  }
+
   function viewSend() {
     const st = S.state;
     const job = st.job || {};
@@ -14914,7 +14990,7 @@
     const allList = all.length ? `<div class="panel"><h2 class="h3">All ${total} saves are sent back</h2>
       <p class="detail">Everything the PS5 had for ${esc(st.user?.name || 'this account')} in GTA VI goes back, not only the save you edited. Edited saves carry your changes. The others are sent exactly as downloaded.</p>
       <details class="other-save" data-keep="sendList" ${S.keep.sendList ? 'open' : ''}><summary>${ic('chevron-down')}Show the saves</summary>
-      <ul class="review" style="max-height:none">${all.map(x => `<li><span>${esc(label(x))}: ${esc(missionName(x))}${saved(x.savedAt)}</span><span>${x.modified ? 'edited' : 'unchanged'}</span></li>`).join('')}${total > all.length ? `<li><span>${total - all.length} other file${total - all.length > 1 ? 's' : ''}</span><span>unchanged</span></li>` : ''}</ul></details></div>` : '';
+      <ul class="review" style="max-height:none">${all.map(x => `<li><span>${esc(label(x))}${missionName(x) ? `: ${esc(missionName(x))}` : ''}${saved(x.savedAt)}</span><span>${x.modified ? 'edited' : 'unchanged'}</span></li>`).join('')}${total > all.length ? `<li><span>${total - all.length} other file${total - all.length > 1 ? 's' : ''}</span><span>unchanged</span></li>` : ''}</ul></details></div>` : '';
     if (job.kind === 'restore' && job.status === 'running')
       return `<section class="title-card"><h1>Undo all edits</h1></section>${jobBox('restore')}`;
     if (st.backupReady === false)             // the originals or the edited library don't match their hashes (pull request #34)
@@ -14949,17 +15025,19 @@
         ${uploading || NO_FILES.includes(job.hint) ? '' : sendMusts(total)}
         ${edited.some(x => x.file === AUTOSAVE) ? autosaveWarn('send') : ''}
         ${accountChoice(st)}
-        <div class="st3-steps"><ol class="how">
+        ${uploading && keyBlock(st) ? keyBusyCard(keyBlock(st), true) : ''}
+        ${uploading ? '' : keyBlock(st) ? keyBusyCard(keyBlock(st)) : !S.keyCheck?.done ? '<p class="note" role="status">Checking GarlicSaves…</p>' : ''}
+        ${!uploading && (keyBlock(st) || !S.keyCheck?.done) ? '' : `<div class="st3-steps"><ol class="how">
           <li><strong>${target ? 'Switch the PS5 to that account and delete its GTA VI save.' : 'Delete the GTA VI save on the PS5.'}</strong>${st3Screen(st3Menu([...PS5_MENU_DELETE, 'Grand Theft Auto VI']))}
             <label class="check"><input type="checkbox" data-act="deleted" ${S.deleted ? 'checked' : ''}><span>I deleted the GTA VI save on my PS5</span></label></li>
           <li><strong>Click Send save to PS5, then start the transfer on the PS5.</strong>${st3Screen(`${st3Menu(PS5_MENU_TRANSFER)}${st3Pick('Save Garage', 'send')}${st3Menu(['Start Transfer'], 'Then choose')}`)}</li>
-        </ol></div>
+        </ol></div>`}
         ${snapshotNote(st)}
         ${st.slots.some(slot => slot.recovered) ? '<div class="callout info">Saves that hold your file from this computer keep their own mission titles on the PS5.</div>' : ''}
         ${st.slots.some(slot => slot.modified && slot.cloudRisk) ? `<div class="callout cloud-risk">${esc(CLOUD_RISK)}</div>` : ''}
-        <div class="row st3-go"><button class="btn primary" data-act="upload" ${(S.deleted || S.overwrite) && !running() ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
+        <div class="row st3-go"><button class="btn primary" data-act="upload" ${(S.deleted || S.overwrite) && !running() && !keyBlock(st) ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
           <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>
-        ${S.deleted || S.overwrite || running() ? '' : '<p class="note st3-why">Tick “I deleted the GTA VI save on my PS5” above first.</p>'}
+        ${S.deleted || S.overwrite || running() || keyBlock(st) || !S.keyCheck?.done ? '' : '<p class="note st3-why">Tick “I deleted the GTA VI save on my PS5” above first.</p>'}
         ${running() ? '' : st3Time(JOB_TIME.upload)}
         ${jobBox('upload restore')}${stallSlot}
         ${summary || allList ? `<div class="send-lists">${summary}${allList}</div>` : ''}
@@ -16168,21 +16246,24 @@
   // signs in and comes back to the step (problemOf: key_disabled, not_signed_in, SIGNIN_BACK by the job's kind)
 
   // the stages a job goes through, using the job's own stage names: done, current, to come
+  // 1.56.0: an edited save is encrypted once, at the send-back (its first step, when there is one to encrypt: job.encrypts),
+  // not each time its edits are saved
   const STAGES = {pair: ['pair_waiting_console', 'pair_reading', 'paired'], download: ['connecting', 'need_power', 'reading_list', 'downloading', 'decrypting', 'ready'],
-    patch: ['patching', 'encrypting', 'importing', 'ready_to_upload'], upload: ['preparing', 'waiting_console', 'console_connected', 'transferring', 'uploaded'],
-    recover: ['recover_check', 'encrypting', 'importing', 'ready_to_upload'],
-    repack: ['repacking', 'encrypting', 'importing', 'ready_to_upload'],
+    patch: ['patching', 'ready_to_upload'], upload: ['encrypting', 'preparing', 'waiting_console', 'console_connected', 'transferring', 'uploaded'],
+    recover: ['recover_check', 'ready_to_upload'],
+    repack: ['repacking', 'ready_to_upload'],
     'enc-open': ['enc_decrypting', 'enc_checking', 'enc_opened'], 'enc-export': ['enc_preparing', 'encrypting', 'enc_checking', 'enc_exported']};
   // waiting_receipts: the PS5 closed its side before the last files were confirmed, still part of sending (PR #32)
   const STAGE_AT = {key_retry: 'connecting', key_rate_wait: 'connecting', choose_account: 'reading_list', resigning: 'preparing', resign_check: 'preparing',
-    waiting_receipts: 'transferring'};
+    waiting_receipts: 'transferring', importing: 'encrypting'};
   // a send-back's steps still to come, in words that say they haven't happened (1.56.0: rapidcarcano87 pasted the list
   // of steps of a send-back waiting at "Waiting for Data Transfer", and he and the support bot read its last step, "Your
   // save is back on the PS5", as done)
   const STAGE_NEXT = {console_connected: 'Next: the PS5 connects', transferring: 'Next: Save Garage sends your save',
     uploaded: 'Last: the PS5 confirms it took every file'};
   function stageList(job) {
-    const list = STAGES[job.kind], at = list ? list.indexOf(STAGE_AT[job.stage] || job.stage) : -1;
+    const all = STAGES[job.kind], list = job.kind === 'upload' && !job.encrypts ? all.filter(k => k !== 'encrypting') : all;
+    const at = list ? list.indexOf(STAGE_AT[job.stage] || job.stage) : -1;
     if (at < 0) return '';
     // the step under way with how long it has taken so far (state.job.stageElapsed), so a long wait doesn't look frozen
     const took = i => i === at && job.status === 'running' && job.stageElapsed != null ? ` <span class="m">${esc(ago(job.stageElapsed))}</span>` : '';
@@ -16240,12 +16321,14 @@
     // each save with its save time (Newest on the newest) and Edited when it already holds edits, as the save picker shows
     // them, so the right saves can be told apart (Discord, 1.51.0: two saves of the same mission looked the same here)
     const others = otherSlots(st, s), newest = newestOf(others);
+    // 1.56.0: a save not decrypted yet is decrypted once it is picked here; Copy edits waits for it
+    const waitFor = others.filter(x => S.copyTo[x.file] && pendingDec(x));
     const rows = others.map(x => `<label class="copy-to"><input type="checkbox" data-copy-to="${esc(x.file)}" ${S.copyTo[x.file] ? 'checked' : ''}>
-        <span class="copy-name">${slotTag(x)} <span data-no-i18n>${esc(missionName(x))}</span>${x.modified ? ' <span class="m">Edited</span>' : ''}${saved(x.savedAt, newest)}</span></label>`).join('');
+        <span class="copy-name">${slotTag(x)} <span data-no-i18n>${esc(missionName(x))}</span>${x.modified ? ' <span class="m">Edited</span>' : ''}${saved(x.savedAt, newest)}${S.copyTo[x.file] && decrypting(x) ? ' <span class="m dec-state">Decrypting this save…</span>' : ''}</span></label>${S.copyTo[x.file] && x.decrypt === 'failed' ? `<button type="button" class="btn small quiet" data-act="decrypt-slot" data-file="${esc(x.file)}">${ic('refresh')}Try again</button>` : ''}`).join('');
     return `<div class="copy-panel"><p><strong>Copy this save’s edits to:</strong> Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save, and so do Equip item by hash and Outfit editor changes (they depend on what each save holds; the Outfit editor’s “Copy to another save” does that one slot at a time).</p>
       <div class="copy-list">${rows}</div>
       <div class="row"><button class="btn small" data-act="copy-all">Pick all</button><button class="btn small quiet" data-act="copy-cancel">Cancel</button>
-        <button class="btn" data-act="copy-run" ${S.copyBusy ? 'disabled aria-busy="true"' : ''}>${ic(S.copyBusy ? 'spinner' : 'copy')}${S.copyBusy ? 'Copying…' : 'Copy edits'}</button></div></div>`;
+        <button class="btn" data-act="copy-run" ${S.copyBusy ? 'disabled aria-busy="true"' : waitFor.length ? 'disabled' : ''}>${ic(S.copyBusy ? 'spinner' : 'copy')}${S.copyBusy ? 'Copying…' : 'Copy edits'}</button></div></div>`;
   }
   // the copied edits join what that save already has; the same field takes the copied value
   function mergeDraft(file, e) {
@@ -16644,7 +16727,7 @@
       if (go) { if (toastEl.contains(b)) toastEl.classList.remove('show'); findGo(go); }
       return;
     }
-    if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); return; }
+    if (a === 'deleted') { S.deleted = b.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running() && !keyBlock(S.state)); return; }
     if (a === 'pick-exp') {                     // Completion's Experimental switch, the bar at the top of the tab (1.53.1)
       compExpSet(S.slot, b.checked);
       if (!b.checked && draftOf(S.slot).completion.sidemissions) { delete draftOf(S.slot).completion.sidemissions; renderPending(); renderCounts(); }
@@ -16826,7 +16909,9 @@
       updRestart();
       return;
     }
+    if (a === 'key-check') { keyCheck(true); S.mainKey = ''; renderMain(); return; }
     if (a === 'upload') {
+      if (keyBlock(S.state)) { S.mainKey = ''; renderMain(); return; }   // the card above says why
       const {snapshot} = S.state, why = snapshotWhy(snapshot);
       if (why && !confirm(T(`${why} Sending it replaces every GTA VI save on the PS5 with the versions from that download. Send it?`) + '\n' + dateOf(snapshot.date))) return;
       const to = sendTarget(S.state);
@@ -16870,7 +16955,8 @@
       $('#wd-tab-editor')?.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'});
       return;
     }
-    if (a === 'slot') { S.slot = b.dataset.file; if (returnFile) returnTarget = S.slot; S.reviewOpen = false; S.copyOpen = false; S.copyTo = {}; S.mainKey = ''; renderMain(); renderPending(); return; }
+    if (a === 'slot') { S.slot = b.dataset.file; if (returnFile) returnTarget = S.slot; S.reviewOpen = false; S.copyOpen = false; S.copyTo = {}; S.mainKey = ''; decryptSlot(S.slot); renderMain(); renderPending(); return; }
+    if (a === 'decrypt-slot') { decryptSlot(b.dataset.file); S.mainKey = ''; renderMain(); renderPending(); return; }
     if (a === 'sendto') { S.sendTo = b.dataset.user || null; S.mainKey = ''; renderMain(); return; }
     if (a === 'find-open') { findOpen(); return; }
     if (a === 'open-local-pick') { findGo({open: 'localPick'}); return; }
@@ -17622,12 +17708,12 @@
     if (a === 'copy-open-manual') {             // from the Autosave's size note: Copy to other saves, a lone manual save picked
       const manual = otherSlots(S.state, slotOf(S.slot)).filter(x => x.file !== AUTOSAVE);
       S.copyOpen = true;
-      if (manual.length === 1) S.copyTo[manual[0].file] = true;
+      if (manual.length === 1) { S.copyTo[manual[0].file] = true; decryptSlot(manual[0].file); }
       renderPending();
       pendingEl.querySelector('.copy-panel')?.scrollIntoView({block: 'nearest'});
       return;
     }
-    if (a === 'copy-all') { for (const x of otherSlots(S.state, slotOf(S.slot))) S.copyTo[x.file] = true; renderPending(); return; }
+    if (a === 'copy-all') { for (const x of otherSlots(S.state, slotOf(S.slot))) { S.copyTo[x.file] = true; decryptSlot(x.file); } renderPending(); return; }
     if (a === 'copy-run') {
       const s = slotOf(S.slot), to = otherSlots(S.state, s).map(x => x.file).filter(f => S.copyTo[f]);
       if (!to.length) { toast('Pick at least one save to copy to.'); return; }
@@ -17867,11 +17953,11 @@
       platRedraw();
       return;
     }
-    if (el.dataset && el.dataset.copyTo !== undefined) { S.copyTo[el.dataset.copyTo] = el.checked; }
+    if (el.dataset && el.dataset.copyTo !== undefined) { S.copyTo[el.dataset.copyTo] = el.checked; if (el.checked) decryptSlot(el.dataset.copyTo); }
     if (el.hasAttribute('data-reuse-download')) S.reuse = el.checked;
     if (el.hasAttribute('data-ipv4-send')) { S.ipv4 = el.checked; try { localStorage.setItem(IPV4_KEY, el.checked ? '1' : '0'); } catch {} }
     if (el.hasAttribute('data-global-ipv6')) { S.globalIpv6 = el.checked; try { localStorage.setItem(GLOBAL_IPV6_KEY, el.checked ? '1' : '0'); } catch {} }
-    if (el.hasAttribute('data-overwrite-send')) { S.overwrite = el.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running()); }
+    if (el.hasAttribute('data-overwrite-send')) { S.overwrite = el.checked; const up = $('[data-act="upload"]'); if (up) up.disabled = !((S.deleted || S.overwrite) && !running() && !keyBlock(S.state)); }
     if (el.checked && el.nextElementSibling?.classList.contains('track')) ignite(el.nextElementSibling);   // a switch lights up when turned on
   });
 

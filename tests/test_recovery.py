@@ -346,15 +346,11 @@ class RecoveredFileTests(unittest.TestCase):
             app.STATE.update(console=CONSOLE, session=str(session), selectionId='s' * 24, title=TITLE, entryId=111,
                              user={'id': OWNER, 'name': 'Player'}, slots=[slot], localEdit=False)
 
-            def packaged(dest, recovered, folder):
-                written.append((folder / inner).read_bytes())
-                image = dest / 'lib' / 'Saves' / OWNER / TITLE / slot_file
-                image.parent.mkdir(parents=True, exist_ok=True)
-                image.write_bytes(b'recovered')
-                return image
+            def packaged(mod, recovered):           # 1.56.0: the save's folder, to be encrypted at the send-back
+                written.append((mod / inner).read_bytes())
             with patch.object(app.money, 'scan'), patch.object(app, 'backup_ready', return_value=True), \
                     patch.object(app, 'read_slot', side_effect=lambda name, top: dict(slot, dir=str(top))), \
-                    patch.object(app, 'encrypt_and_import', side_effect=packaged), patch.object(app, 'stage'), \
+                    patch.object(app, 'prepare_encrypt', side_effect=packaged), patch.object(app, 'stage'), \
                     patch.object(app, 'log'):
                 try:
                     app.job_recover(slot_file, 's' * 24, data)
@@ -409,8 +405,9 @@ class RecoveredFileTests(unittest.TestCase):
             self.assertEqual(self.recover(data, app.savedit.AUTOSAVE_FILE, 'memory.dat'), data + bytes(16))
 
     def test_a_larger_encrypted_image_from_garlicsaves_is_accepted(self):
-        # GarlicSaves can pack an 8 MiB manual save into a ~10.2 MiB PFS image (still well within MAX_RECOVERY).
-        data = recovery_file((b'{}', b'{}', b'{}'), self.IDS)
+        # GarlicSaves can pack an 8 MiB manual save into a ~10.2 MiB PFS image (still well within MAX_RECOVERY); one
+        # past the bigger of the downloaded image and MAX_RECOVERY is refused, at the send-back since 1.56.0.
+        data = recovery_file((b'{}', b'{}', b'{ }'), self.IDS)          # not the save's own file: it goes in
         orig_image = bytes(8192)
         larger_out = bytes(16384)
         with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), patch.dict(app.JOB), \
@@ -424,17 +421,28 @@ class RecoveredFileTests(unittest.TestCase):
             app.STATE.update(console=CONSOLE, session=str(session), selectionId='s' * 24, title=TITLE, entryId=111,
                              user={'id': OWNER, 'name': 'Player'}, slots=[slot], localEdit=False)
 
-            def packaged(dest, recovered, slot_dir):
-                image = dest / 'lib' / 'Saves' / OWNER / TITLE / SLOT
-                image.parent.mkdir(parents=True, exist_ok=True)
-                image.write_bytes(larger_out)
-                return image
             with patch.object(app.money, 'scan'), patch.object(app, 'backup_ready', return_value=True), \
                     patch.object(app, 'read_slot', side_effect=lambda name, top: dict(slot, dir=str(top))), \
-                    patch.object(app, 'encrypt_and_import', side_effect=packaged), patch.object(app, 'stage'), \
-                    patch.object(app, 'log'):
+                    patch.object(app, 'prepare_encrypt'), patch.object(app, 'stage'), patch.object(app, 'log'), \
+                    patch.object(app, 'MAX_RECOVERY', 20000):
                 app.job_recover(SLOT, 's' * 24, data)
-            self.assertTrue(app.STATE['readyToUpload'])
+                self.assertTrue(app.STATE['readyToUpload'])
+                # 1.56.0: encrypted at the send-back, where the recovered save's image keeps its sanity limit
+                final = Path(app.STATE['session'])
+                self.assertTrue(app.encrypt_pending_path(final, SLOT).is_file())
+                out, imported = Path(folder) / 'image', []
+                for size, ok in ((len(larger_out), True), (20001, False)):     # 20001: past max(8192, MAX_RECOVERY)
+                    out.write_bytes(bytes(size))
+                    app.mark_encrypt(final, {'file': SLOT})
+                    with patch.object(app, 'encrypt_slot', return_value={'path': out, 'reused': True}), \
+                            patch.object(app, 'import_slot', side_effect=lambda s, sl, enc: imported.append(sl['file'])):
+                        if ok:
+                            self.assertEqual(app.encrypt_pending(final), 1)
+                        else:
+                            with self.assertRaises(app.Fail) as ctx:
+                                app.encrypt_pending(final)
+                            self.assertEqual(ctx.exception.code, 'recovery_import_failed')
+                self.assertEqual(imported, [SLOT])
 
 
 class DownloadTests(unittest.TestCase):
