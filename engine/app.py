@@ -1640,6 +1640,11 @@ def slot_items(slot):
             out['removableClothing'] = removeclothes.status(b)
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['removableClothing'] = {'lucia': {'problem': 'items_layout'}, 'jason': {'problem': 'items_layout'}}
+        try:                                    # what each gun holds, for its Remove buttons and Reset (gungear.py, GitHub #199)
+            import gungear
+            out['gunGear'] = gungear.read(b)
+        except Exception:                       # a save this can't read leaves the rest of the section working
+            out['gunGear'] = {'lucia': {'problem': 'items_layout'}, 'jason': {'problem': 'items_layout'}}
         import weaponunlocks
         out['variantStates'] = weaponunlocks.status(b)     # owned weapon variants the locker won't equip yet (fixVariants)
         try:
@@ -2488,6 +2493,10 @@ def patch_edits(body):
         if not isinstance(body['removeItems'], dict):
             raise ValueError('removeItems must be an object')
         edits['removeItems'] = body['removeItems']
+    if body.get('gunGear'):                     # items taken out from under a gun, or a gun reset (gungear.py, GitHub #199)
+        if not isinstance(body['gunGear'], dict):
+            raise ValueError('gunGear must be an object')
+        edits['gunGear'] = body['gunGear']
     if body.get('removeClothing'):              # take owned garments back out of the wardrobe (removeclothes.py, issue #129)
         if not isinstance(body['removeClothing'], dict):
             raise ValueError('removeClothing must be an object')

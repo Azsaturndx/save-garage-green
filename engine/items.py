@@ -27,7 +27,8 @@ research_scratch/megasave/notes/inventory.md section 9 describes it:
     weapon in OwnedWeaponsHistory, in its sorted place (not for thrown weapons, as the game leaves them out);
   * an edition kit: one main-list row under the gun, not equipped (the kit in use stays as it is); a gun's base kit
     the gun lacks: the kit with its factory parts, equipped only when the gun has no kit in use;
-  * a part, camo or metal finish: one main-list row under the gun's base kit, not equipped (the part fitted stays);
+  * a part, camo or metal finish: one main-list row under the gun's base kit, not equipped (the part fitted stays),
+    except the first one for a slot the kit has nothing fitted in, which is fitted (ONE FITTED PER SLOT below);
   * the unlock lists (weaponunlocks.py): every weapon variant (a kit that isn't the gun's base kit) the characters own,
     the ones added here and any added before, at the state the game gives an owned one, 15, so the weapon locker
     equips it (PS5-confirmed by Necrul); every garment the characters own that is listed at 0 (hidden in the
@@ -56,6 +57,15 @@ NO STANDARD KIT (1.52.1; corepanic, 100ip, muzzylord and 0_cbz on Discord, 6 Dec
   out (never written: the game holds no part without a kit to go under), the rest of the edit is written, and the log
   gets a line naming the guns ('step': 'no_base_kit', 'leftOut', 'parts'). Picking the gun's standard kit in the same
   edit (the page does that for a gun the save holds) fits the parts as before.
+
+ONE FITTED PER SLOT (1.56.0, GitHub #199: louieuser's game crashed after everything was given for one gun)
+  In every game-written save on the development machine (about 900 gun rows, gungear.py WHAT THE GAME WRITES) each
+  slot under a kit that holds rows has exactly one row fitted, and the camo slot one camo, fitted. Until 1.55.0 every
+  added part was written not fitted, so a slot the gun had nothing in (an optic, a muzzle, the camo slot) could hold
+  dozens of rows with none fitted, a shape no game-written save has. Now the first part added to such a slot is fitted
+  (as the game fits a part you buy) and the rest are owned, not fitted; a slot that has a part fitted keeps it. Never two
+  fitted in one slot (_verify checks it). The page's Add all for one gun leaves out the 122 any-gun camos, as Add
+  everything does; gungear.py lists what a gun holds, with a Remove per item and Reset to the standard kit.
 
 SIZE
   Items may go up to money.item_cap: money.ITEM_HEADROOM (300) past money.ITEM_MAX (5,492, the most the game itself
@@ -321,6 +331,7 @@ class _State:
             self.guns[w] = {'row': ('old', r['guid']), 'kits': {k['item'] for k in ks},
                             'base': ('old', base['guid']) if base else None,
                             'parts': {c['item'] for c in self.kids[base['guid']]} if base else set(),
+                            'fitted': {c['slot'] for c in self.kids[base['guid']] if self.eq.get(c['guid']) is True} if base else set(),
                             'kitInUse': any(self.eq.get(k['guid']) is True for k in ks)}
 
 
@@ -402,7 +413,7 @@ class _Plan:
         row = self.add(3, w, UNOWNED if thrown else OWNED, ('old', st.view['container']), extra={
             guns.DAMAGE: 0, guns.ATTACH: M32, guns.X73: 0, guns.LOCATIONS: inv_id if thrown else 0,
             guns.SOURCES: 0 if thrown else inv_id, guns.FAVOURITE: True, guns.X08: True, guns.X59: False})
-        info = {'row': row, 'kits': set(), 'base': None, 'parts': set(), 'kitInUse': False}
+        info = {'row': row, 'kits': set(), 'base': None, 'parts': set(), 'fitted': set(), 'kitInUse': False}
         if g.get('kit'):
             kit = _h(g['kit'])
             info['base'] = self.add(1, kit, _h(g['ks']), row, eq=bool(g['keq']))
@@ -411,6 +422,7 @@ class _Plan:
             for part, slot in g['p']:
                 self.add(1, _h(part), _h(slot), info['base'], eq=True)
                 info['parts'].add(_h(part))
+                info['fitted'].add(_h(slot))
         if thrown and g.get('ammo'):
             self.add(1, _h(g['ammo'][0]), AMMO_SLOT, ('old', st.view['root']), qty=int(g['ammo'][1]))
         self.new_guns[w] = info
@@ -433,6 +445,7 @@ class _Plan:
             for part, pslot in (GUNS.get(w) or {}).get('p', []):
                 self.add(1, _h(part), _h(pslot), info['base'], eq=True)
                 info['parts'].add(_h(part))
+                info['fitted'].add(_h(pslot))
         else:                                                    # an edition: owned, not in use
             self.add(1, k, slot, info['row'])
             self.compendium.append(k)
@@ -448,8 +461,12 @@ class _Plan:
             return 'no_base_kit'
         if x in info['parts']:
             return 'has'
-        self.add(1, x, _h((c.get('gs') or {}).get('%08x' % w) or c['s']), info['base'])
+        slot = _h((c.get('gs') or {}).get('%08x' % w) or c['s'])
+        fit = slot not in info['fitted']                         # ONE FITTED PER SLOT: the first part in a slot with
+        self.add(1, x, slot, info['base'], eq=fit)               # nothing fitted is fitted, as the game fits a part you buy
         info['parts'].add(x)
+        if fit:
+            info['fitted'].add(slot)
         return 'add'
 
     def wear(self, x):

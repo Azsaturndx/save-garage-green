@@ -177,6 +177,11 @@ NEW IN 1.55.0 (experimental, not tested on a PS5; NEW_155, read() marks each 'ne
   * finishOnly is now only about the eight guns earlier versions added with a finish (gamekits.FINISH_ONLY_BEFORE): a
     Goodwin LMG 6 holding only Francisco's kit is how the story gives it, not an old Save Garage edit.
 
+ONE FITTED PER SLOT (1.56.0, GitHub #199). "Every extra part" wrote each part not fitted, so about 150 slots per
+  character ended up holding parts with none fitted, a shape no game-written save has (gungear.py WHAT THE GAME WRITES:
+  every slot that holds rows has exactly one fitted). The first extra part for a slot with nothing fitted is now fitted,
+  as the game fits a part you buy; the rest stay owned, not fitted, and a slot that has a part fitted keeps it.
+
 RISK: experimental. Added guns go to the car's trunk (PS5-tested for a Duke 1922, round 4; the More guns list not
 confirmed); Legendary weapons (1.53.1, equipped) PS5-tested by vyriith for the Little Friend W-10 and Lyle's H&L .38, the
 rest experimental; Standout weapons (1.53.1) written as an Xbox pickup wrote it.
@@ -1479,10 +1484,11 @@ def _extras(choice):
     return out
 
 
-def _ext_plan(view, who, variants, mods, named, legendary=None):
+def _ext_plan(view, who, variants, mods, named, legendary=None, eq=None):
     """Rows to add under guns the character already has (its weapons-list row at slotid_owned_weapons_0):
     the finishes missing under the weapon row (kit rows in the gun's kit slot, 1, not equipped) and the extra parts
-    missing under the gun's default kit (1, not equipped). {'rows': [(parent guid, item, slot, kind)], 'guns': [...]}."""
+    missing under the gun's default kit (1, not equipped, but for the first in a slot with nothing fitted: eq is the set
+    of GUIDs fitted now, 1.56.0, GitHub #199). {'rows': [(parent guid, item, slot, kind)], 'fit': {row index}, 'guns': [...]}."""
     by_parent = {}
     for r in view['rows']:
         by_parent.setdefault(r['parent_guid'], []).append(r)
@@ -1490,7 +1496,7 @@ def _ext_plan(view, who, variants, mods, named, legendary=None):
     for r in view['rows']:
         if r['list'] == 3 and r['parent_guid'] == view['container'] and r['slot'] == OWNED_SLOT:
             owned.setdefault(r['item'], r)
-    rows, touched, kits_seen, kits_named = [], set(), [], []
+    rows, touched, kits_seen, kits_named, fit = [], set(), [], [], set()
     for h, wr in sorted(owned.items()):
         kids = [c for c in by_parent.get(wr['guid'], ()) if c['list'] == 1]
         have = {c['item'] for c in kids}
@@ -1509,10 +1515,14 @@ def _ext_plan(view, who, variants, mods, named, legendary=None):
             kit_row = next((c for c in kids if c['item'] == em[0]), None)
             if kit_row is not None:
                 mhave = {c['item'] for c in by_parent.get(kit_row['guid'], ())}
+                fitted = {c['slot'] for c in by_parent.get(kit_row['guid'], ()) if c['guid'] in (eq or ())}
                 for m, sl in em[1]:
                     if m not in mhave:
                         mhave.add(m)
                         rows.append((kit_row['guid'], m, sl, 'mod'))
+                        if sl not in fitted:            # ONE FITTED PER SLOT (items.py): the first part in a slot
+                            fitted.add(sl)              # with nothing fitted is fitted, as the game fits one you buy
+                            fit.add(len(rows) - 1)
                         touched.add(h)
         if legendary and ks is not None and all(c['slot'] == ks for c in kids):
             for k in sorted(legendary):
@@ -1520,7 +1530,7 @@ def _ext_plan(view, who, variants, mods, named, legendary=None):
                     have.add(k)
                     rows.append((wr['guid'], k, ks, 'legendary'))
                     touched.add(h)
-    return {'rows': rows, 'guns': sorted(touched), 'seen': kits_seen, 'named': kits_named}
+    return {'rows': rows, 'fit': fit, 'guns': sorted(touched), 'seen': kits_seen, 'named': kits_named}
 
 
 def _verify_ext(old_inv, new_inv, old_view, who, plan):
@@ -1544,12 +1554,17 @@ def _verify_ext(old_inv, new_inv, old_view, who, plan):
         raise fl.FeatureError('verify_failed')
     qty = _column(new_inv[money.K_MAIN][Q], False)
     flag = _column(new_inv[money.K_MAIN][F], True)
-    if any(qty[r['pos']] != 1 or flag[r['pos']] is not False for r in added):
+    if any(qty[r['pos']] != 1 for r in added):
         raise fl.FeatureError('verify_failed')
-    want = Counter((p, i, sl) for p, i, sl, _ in plan['rows'])
-    got = Counter((r['parent_guid'], r['item'], r['slot']) for r in added)
+    fit = plan.get('fit') or set()
+    want = Counter((p, i, sl, n in fit) for n, (p, i, sl, _) in enumerate(plan['rows']))
+    got = Counter((r['parent_guid'], r['item'], r['slot'], flag[r['pos']]) for r in added)
     if want != got:
         raise fl.FeatureError('verify_failed')
+    if fit:                                             # never two fitted in one slot under one kit
+        on = Counter((r['parent_guid'], r['slot']) for r in nv['rows'] if r['list'] == 1 and flag[r['pos']] is True)
+        if any(on[(r['parent_guid'], r['slot'])] != 1 for r in added if flag[r['pos']] is True):
+            raise fl.FeatureError('verify_failed')
     return nv
 
 
@@ -1564,7 +1579,9 @@ def _extend(b, extra):
     plans = {}
     for who in who_list:
         view = _view(invs[NTH[who]], who)
-        plan = _ext_plan(view, who, extra['variants'].get(who), extra['mods'].get(who), extra['named'], extra['legendary'].get(who))
+        flags = _column(invs[NTH[who]][money.K_MAIN][F], True)
+        fitted = {r['guid'] for r in view['rows'] if r['list'] == 1 and flags[r['pos']] is True}
+        plan = _ext_plan(view, who, extra['variants'].get(who), extra['mods'].get(who), extra['named'], extra['legendary'].get(who), fitted)
         if not plan['rows']:
             continue
         _item_check(who, len(view['items']), len(plan['rows']))
@@ -1574,8 +1591,8 @@ def _extend(b, extra):
     t2 = t
     for who, (view, plan) in plans.items():
         batch = money.RowBatch(t2, NTH[who])            # the rows _parent_index and _add_row would add, one read of the inventory
-        for parent_guid, item, slot, _ in plan['rows']:
-            batch.add_row(batch.parent_index(parent_guid), item, slot, 1, equipped=False)
+        for n, (parent_guid, item, slot, _) in enumerate(plan['rows']):
+            batch.add_row(batch.parent_index(parent_guid), item, slot, 1, equipped=n in plan['fit'])
         t2 = batch.flush()
     top2, invs2 = _inventories(t2)
     if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:

@@ -298,7 +298,9 @@ class Camos(unittest.TestCase):
         desert = next(e for e in itemcatalog.ITEMS if e.get('t') == 'Desert Camo' and e['k'] == 'camo')
         out, log = items.apply(b, {'add': [{'owner': 'lucia', 'item': desert['id'], 'gun': gun}]})
         (kit, _, _, parts), = gun_tree(out, 'lucia', 'weaponspec_pistol_polymer_auto')
-        self.assertIn((int(desert['id'], 16), CAMO_SLOT, 1, False), parts)        # items.py's way: not equipped
+        # 1.56.0 (GitHub #199, items.py ONE FITTED PER SLOT): the gun has no camo, so the first one is fitted, as the
+        # game holds one (a slot that has a part fitted keeps it, and a second camo goes in not fitted)
+        self.assertIn((int(desert['id'], 16), CAMO_SLOT, 1, True), parts)
         again, _ = items.apply(out, {'add': [{'owner': 'lucia', 'item': desert['id'], 'gun': gun}]})
         self.assertEqual(again, out)
 
@@ -346,7 +348,7 @@ class RoundTrip(unittest.TestCase):
             for spec in (MOLOTOV, FLASH):
                 if '%08x' % J(spec) in new[who]:
                     self.assertEqual(weapon_row(out, who, spec)[1][guns.DAMAGE], gundata.THROWN_COLUMNS[spec][0])
-        self.assertIn((int(camo, 16), CAMO_SLOT, 1, False), gun_tree(out, 'jason', 'weaponspec_smg_assault_default')[0][3])
+        self.assertIn((int(camo, 16), CAMO_SLOT, 1, True), gun_tree(out, 'jason', 'weaponspec_smg_assault_default')[0][3])   # fitted: no camo before (1.56.0)
         # the edit again changes nothing
         again, log2 = savedit.apply(out, edits)
         self.assertEqual(again, out)

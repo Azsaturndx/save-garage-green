@@ -162,8 +162,11 @@ class Finishes(unittest.TestCase):
         em = gunvariants.EXTRA_MODS[J(FINISH_GUN)]
         default_kit = [u for u in under if u[0] == h(em[0])][0]
         have = {(m[0], m[1]): m for m in default_kit[4]}
-        for m, s in em[1]:
-            self.assertEqual(have[(m, s)][2:4], (1, False))
+        fitted = {m[1] for m in default_kit[4] if m[3] and (m[0], m[1]) not in set(em[1])}   # the default parts' slots
+        first = {}
+        for m, s in em[1]:                       # 1.56.0 (GitHub #199): the first part for a slot with nothing fitted is fitted
+            first.setdefault(s, m)
+            self.assertEqual(have[(m, s)][2:4], (1, s not in fitted and first[s] == m), (m, s))
         self.assertEqual(len(default_kit[4]), len(guns.ALL_RECIPES[FINISH_GUN][2]) + len(em[1]))
         self.assertEqual(log[0]['rows'], log[0]['variants'] + log[0]['mods'])
         self.assertEqual(guns.read(out)['characters'][0]['items'], before + log[0]['rows'])
