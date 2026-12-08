@@ -74,7 +74,9 @@ The whole app state, polled about once a second by the UI.
              "signin": {"status": "idle", "code": null, "link": null, "expiresIn": null, "error": null, "http": null,
                         "detail": null}},
   "garlicHealth": {"state": "busy", "kind": "keys", "seconds": 35, "minutes": 2} | {"state": "limited", "minutes": 58} | null,
-  "backupService": {"available": true, "on": true}
+  "backupService": {"available": true, "on": true},
+  "ownPs5": {"on": true, "host": "192.168.1.50", "keyPort": 9022, "jobPort": 9023, "use": "first", "crypto": true,
+             "alone": true, "last": {"ok": true, "jobs": true, "keys": true, "jobsWhy": null, "keysWhy": null, "ago": 12} | null}
 }
 ```
 
@@ -84,7 +86,8 @@ an official build can send the same job to savegarage.dev's relay (`POST /relay/
 maintainer's worker console and answers with what GarlicSaves would
 have. The save goes with it (and, to encrypt or re-sign, the PSN account ID), over HTTPS; the relay keeps it in memory
 for the request only and stores nothing. `available` is `true` only in an official build (it carries the relay token)
-without a worker of the user's own in `config.json`; `on` is the user's setting (`config.json` `"backupService"`,
+without a worker of the user's own in `config.json`, or with one asked first (`"use": "first"`, 1.56.0: the backup is
+then GarlicSaves' fallback behind it; see `ownPs5` below); `on` is the user's setting (`config.json` `"backupService"`,
 on unless `false`; `/api/backup/settings`). It needs a GarlicSaves sign-in, and while `on` is `false` nothing goes to
 it. From 1.51.0 a job is a race of at most two tries (`garlic.FailoverGarlic`): GarlicSaves first, and the backup too
 (a hedge, asking the relay once) as soon as GarlicSaves answers a 5xx or nothing (GarlicSaves is asked again meanwhile),
@@ -106,10 +109,41 @@ too after 30 seconds or at once if the backup fails. A busy (503) or rate-limite
 hedges off for 300 seconds. `/api/cancel` stops both at once (`cancelled`). The job log says each time the backup is
 asked, whether it did the step, and when GarlicSaves finished first or goes on with the job instead. `job.backup` lists
 the operations it finished (`"decrypt"`, `"encrypt"`, or `"resign"`). `job.crypto` (1.51.0) has one entry per save job
-running, by the save's file name: `{"op", "service": "garlic" | "backup" | "both", "status": "sending" | "queued" |
+running, by the save's file name: `{"op", "service": "garlic" | "backup" | "both" | "worker" | "bothWorker", "status": "sending" | "queued" |
 "running" | ..., "position", "eta", "elapsed"}`, `position` and `eta` (seconds) only when GarlicSaves gives them,
-`elapsed` the seconds since the job started. "Save edits to all saves" encrypts two saves at a time and imports them in
-order.
+`elapsed` the seconds since the job started (`worker`: the user's own PS5 has it, asked first or stepping in for
+GarlicSaves; `bothWorker`: GarlicSaves and the user's own PS5 at once, 1.56.0). "Save edits to all saves" encrypts two
+saves at a time and imports them in order.
+
+`ownPs5` (1.56.0, GitHub #200) is the user's own jailbroken PS5 running GarlicTransfer's save helper
+(engine/localworker.py), the Sign in step's "Use my own jailbroken PS5 (GarlicTransfer helper)". `on`: it is set;
+`host`, `keyPort`, `jobPort`: its address and the helper's ports (while `on` is `false`, the last ones switched off, or
+`null` and 9022 and 9023, for the form); `use`: `first` (keys and save jobs go to it before GarlicSaves) or `busy`
+(GarlicSaves first, the worker when GarlicSaves is busy, slow or down); `crypto`: it does the save crypto too (an
+official build with the key file, `xbox/keys.json`; else it gives the transfer keys only and decrypt and encrypt stay
+with GarlicSaves), `null` while off; `alone`: the jobs that go through GarlicSaves can run without a GarlicSaves sign-in
+(the page then doesn't send the player to sign in, and `/api/pair`, `/api/download`, `/api/upload` and the other jobs
+that need one aren't refused with `not_signed_in`); `last`: its latest Test connection or key check (`/api/worker/test`,
+`/api/key-check`) for this address, `ago` seconds ago, or `null`. Kept in `config.json` as
+`"worker": {"mode": "local", "host", "keyPort", "jobPort", "use"}` (a setting without `"use"`, written by hand before
+1.56.0, is `busy`), and the last one switched off as `"workerLast"`.
+
+The order the services are asked in: with `use` `first`, the user's PS5, then GarlicSaves, then Save Garage's relay
+(keys, and the backup service for the save crypto) while `backupService.on`; with `busy`, GarlicSaves, then the user's
+PS5 in the relay's place, as before 1.56.0 (the relay isn't used); without a worker, GarlicSaves then the relay, exactly
+as before. Without a GarlicSaves sign-in the user's PS5 is asked first whatever `use` says. Asked first, a key request
+goes to its key port and, when that gives no keys while the PS5 still waits, on to GarlicSaves (and the relay behind
+it, `OracleRelay(first=)`); a save job goes to its job port alone, into a path of its own, and its result is used once
+it passes the same check GarlicSaves' does; any failure (no connection, a timeout, a job the helper failed, a result the
+check turns down) sends the job to GarlicSaves' side, which keeps its own race with the backup
+(`FailoverGarlic(first=)`). `/api/cancel` stops the wait at once; what the helper still sends is thrown away. The job log
+says each step: `Key service: your PS5 answered in 0.4 s (asked first)`, `Your PS5: decrypt finished`, `Your PS5
+couldn't encrypt this save (the local worker's job port didn't answer within 5 s), so GarlicSaves is doing it`,
+`Your PS5 gave no keys (...), so GarlicSaves is asked`; never the PS5's address. `job.worker` lists what the user's PS5
+did in the running or last job (`"keys"`, `"decrypt"`, `"encrypt"`, `"resign"`), only once it did something.
+`state.failover` (the usage view) has `{"kind": "worker", "use", "host", "own": {"keys", "decrypt", "encrypt",
+"resign"}, "crypto", "toGarlic"}` with a worker of the user's own: what it did since Save Garage started, and the save
+jobs GarlicSaves' side did in its place.
 
 `garlicHealth` says how GarlicSaves has been answering lately, from Save Garage's own requests only (nothing is sent to
 find out): `state` is `ok`, `slow` (keys took 10 s or more, or a decrypt, encrypt or re-sign job waited a minute or more
@@ -915,6 +949,8 @@ World tab sets the levels in it).
 | `/api/upload` | none | Starts sending the save back to the PS5 (1.56.0: refused at once with `key_service_busy` while `state.keyService` isn't ready) |
 | `/api/cancel` | none | Stops the current task |
 | `/api/quit` | none | Closes Save Garage (refused while a transfer is running) |
+| `/api/worker/settings` | `{"on": false}` or `{"on": true, "host": "192.168.1.50", "keyPort": 9022, "jobPort": 9023, "use": "first" \| "busy"}` | This computer only (1.56.0). Saves the user's own jailbroken PS5 as `"worker"` in `config.json` and uses it at once, without a restart (`on` `false` takes it out and keeps it as `"workerLast"`); returns `ownPs5`. `host`: an IP address on the home network (private, link-local or loopback) or a host name, without a scheme, a path or a port; else 409 `worker_host` with `detail` `empty`, `url`, `invalid` or `not_lan`. Ports: whole numbers from 1 to 65535 (default 9022 and 9023), else 409 `worker_port` with `detail` `keyPort` or `jobPort`; `use` defaults to `first`. 409 `busy` while a job or a decrypt runs, so nothing in flight changes service |
+| `/api/worker/test` | `{"host", "keyPort", "jobPort"}` | This computer only (1.56.0). Test connection: connects to the job port and takes its greeting, and to the key port, at most 3 s each; asks nothing of either (no job, no keys). The host is checked as above, and a host name that stands for an address outside the home network is refused (`worker_host`, `not_lan`). Returns `{"ok", "jobs", "keys", "jobsWhy", "keysWhy", "hello"}`: a why is `null` when that port answered, else `not_found` (the name doesn't resolve), `refused` (nothing listens there), `timeout` (no answer: off, rest mode, a firewall), `unreachable` (another network error), `closed` (it hung up before greeting), `no_greeting` (connected, no greeting within the time), `not_helper` (a greeting that isn't `garlic-local-v1` from a `ps5`; `hello` then has its `type`, `protocol` and `platform`) or `bad_frame` (not the protocol's frames) |
 | `/api/update/check` | none | Checks GitHub for a new version now, in the background (a check less than 10 s after the last one, or while one runs, is skipped). Answers `state.update` |
 | `/api/update/settings` | `{"auto": false}` and/or `{"skip": "1.49.0" \| null}` | Turns automatic updates on or off, saved as `autoUpdate` in `config.json` in the data folder (its other settings are kept). Turning them off ends a download it started on its own and drops what it staged; a version the user chose (`/api/update/install`) stays. `skip` saves `skipVersion` (null takes it out): that version isn't downloaded or installed on its own, a download of it ends and a staged copy of it is dropped. Answers `state.update`; `bad_request` for anything else |
 | `/api/update/install` | none | The update prompt's Update and restart: gets the latest version ready (downloads it with every check a download always has, also with automatic updates off or the version skipped, or marks the one downloading or staged), then the page calls `/api/update/restart`. Answers `state.update`; refused with `not_installable` when this copy can't install it (`action` `download`) and `no_update` when no newer version is known |
@@ -1015,7 +1051,11 @@ got no keys in time), `seconds` what is left of a pause or limit. Nothing is sen
 answers the same and, when that is ready, whether GarlicSaves answers at all (`why: "unreachable"`, its home page only).
 The Send back step asks it before it shows the delete step, and shows a card instead while the keys can't come, with
 the time left; `/api/upload` ends at once with `key_service_busy` then, before anything is encrypted or sent. Ready
-whenever the keys can come from elsewhere. A decrypt, encrypt or re-sign job's status is checked every 1.5 s for its first 30 s, every 3 s
+whenever the keys can come from elsewhere. With the user's own PS5 set (`ownPs5`, 1.56.0) it counts as a key service:
+`/api/key-check` asks it first (its key port takes a connection and its job port greets; no keys are asked for) and
+answers `{"ready": true, ..., "worker": true}` when it does, even while GarlicSaves is busy; when it doesn't, GarlicSaves'
+side decides as without it, with `"worker": false`, and `why` is `worker` when there is no GarlicSaves sign-in either.
+`state.keyService` is ready with the user's PS5 set unless its latest answer, within 3 minutes, was no. A decrypt, encrypt or re-sign job's status is checked every 1.5 s for its first 30 s, every 3 s
 until 2 minutes, then every 5 s.
 
 Otherwise a timeout gets its code from when it came and from what GarlicSaves' key service did: `power_timeout` while
@@ -2222,7 +2262,7 @@ For a PS5 that can't pair or use Data Transfer (a jailbroken console above all).
 the PS5 over FTP, from `/user/home/<user>/savedata_prospero/<TITLE>/`: the encrypted image of one save
 (`sdimg_SAVEDATASARC0000` to `sdimg_SAVEDATASARC0014` for the manual saves, `sdimg_sce_sdmemory` for the Autosave), the
 folder, or a zip of it. Save Garage decrypts it with the player's own GarlicSaves sign-in (with the local worker stepping
-in when GarlicSaves is busy or down, as for a download; the local worker alone when there is no sign-in and it does the
+in when GarlicSaves is busy or down, or asked first, as for a download (`ownPs5`); the local worker alone when there is no sign-in and it does the
 save crypto), opens it in the editor as a file on this computer (`localEdit`, as in "Saves on this computer"), and on
 export encrypts the saved edits again, for the same account, as an image of the same name and size that the player
 copies back over the original with the game closed. No pairing, no Data Transfer, and nothing is sent to the PS5.

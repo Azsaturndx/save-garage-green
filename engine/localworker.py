@@ -8,7 +8,9 @@
 network, which the user starts with GarlicTransfer; Save Garage only connects to it. It derives the transfer keys and
 decrypts, encrypts and re-signs saves as GarlicSaves does, with no account and no worker key. engine/app.py uses it
 when config.json in the data folder holds
-    "worker": {"mode": "local", "host": "<address>", "keyPort": 9022, "jobPort": 9023}
+    "worker": {"mode": "local", "host": "<address>", "keyPort": 9022, "jobPort": 9023, "use": "first" | "busy"}
+which the Sign in step's "Use my own jailbroken PS5 (GarlicTransfer helper)" writes (1.56.0; use_of, and the order of
+the services in engine/app.py's build_backends). diagnose() is its Test connection button.
 
 The helper speaks plain TCP, without encryption or a password, so it belongs on the home network only.
 - Key port (9022): the client sends 32 bytes, the 16-byte client value and then the 16-byte server value, and gets 40
@@ -131,6 +133,21 @@ def _why(e):
     return (getattr(e, 'strerror', None) or type(e).__name__)[:80]
 
 
+def _coded(error, code):
+    """error, with a short fixed code for diagnose() (what the Test connection button says)."""
+    error.code = code
+    return error
+
+
+def _code_of(e):
+    """diagnose()'s code for a connection error."""
+    if isinstance(e, socket.gaierror):
+        return 'not_found'
+    if isinstance(e, ConnectionRefusedError):
+        return 'refused'
+    return 'unreachable'
+
+
 def _connect(host, port, timeout, what):
     """A connection to the helper's `what` port within `timeout` seconds, or LocalNetworkError."""
     if not valid_host(host):                    # never None, which would reach this computer
@@ -138,9 +155,11 @@ def _connect(host, port, timeout, what):
     try:
         sock = socket.create_connection((host, port), timeout=timeout)
     except socket.timeout:
-        raise LocalNetworkError("network: the local worker's %s didn't answer within %g s" % (what, timeout)) from None
+        raise _coded(LocalNetworkError("network: the local worker's %s didn't answer within %g s" % (what, timeout)),
+                     'timeout') from None
     except OSError as e:
-        raise LocalNetworkError("network: no connection to the local worker's %s (%s)" % (what, _why(e))) from None
+        raise _coded(LocalNetworkError("network: no connection to the local worker's %s (%s)" % (what, _why(e))),
+                     _code_of(e)) from None
     sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     return sock
 
@@ -176,7 +195,7 @@ class _Conn:
         self.sock.settimeout(left)
 
     def _broke(self, e):
-        return LocalNetworkError('network: the connection to the local worker broke (%s)' % _why(e))
+        return _coded(LocalNetworkError('network: the connection to the local worker broke (%s)' % _why(e)), 'closed')
 
     def chunk(self, limit):
         """At least 1 and at most `limit` bytes."""
@@ -189,7 +208,8 @@ class _Conn:
             except OSError as e:
                 raise self._broke(e) from None
             if not data:
-                raise LocalNetworkError('network: the local worker closed the connection before it finished')
+                raise _coded(LocalNetworkError('network: the local worker closed the connection before it finished'),
+                             'closed')
             self.buf = data
         out, self.buf = self.buf[:limit], self.buf[limit:]
         return out
@@ -389,6 +409,86 @@ def check(host, key_port=KEY_PORT, job_port=JOB_PORT, timeout=CHECK_TIMEOUT):
     except LocalWorkerError as e:
         errors.append(str(e))
     return {'ok': jobs and keys, 'jobs': jobs, 'keys': keys, 'error': errors[0] if errors else None}
+
+
+def lan_address(host):
+    """Whether host, an address valid_host takes, can be on the home network: an IP address must be a private, link-local
+    or loopback one (192.168.x.x, 10.x.x.x, 172.16-31.x.x, 169.254.x.x, fd00::/8, fe80::/10, ...); a host name can't be
+    told without looking it up, so it passes here (lan_names checks what it stands for)."""
+    if not valid_host(host):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return True
+    return (ip.is_private or ip.is_link_local or ip.is_loopback) and not (ip.is_unspecified or ip.is_multicast)
+
+
+def lan_names(host, port):
+    """For a host name: whether every address it stands for is a home-network one (lan_address), True for an IP
+    address, None when it can't be looked up (diagnose then says the address wasn't found)."""
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        pass
+    try:
+        found = {a[4][0] for a in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)}
+    except (OSError, UnicodeError):
+        return None
+    return bool(found) and all(lan_address(a.split('%')[0]) for a in found)
+
+
+def diagnose(host, key_port=KEY_PORT, job_port=JOB_PORT, timeout=CHECK_TIMEOUT):
+    """check(), with what went wrong at each port as a short fixed code, for the app's Test connection button (and the
+    greeting's protocol and platform when the job port answered as something else). Nothing is asked of either port:
+    the job port's connection closes after its greeting, the key port's at once. Returns {'ok', 'jobs', 'keys',
+    'jobsWhy', 'keysWhy', 'hello', 'error'}: a why is None when that port answered, else 'not_found' (the name doesn't
+    resolve), 'refused' (nothing listens there), 'timeout' (no answer, a firewall or a PS5 that is off or asleep),
+    'unreachable' (another network error), 'closed' (it hung up before greeting), 'no_greeting' (connected, but no
+    greeting in time), 'not_helper' (a greeting that isn't garlic-local-v1 from a ps5: 'hello' then says what it was) or
+    'bad_frame' (something that isn't a frame of the protocol). 'error' is check()'s text for the first that failed."""
+    out = {'ok': False, 'jobs': False, 'keys': False, 'jobsWhy': None, 'keysWhy': None, 'hello': None, 'error': None}
+    errors = []
+    end = time.monotonic() + timeout
+    try:
+        sock = _connect(host, job_port, timeout, 'job port')
+        try:
+            conn = _Conn(sock, end, lambda: _coded(LocalNetworkError(
+                "network: the local worker's job port didn't greet within %g s" % timeout), 'no_greeting'))
+            msg = conn.frame()
+            if greeting(msg):
+                out['jobs'] = True
+            else:
+                out['jobsWhy'] = 'not_helper'
+                out['hello'] = {'type': _text(msg.get('type'), 40), 'protocol': _text(msg.get('protocol'), 40),
+                                'platform': _text(msg.get('platform'), 40)}
+                errors.append(NOT_HELPER)
+        finally:
+            sock.close()
+    except LocalWorkerError as e:
+        out['jobsWhy'] = getattr(e, 'code', None) or 'bad_frame'
+        errors.append(str(e))
+    try:
+        _connect(host, key_port, timeout, 'key port').close()
+        out['keys'] = True
+    except LocalWorkerError as e:
+        out['keysWhy'] = getattr(e, 'code', None) or 'unreachable'
+        errors.append(str(e))
+    out['ok'] = out['jobs'] and out['keys']
+    out['error'] = errors[0] if errors else None
+    return out
+
+
+USES = ('first', 'busy')                    # config.json "worker" "use": asked before GarlicSaves, or only when it can't
+
+
+def use_of(value):
+    """How config.json's "worker" setting asks the worker to be used: 'first' (keys and save jobs go to it before
+    GarlicSaves, which steps in when it fails) or 'busy' (GarlicSaves first, the worker when GarlicSaves can't: the
+    only way before 1.56.0, and what a setting without "use" means)."""
+    use = value.get('use') if isinstance(value, dict) else None
+    return use if use in USES else 'busy'
 
 
 def _safe_name(name):

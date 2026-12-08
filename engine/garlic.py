@@ -305,6 +305,7 @@ class Derivation:
         self.retry_after = None                 # the wait GarlicSaves asked for when it rate limited a request, in seconds
         self.held_for = None                    # seconds the relay was to hold it without asking (OracleRelay's pause)
         self.by_local = False                   # the local worker served this derivation (key failover)
+        self.by_first = False                   # ... as the user's own worker, asked before GarlicSaves (1.56.0)
         self.local_name = None                  # who that was: 'the Save Garage relay' or 'the local worker' (its SERVICE)
         self.limited_at = None                  # when it did, a time.monotonic() value
         self.answered = None                    # True: answered, False: gave up, None: still waiting
@@ -323,8 +324,9 @@ class Derivation:
                 self.retry_after, self.limited_at = retry_after, time.monotonic()
             elif status == 'held':
                 self.held_for = retry_after
-            elif status == 'local':
+            elif status in ('local', 'first'):
                 self.by_local = True
+                self.by_first = self.by_first or status == 'first'
                 if isinstance(retry_after, str):
                     self.local_name = retry_after
 
@@ -389,6 +391,8 @@ class Derivation:
         n = count(self.requests)
         secs = self.seconds if self.seconds is not None else time.monotonic() - self.started
         if self.by_local and self.answered:
+            if self.by_first:
+                return 'Key service: your PS5 answered in %.1f s (asked first)' % secs
             if self.local_name == 'the Save Garage relay':
                 return 'Key service: Save Garage\'s backup key service answered in %.1f s (GarlicSaves was busy or unreachable)' % secs
             return 'Key service: your PS5 answered in %.1f s (GarlicSaves was busy)' % secs
@@ -1292,6 +1296,15 @@ class Garlic:
         raise GarlicError('derive failed: ' + (err or 'timeout'))
 
 
+def _first_why(e):
+    """Why the user's own worker gave no keys, in a few words for the details: its own text when it is the local
+    worker's (which never names its address), else only the error's type."""
+    text = str(e)
+    if type(e).__module__ == 'localworker' and text:
+        return text[len('network: '):] if text.startswith('network: ') else text
+    return type(e).__name__
+
+
 def still_waiting(c):
     """Whether the other end of the relay connection c still waits for its keys: False once it has closed it (the
     transfer code stopped waiting, after 30 s) or the connection failed."""
@@ -1333,10 +1346,16 @@ class OracleRelay:
     HEDGES_WITH_FALLBACK = 1
     TICK = 0.05
 
-    def __init__(self, garlic, log=lambda m: None, wait=None, local=None, local_allowed=None):
+    def __init__(self, garlic, log=lambda m: None, wait=None, local=None, local_allowed=None, first=None,
+                 first_allowed=None):
         self.g = garlic; self.log = log; self.wait = wait
         self.local = local                      # a localworker.LocalWorker or relayworker.RelayWorker for key failover, or None
         self.local_allowed = local_allowed      # asked before each use of it (the user's backup setting), None: always
+        # 1.56.0: the user's own worker (localworker.LocalWorker) asked before GarlicSaves, or None; first_allowed, when
+        # given, is asked before each request ("Use it first", or no GarlicSaves sign-in). When it gives no keys the
+        # request goes on as without it: GarlicSaves, and `local` as GarlicSaves' fallback.
+        self.first, self.first_allowed = first, first_allowed
+        self.first_keys = 0                     # key requests the user's own worker served when asked first
         self.derivations = Derivations()
         self._lock = threading.Lock(); self._busy = 0; self._paused_until = 0.0
         self.local_keys = 0                     # key requests the local worker served (for the usage view)
@@ -1447,10 +1466,43 @@ class OracleRelay:
         if health is not None:
             health.keys(max(Health.KEYS_SLOW, time.monotonic() - start), in_time=False)
 
+    def _first_ok(self):
+        """Whether the user's own worker is to be asked before GarlicSaves now."""
+        if self.first is None:
+            return False
+        try:
+            return self.first_allowed is None or bool(self.first_allowed())
+        except Exception:
+            return False
+
+    def _derive_first(self, c, d, rec):
+        """Keys from the user's own worker, asked before GarlicSaves (1.56.0). Its timings don't feed GarlicSaves' health
+        (rec.by_local), and it leaves GarlicSaves' busy streak and pause as they are: GarlicSaves wasn't asked."""
+        key = self.first.derive(d[:16].hex(), d[16:].hex(), wanted=lambda: still_waiting(c))
+        rec.saw(0, 'first', getattr(self.first, 'SERVICE', None))
+        with self._lock:
+            self.first_keys += 1
+        return key
+
     def _keys(self, c, d, rec):
-        """Transfer keys for one request. Without a local worker: GarlicSaves, holding while it is paused (1.37.2). With
-        one: the local worker when GarlicSaves is degraded (rate limited, busy, or the pause is on) or when a GarlicSaves
-        try gives no keys and the asker still waits; otherwise GarlicSaves, as normal."""
+        """Transfer keys for one request. With the user's own worker to be asked first (1.56.0): that worker, and when it
+        gives no keys while the asker still waits, what follows. Without a local worker: GarlicSaves, holding while it
+        is paused (1.37.2). With one: the local worker when GarlicSaves is degraded (rate limited, busy, or the pause is
+        on) or when a GarlicSaves try gives no keys and the asker still waits; otherwise GarlicSaves, as normal. A
+        fallback that is the worker asked first already isn't asked again for the same request."""
+        if self._first_ok():
+            try:
+                return self._derive_first(c, d, rec)
+            except Exception as e:
+                self.log('Your PS5 gave no keys (%s), so %s' % (
+                    _first_why(e), 'GarlicSaves is asked' if still_waiting(c) else 'the request ends'))
+                if not still_waiting(c):
+                    raise
+                if self.local is self.first:
+                    if not self._hold(c, rec):
+                        raise GarlicError('held while GarlicSaves was busy')
+                    return self.g.derive(d[:16].hex(), d[16:].hex(), on_request=rec.sent, on_status=rec.saw,
+                                         wanted=lambda: still_waiting(c))
         if not self._local_ok():
             if not self._hold(c, rec):
                 raise GarlicError('held while GarlicSaves was busy')
@@ -1619,7 +1671,16 @@ class FailoverGarlic:
     notify(op, phase, error) hears about the backup: 'start' (error: QueueBusy for a hedge, or what GarlicSaves raised),
     then 'done', 'failed' (error: what it raised), 'superseded' (GarlicSaves finished first; it was called off), and
     'resume' after a hedge failed (GarlicSaves carries on). progress(op, info), passed per call as on_progress, hears
-    which service is working: {'service': 'garlic', 'backup' or 'both', 'status', 'position', 'eta', 'waited'}."""
+    which service is working: {'service': 'garlic', 'backup' or 'both', 'status', 'position', 'eta', 'waited'}.
+
+    first (1.56.0, "Use it first"): the primary is the user's own worker (localworker.LocalWorker) and the fallback is
+    GarlicSaves' side (a FailoverGarlic of GarlicSaves and its backup, or GarlicSaves alone), which keeps its own race.
+    True, or a callable asked before each job; while it says no, the job goes to the fallback as if this layer weren't
+    there. Each job goes to the worker alone, into a path of its own; a result that passes the check is moved into place
+    and used ('own' to notify), and any failure (no connection, a timeout, a failed job, a refused result) sends the job
+    to the fallback ('start', then 'done' or 'failed'). progress hears {'service': 'worker'} while the worker has it.
+    Cancel (the fallback's stop) ends the wait at once; whatever the worker still sends is thrown away. Every other
+    attribute is the fallback's."""
     RETRYABLE = (RateLimited, Unavailable, NetworkError, JobTimedOut, BadResult)
     # a job GarlicSaves' worker ran and failed in a way that is about its own console, not the save: tried once on the
     # fallback (another console) too. 'Cannot finalize the populated CoW image' is the encrypt worker's last step (the
@@ -1639,9 +1700,10 @@ class FailoverGarlic:
     BACKUP_TRIES = 2        # tries of the backup per job at most: a hedge, then one after GarlicSaves failed
     NOT_FREE = ('busy', 'queued', 'down', 'off')
 
-    def __init__(self, primary, fallback, allowed=None, notify=None):
+    def __init__(self, primary, fallback, allowed=None, notify=None, first=None):
         self.primary, self.fallback = primary, fallback
         self.allowed, self.notify = allowed, notify
+        self.first = first                      # the user's own worker first (see above), None: GarlicSaves first
         self.failovers = {'decrypt': 0, 'encrypt': 0, 'resign': 0}
         self.early_hold_until = 0.0
         self._lock = threading.Lock()
@@ -1742,6 +1804,8 @@ class FailoverGarlic:
         kw = dict(kw)
         check = kw.pop('check', None)
         progress = kw.pop('on_progress', None)
+        if self.first:
+            return self._run_first(op, list(args), kw, check, progress)
         if not isinstance(self.primary, Garlic):
             return self._run_simple(op, args, kw)
         if not self._can_failover():            # GarlicSaves alone, in the paths asked for, as before 1.51.0
@@ -1752,6 +1816,124 @@ class FailoverGarlic:
                 check(out)
             return out
         return self._race(op, list(args), kw, check, progress)
+
+    # ---- the user's own worker first (first, 1.56.0)
+    def _first_now(self):
+        if self.first is True:
+            return True
+        try:
+            return callable(self.first) and bool(self.first())
+        except Exception:
+            return False
+
+    def _to_fallback(self, op, args, kw, check, progress):
+        """The job on the fallback, GarlicSaves' side: a FailoverGarlic takes the check and the progress itself (its race);
+        GarlicSaves alone takes the progress, and the check is made here."""
+        kw = dict(kw)
+        fb = self.fallback
+        if isinstance(fb, FailoverGarlic):
+            if check is not None:
+                kw['check'] = check
+            if progress is not None:
+                kw['on_progress'] = progress
+            return getattr(fb, op)(*args, **kw)
+        if isinstance(fb, Garlic) and progress is not None:
+            kw['on_progress'] = lambda info: self._report(progress, 'garlic', info)
+        out = getattr(fb, op)(*args, **kw)
+        if check is not None:
+            check(out)
+        return out
+
+    def _run_first(self, op, args, kw, check, progress):
+        at = 1 if op == 'decrypt' else 2
+        name = 'out_dir' if op == 'decrypt' else 'out_path'
+        if len(args) <= at:
+            args += [None] * (at + 1 - len(args))
+            args[at] = kw.pop(name)
+        if not self._first_now():
+            return self._to_fallback(op, args, kw, check, progress)
+        final = str(args[at])
+        tag = uuid.uuid4().hex[:12]
+        if op == 'decrypt':
+            private = os.path.join(final, '.sg-own-%s' % tag)
+        else:
+            folder, base = os.path.split(final)
+            private = os.path.join(folder, '.%s.sg-own-%s' % (base, tag))
+        a = list(args); a[at] = private
+        own_kw = {k: v for k, v in kw.items() if k == 'on_status'}
+        if progress is not None:
+            self._report(progress, 'worker', {'status': 'running'})
+        box, lock, done = {'gone': False}, threading.Lock(), threading.Event()
+
+        def run():
+            try:
+                box['val'] = getattr(self.primary, op)(*a, **own_kw)
+            except BaseException as e:          # noqa: B036 - raised or handed to the fallback below
+                box['err'] = e
+            finally:
+                with lock:
+                    done.set()
+                    gone = box['gone']
+                if gone:
+                    _discard(private)           # cancelled meanwhile: its output is never used
+        threading.Thread(target=run, daemon=True).start()
+        stop = getattr(self.fallback, 'stop', None)
+        while not done.wait(self.TICK):
+            if isinstance(stop, threading.Event) and stop.is_set():
+                with lock:
+                    box['gone'] = True
+                    finished = done.is_set()
+                if finished:
+                    _discard(private)
+                raise Cancelled()
+        error, checked = box.get('err'), None
+        if error is None:
+            val = box['val']
+            try:
+                if check is not None:
+                    check(val)
+            except Cancelled:
+                _discard(private)
+                raise
+            except BaseException as e:          # noqa: B036 - the worker's result was turned down: GarlicSaves may do better
+                checked, error = e, ResultRefused('worker', e)
+            else:
+                try:
+                    val = self._place(op, val, final)
+                finally:
+                    _discard(private)
+                self._tell(op, 'own', None)
+                return val
+        _discard(private)
+        if not isinstance(error, Exception) or isinstance(error, Cancelled):
+            raise error
+        if not self._can_failover():
+            raise checked if checked is not None else error
+        with self._lock:
+            self.failovers[op] += 1
+        self._tell(op, 'start', error)
+        try:
+            out = self._to_fallback(op, args, kw, check, progress)
+        except Exception as e:
+            self._tell(op, 'failed', e)
+            raise
+        self._tell(op, 'done', None)
+        return out
+
+    @staticmethod
+    def _place(op, val, final):
+        """A try's result, written to a path of its own, moved to the path asked for: a decrypted folder into the folder
+        asked for (over what is there, as an unzip would), an image to its path. Returns where it is now."""
+        if op == 'decrypt':
+            top = os.path.basename(os.path.normpath(val))
+            dest = os.path.join(final, top)
+            if os.path.isdir(dest):             # a folder already there: the result goes over it, as an unzip would
+                shutil.copytree(val, dest, dirs_exist_ok=True)
+            else:
+                os.replace(val, dest)
+            return dest
+        os.replace(val, final)
+        return final
 
     @staticmethod
     def _report(progress, service, info, backup=False):
@@ -1867,17 +2049,7 @@ class FailoverGarlic:
                 _discard(x.private)
             val = r.outcome[1]
             try:
-                if op == 'decrypt':
-                    top = os.path.basename(os.path.normpath(val))
-                    dest = os.path.join(final, top)
-                    if os.path.isdir(dest):     # a folder already there: the result goes over it, as an unzip would
-                        shutil.copytree(val, dest, dirs_exist_ok=True)
-                    else:
-                        os.replace(val, dest)
-                    val = dest
-                else:
-                    os.replace(val, final)
-                    val = final
+                val = self._place(op, val, final)
             finally:
                 _discard(r.private)
             if r.name == 'backup':
@@ -2033,4 +2205,6 @@ class FailoverGarlic:
         return self._run('resign', a, k)
 
     def __getattr__(self, name):                               # everything else (sign_in, health, reachable, key, ...)
-        return getattr(self.primary, name)
+        if name in ('primary', 'fallback', 'first'):           # not set yet (a copy being made): never a loop
+            raise AttributeError(name)
+        return getattr(self.fallback if self.first else self.primary, name)

@@ -126,22 +126,42 @@ def _codec_keys():
         return None
 
 
-def _failover_backend():
-    """The backend that steps in when GarlicSaves is rate limited, busy or too slow. In order: a worker console on the
-    user's own network (config.json "worker": host/keyPort/jobPort), else Save Garage's own relay at savegarage.dev when
-    this is an official build (it carries a signing token; a source build or fork has none and gets None). GarlicSaves
-    stays primary; this only steps in. The relay is keys only, and nothing of a save ever goes to it. The local worker,
-    on the user's own console, also does the save crypto when this is an official build and the codec keys are present;
-    with no keys or token it still serves transfer keys, and the crypto stays with GarlicSaves."""
+# The user's own worker (1.56.0, GitHub #200): GarlicTransfer's save helper on the user's own jailbroken PS5
+# (engine/localworker.py), set on the Sign in step and kept in config.json as
+#     "worker": {"mode": "local", "host": "<address>", "keyPort": 9022, "jobPort": 9023, "use": "first" | "busy"}
+# The order the services are asked in:
+#   "use": "first"  the user's worker, then GarlicSaves, then Save Garage's relay at savegarage.dev (keys, and the backup
+#                   service for the save crypto) while the backup switch is on. GarlicSaves (and the relay behind it)
+#                   only steps in when the worker fails or times out.
+#   "use": "busy"   GarlicSaves, then the user's worker in the relay's place, as before 1.56.0 (and what a setting
+#   (or none)       without "use" means): the relay isn't used.
+#   no worker       GarlicSaves, then the relay, exactly as before.
+# Without a GarlicSaves sign-in the user's worker is asked first either way (nothing else could do the job). It does the
+# save crypto only in an official build with the codec keys (_codec_keys); otherwise it gives the transfer keys only,
+# and decrypt and encrypt stay with GarlicSaves. The backends are built by build_backends() as Save Garage starts, and
+# again when the setting changes (apply_worker_setting): no restart is needed.
+OWN_STATS = {'keys': 0, 'decrypt': 0, 'encrypt': 0, 'resign': 0}      # what the user's worker has done since start
+OWN_CHECK = {'result': None, 'at': None, 'setting': None}          # its last Test connection or key check
+
+
+def _own_worker():
+    """The user's own worker config.json asks for and how to use it: (localworker.LocalWorker, 'first' or 'busy'), or
+    (None, None) without one."""
     w = CFG.get('worker') if isinstance(CFG, dict) else None
     if isinstance(w, dict) and w.get('host'):
         try:
             import localworker, relayworker
             keys = _codec_keys() if relayworker.load_token() else None      # the codec only in official builds
-            return localworker.LocalWorker(w['host'], w.get('keyPort', localworker.KEY_PORT),
-                                           w.get('jobPort', localworker.JOB_PORT), keys=keys)
+            return (localworker.LocalWorker(w['host'], w.get('keyPort', localworker.KEY_PORT),
+                                            w.get('jobPort', localworker.JOB_PORT), keys=keys), localworker.use_of(w))
         except Exception:
-            return None
+            return None, None
+    return None, None
+
+
+def _relay_keys():
+    """Save Garage's own key relay at savegarage.dev when this is an official build (it carries a signing token; a
+    source build or fork has none and gets None). Keys only: nothing of a save ever goes to it."""
     try:
         import relayworker
         r = relayworker.RelayWorker(version=VERSION)
@@ -150,21 +170,32 @@ def _failover_backend():
         return None
 
 
-LOCAL_WORKER = _failover_backend()
-# A local worker that can run the codec (official build, codec keys and own console) can back up GarlicSaves for
-# decrypt, encrypt and resign.
-_CRYPTO_FALLBACK = LOCAL_WORKER if getattr(LOCAL_WORKER, 'keys', None) is not None else None
-BACKUP_SETTING = 'backupService'                            # its entry in config.json: false switches the backup off
+def _failover_backend(own=None, use=None):
+    """The backend that steps in for the transfer keys when GarlicSaves is rate limited, busy or too slow (the key
+    relay's `local`): the user's own worker when it is used only then ("busy"), else Save Garage's own relay
+    (_relay_keys). GarlicSaves stays primary; this only steps in. With the user's worker asked first ("first") the
+    relay is what steps in for GarlicSaves behind it. own, use: _own_worker()'s, read from config.json when not given."""
+    if own is None and use is None:
+        w = CFG.get('worker') if isinstance(CFG, dict) else None
+        if isinstance(w, dict) and w.get('host'):
+            own, use = _own_worker()
+            if own is None:
+                return None
+    if own is not None and use != 'first':
+        return own
+    return _relay_keys()
 
 
-def _backup_service():
+def _backup_service(use=None):
     """Save Garage's backup service for the save crypto (relayworker.RelayCrypto, savegarage.dev's relay running the job
     on the maintainer's worker console): only in an official build (it carries the relay token), and only when the user
-    has no worker of their own in config.json. It needs a GarlicSaves sign-in and only runs while backup_on().
-    None otherwise."""
+    has no worker of their own in config.json, or asks theirs first ("use": "first"; the backup is then GarlicSaves'
+    fallback behind it). It needs a GarlicSaves sign-in and only runs while backup_on(). None otherwise."""
     w = CFG.get('worker') if isinstance(CFG, dict) else None
     if isinstance(w, dict) and w.get('host'):
-        return None
+        import localworker
+        if (use or localworker.use_of(w)) != 'first':
+            return None
     try:
         import relayworker
         b = relayworker.RelayCrypto(version=VERSION)
@@ -178,11 +209,22 @@ def backup_on():
     return CFG.get(BACKUP_SETTING, True) is not False
 
 
+BACKUP_SETTING = 'backupService'                            # its entry in config.json: false switches the backup off
+
+
+def _garlic_side():
+    """W's GarlicSaves side: W, or with the user's own worker in front of it (FailoverGarlic.first), what it falls
+    back to."""
+    return W.fallback if isinstance(W, garlic.FailoverGarlic) and W.first else W
+
+
 def crypto_failover(op, phase, error):
     """FailoverGarlic's notify: a line in the job log each time the fallback steps in for GarlicSaves, and, when it is
-    Save Garage's backup service, the step marked in state.job.backup so the page can say so. No save content: the
-    operation, the reason GarlicSaves gave (its type and HTTP status) and the fallback's error text, scrubbed by log."""
-    service = getattr(W.fallback, 'SERVICE', 'the worker')
+    Save Garage's backup service, the step marked in state.job.backup so the page can say so (state.job.worker when it
+    is the user's own worker). No save content: the operation, the reason GarlicSaves gave (its type and HTTP status)
+    and the fallback's error text, scrubbed by log."""
+    fallback = getattr(_garlic_side(), 'fallback', None)
+    service = getattr(fallback, 'SERVICE', 'the worker')
     refused = error.error if isinstance(error, garlic.ResultRefused) else None
     if phase == 'start' and isinstance(refused, DamagedCopy):
         log('GarlicSaves sent back a damaged copy (%s), so %s is decrypting it' % (refused, service))
@@ -207,10 +249,12 @@ def crypto_failover(op, phase, error):
         log("GarlicSaves couldn't %s this save (%s), so %s is doing it" % (op, why, service))
     elif phase == 'done':
         log('%s: %s finished' % (service, op))
-        if W.fallback is BACKUP:                # only a step it really did: the page says so (state.job.backup)
+        if fallback is BACKUP:                  # only a step it really did: the page says so (state.job.backup)
             with LOCK:
                 if JOB.get('status') == 'running' and op not in JOB.setdefault('backup', []):
                     JOB['backup'].append(op)
+        elif fallback is not None and fallback is OWN:
+            own_did(op)
     elif phase == 'resume':
         log('Waiting for GarlicSaves to %s it instead' % op)
     elif phase == 'superseded':
@@ -223,22 +267,92 @@ def crypto_failover(op, phase, error):
         log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
 
 
-BACKUP = _backup_service() if _CRYPTO_FALLBACK is None else None
-_FALLBACK = _CRYPTO_FALLBACK or BACKUP
-W = (garlic.FailoverGarlic(G, _FALLBACK, allowed=backup_on if _FALLBACK is BACKUP else None, notify=crypto_failover)
-     if _FALLBACK is not None else G)
+def own_did(what):
+    """The user's own worker did `what` ('keys', 'decrypt', 'encrypt' or 'resign'): counted for the usage view
+    (state.failover) and, during a job, marked in state.job.worker so the page can say the user's PS5 did it."""
+    with LOCK:
+        OWN_STATS[what] = OWN_STATS.get(what, 0) + 1
+        if JOB.get('status') == 'running' and what not in JOB.setdefault('worker', []):
+            JOB['worker'].append(what)
+
+
+def _own_why(error):
+    """Why the user's own worker didn't do a job, in a few words for the details. Its own errors never name its address;
+    anything else is named by its type only."""
+    refused = error.error if isinstance(error, garlic.ResultRefused) else None
+    if isinstance(refused, DamagedCopy):
+        return 'it sent back a damaged copy (%s)' % refused
+    if refused is not None:
+        return "what it sent back failed Save Garage's check"
+    text = str(error)
+    if type(error).__module__ == 'localworker' and text:
+        return (text[len('network: '):] if text.startswith('network: ') else text)[:200]
+    return type(error).__name__
+
+
+def own_first_notify(op, phase, error):
+    """The notify of the user's own worker asked first (FailoverGarlic.first): its result used ('own'), or GarlicSaves
+    doing the job because it failed ('start', then 'done' or 'failed'). Lines in the job log, never the worker's address."""
+    if phase == 'own':
+        log('Your PS5: %s finished' % op)
+        own_did(op)
+    elif phase == 'start':
+        log("Your PS5 couldn't %s this save (%s), so GarlicSaves is doing it" % (op, _own_why(error)))
+    elif phase == 'done':
+        log('GarlicSaves: %s finished' % op)
+    elif phase == 'failed':
+        log("GarlicSaves couldn't %s it either: %s" % (op, str(error)[:200]))
+
+
+def own_first_now():
+    """Whether the user's own worker is asked before GarlicSaves now: it is set to "first", or there is no GarlicSaves
+    sign-in (nothing else could do the job)."""
+    return OWN is not None and (OWN_USE == 'first' or not G.key)
+
+
+def build_backends():
+    """The services, from config.json (see above): {'own', 'use', 'local' (the key relay's fallback), 'crypto' (the
+    user's worker when it does the save crypto), 'backup', 'fallback' (GarlicSaves' fallback for the save crypto),
+    'W'}. Without a worker of the user's own: exactly what Save Garage built before 1.56.0."""
+    own, use = _own_worker()
+    first = own is not None and use == 'first'
+    local = _failover_backend(own, use) if own is not None else _failover_backend()
+    crypto = own if getattr(own, 'keys', None) is not None else None
+    backup = _backup_service(use) if crypto is None or first else None
+    fallback = crypto if crypto is not None and not first else backup
+    wg = (garlic.FailoverGarlic(G, fallback, allowed=backup_on if fallback is backup else None, notify=crypto_failover)
+          if fallback is not None else G)
+    # the user's worker in front of GarlicSaves' side: asked first with "first", or without a sign-in
+    w = garlic.FailoverGarlic(crypto, wg, notify=own_first_notify, first=own_first_now) if crypto is not None else wg
+    return {'own': own, 'use': use, 'local': local, 'crypto': crypto, 'backup': backup, 'fallback': fallback, 'W': w}
+
+
+def _use_backends(b):
+    """Make b (build_backends) the services in use, the key relay's too when it is running already."""
+    global OWN, OWN_USE, LOCAL_WORKER, _CRYPTO_FALLBACK, BACKUP, _FALLBACK, W
+    OWN, OWN_USE, LOCAL_WORKER, _CRYPTO_FALLBACK = b['own'], b['use'], b['local'], b['crypto']
+    BACKUP, _FALLBACK, W = b['backup'], b['fallback'], b['W']
+    r = RELAY.get('r') if 'RELAY' in globals() else None
+    if r is not None:
+        r.local, r.first = LOCAL_WORKER, OWN
+
+
+OWN = OWN_USE = LOCAL_WORKER = _CRYPTO_FALLBACK = BACKUP = _FALLBACK = W = None
+_use_backends(build_backends())
 
 
 def backup_state():
     """state.backupService for the page (docs/API.md): whether this build has Save Garage's backup service (an official
-    build without a worker of the user's own) and whether the user lets it step in."""
+    build without a worker of the user's own, or with one asked first) and whether the user lets it step in."""
     return {'available': BACKUP is not None, 'on': backup_on()}
 
 
 def backend_reachable():
     """Whether a download or a decrypt can go ahead: GarlicSaves is reachable, or a worker on the user's own console
     can do the whole flow (its transfer keys and its crypto) in its place. Without a crypto-capable worker this is just
-    G.reachable(), so a GarlicSaves outage blocks exactly as before."""
+    G.reachable(), so a GarlicSaves outage blocks exactly as before. A worker asked first is asked first here too."""
+    if _CRYPTO_FALLBACK is not None and own_first_now():
+        return _CRYPTO_FALLBACK.reachable() or G.reachable()
     return G.reachable() or (_CRYPTO_FALLBACK is not None and _CRYPTO_FALLBACK.reachable())
 
 
@@ -366,6 +480,9 @@ def key_line(msg):
     marks the job (keyBusy), for the Send back step's note (issue #48): the PS5 gives up after about 30 seconds and can
     show NW-102254-4 while GarlicSaves' key service is busy. The first file that moves clears it."""
     log(msg)
+    if msg.startswith('Key service: your PS5 answered'):       # the user's own worker gave the keys (1.56.0)
+        own_did('keys')
+        return
     if msg.startswith('Key service:') and not msg.startswith('Key service: answered in'):
         with LOCK:
             if JOB.get('kind') == 'upload' and JOB.get('status') == 'running':
@@ -418,12 +535,30 @@ def key_backup_allowed():
 KEY_BUSY_RECENT = 180
 
 
+def _own_answers():
+    """What the user's own worker last said about its key port, at the Test connection button or a key check no more
+    than KEY_BUSY_RECENT seconds ago: True (it answered), False (it didn't), or None (not asked lately)."""
+    c = OWN_CHECK
+    if OWN is None or c['result'] is None or c['setting'] != own_setting_key(OWN) \
+            or time.monotonic() - c['at'] > KEY_BUSY_RECENT:
+        return None
+    return bool(c['result'].get('keys'))
+
+
 def key_service_state():
-    """state.keyService: {'ready', 'why': None, 'paused' (the relay's pause), 'limited' (GarlicSaves' rate limit) or
-    'busy' (its newest key request got no keys in time, KEY_BUSY_RECENT), 'seconds': left of the pause or the limit, or
-    None}. From what Save Garage knows already: nothing is sent to find out. Ready whenever the keys can come from a
-    fallback the user lets step in (the relay asks it first while GarlicSaves can't)."""
-    if LOCAL_WORKER is not None and key_backup_allowed():
+    """state.keyService: {'ready', 'why': None, 'paused' (the relay's pause), 'limited' (GarlicSaves' rate limit),
+    'busy' (its newest key request got no keys in time, KEY_BUSY_RECENT) or 'worker' (the user's own worker didn't
+    answer and there is no GarlicSaves sign-in), 'seconds': left of the pause or the limit, or None}. From what Save
+    Garage knows already: nothing is sent to find out. Ready whenever the keys can come from the user's own worker
+    (unless it didn't answer when last asked) or from a fallback the user lets step in (the relay asks it first while
+    GarlicSaves can't)."""
+    if OWN is not None:
+        answers = _own_answers()
+        if answers is not False:
+            return {'ready': True, 'why': None, 'seconds': None}
+        if not G.key:
+            return {'ready': False, 'why': 'worker', 'seconds': None}
+    if LOCAL_WORKER is not None and LOCAL_WORKER is not OWN and key_backup_allowed():
         return {'ready': True, 'why': None, 'seconds': None}
     if G.limited():
         return {'ready': False, 'why': 'limited', 'seconds': G.limit_left()}
@@ -440,16 +575,26 @@ def key_service_state():
 def key_service_check():
     """GET /api/key-check, asked by the Send back step before it tells the player to delete their PS5 save:
     key_service_state, and when that is ready, whether GarlicSaves answers at all (G.reachable, its home page: no job,
-    no key request). why 'unreachable' when it doesn't."""
-    st = key_service_state()
-    if st['ready'] and not (LOCAL_WORKER is not None and key_backup_allowed()) and not G.reachable():
-        return {'ready': False, 'why': 'unreachable', 'seconds': None}
+    no key request). why 'unreachable' when it doesn't. With a worker of the user's own (1.56.0) that worker is asked
+    first (own_check: its key port takes a connection, its job port greets; no keys are asked for): when it answers the
+    keys can come from it, ready; when it doesn't, GarlicSaves' side decides, as without it. 'worker' then says
+    whether it answered."""
+    if OWN is not None:
+        if own_check(OWN)['keys']:
+            return {'ready': True, 'why': None, 'seconds': None, 'worker': True}
+        st = dict(key_service_state(), worker=False)
+    else:
+        st = key_service_state()
+    if st['ready'] and not (LOCAL_WORKER is not None and LOCAL_WORKER is not OWN and key_backup_allowed()) \
+            and not G.reachable():
+        return dict(st, ready=False, why='unreachable', seconds=None)
     return st
 
 
 def relay():
     if RELAY['r'] is None:
-        RELAY['r'] = garlic.OracleRelay(G, key_line, wait=KEY_WAIT, local=LOCAL_WORKER, local_allowed=key_backup_allowed)
+        RELAY['r'] = garlic.OracleRelay(G, key_line, wait=KEY_WAIT, local=LOCAL_WORKER, local_allowed=key_backup_allowed,
+                                        first=OWN, first_allowed=own_first_now)
     return RELAY['r']
 
 
@@ -654,6 +799,7 @@ def start_job(kind, fn):
         JOB.update(id=JOB['id'] + 1, kind=kind, status='running', stage='starting', needPower=False, progress=None, error=None, hint=None, accounts=None,
                    wait=None, log=[], slotFile=None, slotIndex=None, slotCount=None, keyBusy=False, backup=[], crypto={},
                    started=time.time(), stageSince=time.time(), timings=[])
+        JOB.pop('worker', None)                 # what the user's own PS5 did, only once it did something (own_did)
         CANCEL.clear()
     t0 = time.monotonic()
 
@@ -950,7 +1096,21 @@ def garlic_health():
 def failover_state():
     """state.failover for the usage view (private): only present when a local worker is configured. How GarlicSaves is
     answering, and how many key requests the local worker has served because GarlicSaves couldn't. Counts and timings
-    only; nothing about a save or an account."""
+    only; nothing about a save or an account. With a worker of the user's own (1.56.0): how it is used ('use'), what it
+    has done since Save Garage started ('own': keys and save jobs) and the save jobs GarlicSaves' side did in its place
+    ('toGarlic', "first" only)."""
+    if OWN is not None:
+        r = RELAY['r']
+        out = {'worker': True, 'kind': 'worker', 'use': OWN_USE, 'localKeys': OWN_STATS['keys'], 'garlic': garlic_health(),
+               'host': OWN.host, 'own': dict(OWN_STATS), 'crypto': _CRYPTO_FALLBACK is not None}
+        if OWN_USE == 'first' and LOCAL_WORKER is not None:
+            out['relayKeys'] = getattr(r, 'local_keys', 0) if r else 0   # Save Garage's relay, behind GarlicSaves
+        side = _garlic_side()
+        if isinstance(side, garlic.FailoverGarlic) and side.fallback is OWN:
+            out['saveJobs'] = dict(side.failovers)         # tries it made because GarlicSaves couldn't
+        if isinstance(W, garlic.FailoverGarlic) and W.first:
+            out['toGarlic'] = dict(W.failovers)            # jobs GarlicSaves' side did because it couldn't
+        return out
     if LOCAL_WORKER is None:
         return None
     r = RELAY['r']
@@ -960,6 +1120,134 @@ def failover_state():
     if isinstance(W, garlic.FailoverGarlic):            # decrypt/encrypt/resign the worker did because GarlicSaves couldn't
         out['saveJobs'] = dict(W.failovers)
     return out
+
+
+# ---------------- the user's own jailbroken PS5 (1.56.0, GitHub #200) ----------------
+# The Sign in step's "Use my own jailbroken PS5 (GarlicTransfer helper)": the address and ports of GarlicTransfer's
+# save helper on the user's PS5, a Test connection button, and whether it is asked first. Saved in config.json as
+# "worker" (see build_backends), and used at once: the services are built again (apply_worker_setting), which is safe
+# because each job takes the services it uses when it starts and the key relay is updated in place; a change is
+# refused while a job or a decrypt runs (busy), so nothing in flight switches service half-way.
+WORKER_SETTING, WORKER_LAST = 'worker', 'workerLast'        # in config.json: the setting, and the last one switched off
+
+
+def own_setting_key(w):
+    """What identifies a worker's address: (host, key port, job port)."""
+    return (getattr(w, 'host', None), getattr(w, 'key_port', None), getattr(w, 'job_port', None))
+
+
+def worker_form(body, use=True):
+    """The worker setting the page sent, checked: {'host', 'keyPort', 'jobPort'} (and 'use' with use=True). A host must
+    be an IP address on the home network (private, link-local or loopback) or a host name, without a scheme, a path or a
+    port: Fail('worker_host', 'empty' | 'url' | 'invalid' | 'not_lan'); a port a whole number from 1 to 65535:
+    Fail('worker_port', 'keyPort' | 'jobPort')."""
+    import localworker
+    host = body.get('host')
+    host = host.strip() if isinstance(host, str) else ''
+    if not host:
+        raise Fail('worker_host', 'empty')
+    if '://' in host or '/' in host or host.lower().startswith(('http:', 'https:')):
+        raise Fail('worker_host', 'url')
+    if not localworker.valid_host(host):
+        raise Fail('worker_host', 'invalid')
+    if not localworker.lan_address(host):
+        raise Fail('worker_host', 'not_lan')
+    out = {'host': host}
+    for name, default in (('keyPort', localworker.KEY_PORT), ('jobPort', localworker.JOB_PORT)):
+        v = body.get(name, default)
+        if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 65535:
+            raise Fail('worker_port', name)
+        out[name] = v
+    if use:
+        u = body.get('use', 'first')
+        if u not in localworker.USES:
+            raise Fail('worker_use', 'first or busy')
+        out['use'] = u
+    return out
+
+
+def own_check(worker):
+    """localworker.diagnose at a worker's address (a short timeout per port; nothing is asked of either port), kept as
+    the worker's latest answer (OWN_CHECK) when it is the one in use."""
+    import localworker
+    host, kp, jp = own_setting_key(worker)
+    names = localworker.lan_names(host, jp)
+    if names is False:
+        raise Fail('worker_host', 'not_lan')
+    if names is None:
+        res = {'ok': False, 'jobs': False, 'keys': False, 'jobsWhy': 'not_found', 'keysWhy': 'not_found', 'hello': None,
+               'error': "network: no connection to the local worker's job port (address not found)"}
+    else:
+        res = localworker.diagnose(host, kp, jp)
+    if OWN is not None and own_setting_key(OWN) == (host, kp, jp):
+        with LOCK:
+            OWN_CHECK.update(result=res, at=time.monotonic(), setting=(host, kp, jp))
+    return res
+
+
+def worker_test(body):
+    """POST /api/worker/test: Test connection, for the address and ports the page has (saved or not)."""
+    import localworker
+    f = worker_form(body, use=False)
+    res = own_check(localworker.LocalWorker(f['host'], f['keyPort'], f['jobPort']))
+    return {k: res[k] for k in ('ok', 'jobs', 'keys', 'jobsWhy', 'keysWhy', 'hello')}
+
+
+def apply_worker_setting():
+    """Build the services again from config.json (build_backends) and use them, without a restart."""
+    b = build_backends()
+    with LOCK:
+        _use_backends(b)
+        OWN_CHECK.update(result=None, at=None, setting=None)
+
+
+def set_worker(body):
+    """POST /api/worker/settings: {"on": false} stops using the user's own worker (its address is kept as workerLast,
+    for the form); {"on": true, "host", "keyPort", "jobPort", "use"} saves and uses it. Refused while a job or a decrypt
+    runs (busy). Returns own_state()."""
+    on = body.get('on')
+    if not isinstance(on, bool):
+        raise ValueError('on must be true or false')
+    f = worker_form(body) if on else None
+    with LOCK:
+        if JOB['status'] == 'running' or DECRYPTS['workers'] or DECRYPTS['queue']:
+            raise Fail('busy')
+        if on:
+            save_config(remove=(WORKER_LAST,), **{WORKER_SETTING: dict({'mode': 'local'}, **f)})
+        else:
+            cur = CFG.get(WORKER_SETTING)
+            last = {k: cur[k] for k in ('host', 'keyPort', 'jobPort', 'use') if k in cur} if isinstance(cur, dict) else None
+            save_config(remove=(WORKER_SETTING,), **({WORKER_LAST: last} if last else {}))
+        apply_worker_setting()
+    log('Your own PS5: %s' % ('set, asked %s' % ('first' if f['use'] == 'first' else 'only when GarlicSaves is busy')
+                              if on else 'switched off'))
+    return own_state()
+
+
+def own_state():
+    """state.ownPs5 for the Sign in step (docs/API.md): whether the user's own worker is in use, its address, ports and
+    use (or, while off, the last ones, for the form), whether it does the save crypto too ('crypto') and so can work
+    without a GarlicSaves sign-in ('alone'), and its latest answer ('last', with 'ago' in seconds)."""
+    import localworker
+    if OWN is not None:
+        cur = CFG.get(WORKER_SETTING) or {}
+        out = {'on': True, 'host': OWN.host, 'keyPort': OWN.key_port, 'jobPort': OWN.job_port,
+               'use': localworker.use_of(cur), 'crypto': _CRYPTO_FALLBACK is not None,
+               'alone': _CRYPTO_FALLBACK is not None}
+        c = OWN_CHECK
+        out['last'] = None if c['result'] is None or c['setting'] != own_setting_key(OWN) else dict(
+            {k: c['result'][k] for k in ('ok', 'jobs', 'keys', 'jobsWhy', 'keysWhy')}, ago=int(time.monotonic() - c['at']))
+        return out
+    last = CFG.get(WORKER_LAST) if isinstance(CFG.get(WORKER_LAST), dict) else {}
+    return {'on': False, 'host': last.get('host') if isinstance(last.get('host'), str) else None,
+            'keyPort': last.get('keyPort', localworker.KEY_PORT), 'jobPort': last.get('jobPort', localworker.JOB_PORT),
+            'use': localworker.use_of(last) if last else 'first', 'crypto': None, 'alone': False, 'last': None}
+
+
+def own_alone():
+    """Whether the jobs that go through GarlicSaves can run without a sign-in: the user's own worker does the whole flow
+    (its keys and its save crypto)."""
+    return OWN is not None and _CRYPTO_FALLBACK is not None
 
 
 # ---------------- steps ----------------
@@ -3439,11 +3727,14 @@ def crypto_kw(key, op, check=None, progress=True):
         return {'check': check} if own and check is not None else {}
 
     def tell(info):
+        service = info.get('service') or 'garlic'
+        if OWN is not None and service in ('backup', 'both') and getattr(_garlic_side(), 'fallback', None) is OWN:
+            service = {'backup': 'worker', 'both': 'bothWorker'}[service]     # the user's own PS5 is GarlicSaves' fallback
         with LOCK:
             if JOB.get('status') != 'running':
                 return
             JOB.setdefault('crypto', {})[key] = {
-                'op': op, 'service': info.get('service') or 'garlic', 'status': info.get('status'),
+                'op': op, 'service': service, 'status': info.get('status'),
                 'position': info.get('position'), 'eta': info.get('eta'), 'since': since}
     kw = {}
     fn = getattr(getattr(W, op, None), '__func__', None)     # only W's own job methods take these (not a stand-in)
@@ -4645,6 +4936,7 @@ def public_state(polling=False):
         s['garlicHealth'] = garlic_health()
         s['encryptedCrypto'] = enc_crypto_ready()      # an encrypted PS5 save can be opened and exported (sign-in or worker)
         s['backupService'] = backup_state()
+        s['ownPs5'] = own_state()
         s['keyService'] = key_service_state()
         fo = failover_state()
         if fo is not None:
@@ -4718,6 +5010,17 @@ def xbox_install_keys(data):
     keys = xboxsave.parse_keys(data)
     xbox_dir().mkdir(parents=True, exist_ok=True)
     write_private(xbox_dir() / 'keys.json', xboxsave.keys_json(keys))
+    own_keys_changed()
+
+
+def own_keys_changed():
+    """The key file just came: a worker of the user's own that gave the transfer keys only can do the save crypto now
+    (an official build), so the services are built again, unless a job or a decrypt runs (then at the next start or the
+    next change of the setting)."""
+    with LOCK:
+        if OWN is None or OWN.keys is not None or JOB['status'] == 'running' or DECRYPTS['workers'] or DECRYPTS['queue']:
+            return
+        apply_worker_setting()
 
 
 def xbox_fetch_keys():
@@ -5570,7 +5873,7 @@ class H(BaseHTTPRequestHandler):
             return False
         REQUEST.loopback = client.is_loopback
         path = urlsplit(self.path).path
-        if not client.is_loopback and (path.startswith(('/api/local-', '/api/xbox-cloud/')) or path in
+        if not client.is_loopback and (path.startswith(('/api/local-', '/api/xbox-cloud/', '/api/worker/')) or path in
                 ('/api/open-history', '/api/recover-slot', '/api/offline-backups', '/api/open-backup-slot')
                 or (getattr(self, 'command', '') == 'POST' and path.startswith('/api/outfit-art'))   # writes to the data folder
                 or (STATE.get('localEdit') and path.startswith('/api/'))):
@@ -6134,6 +6437,10 @@ class H(BaseHTTPRequestHandler):
                 else:
                     save_config(**{BACKUP_SETTING: False})
                 return self._send(200, backup_state())
+            if path == '/api/worker/settings':         # the user's own jailbroken PS5 (GarlicTransfer helper), 1.56.0
+                return self._send(200, set_worker(body))
+            if path == '/api/worker/test':             # Test connection: its two ports, nothing asked of either
+                return self._send(200, worker_test(body))
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())
@@ -6184,7 +6491,7 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/pair/forget':
                 forget_pairing()
                 return self._send(200, public_state())
-            if not STATE.get('localEdit') and path in NEEDS_SIGNIN and not G.key:
+            if not STATE.get('localEdit') and path in NEEDS_SIGNIN and not G.key and not own_alone():
                 raise Fail('not_signed_in')
             if path == '/api/pair':
                 return self._send(200, {'job': start_job('pair', job_pair)})

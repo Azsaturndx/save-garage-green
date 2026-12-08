@@ -1057,8 +1057,9 @@
   const st3Pick = (name, icon = 'pair') => `<ul class="st3-pick" role="list"><li>${ic(icon)}<span data-no-i18n>${name}</span><span class="st3-pick-tag">${ic('check')}<span>Pick this</span></span></li></ul>`;
   const st3Trap = (text, kind = 'caution') => `<p class="st3-trap">${sign(kind)}<span>${text}</span></p>`;
   const st3Time = text => `<p class="st3-time">${ic('time')}<span>${text}</span></p>`;
-  // pairing, downloads, saving edits and sending go through GarlicSaves: without a sign-in the page asks for one first
-  const mustSignIn = st => !!(!st?.localEdit && st?.garlic && !st.garlic.signedIn);
+  // pairing, downloads, saving edits and sending go through GarlicSaves: without a sign-in the page asks for one first,
+  // unless the player's own jailbroken PS5 does the whole flow (state.ownPs5.alone, 1.56.0)
+  const mustSignIn = st => !!(!st?.localEdit && st?.garlic && !st.garlic.signedIn && !st.ownPs5?.alone);
 
   // views outside the steps, opened from the masthead, the footer or a Help link; the steps stay as they are under them
   const SIDE = ['credits', 'help', 'usage'];
@@ -1703,7 +1704,7 @@
   const signinKey = st => {
     const g = st.garlic || {}, s = g.signin || {};
     return [g.signedIn, g.username, g.stored, g.devKey, g.refused, s.status, s.code, s.link, s.error, s.http, S.signinFor, st.console?.host, st.paired, st.hasSession,
-      st.backupService?.available, st.backupService?.on].join(',');
+      st.backupService?.available, st.backupService?.on, ownKey(st)].join(',');
   };
 
   const jobBox = kinds => `<div data-job="${kinds}"></div>`;
@@ -2615,6 +2616,74 @@
   // it was left open (kept in this browser, S.keep)
   const advanced = (key, on, body, title = 'Advanced options') => `<details class="other-save adv" data-keep="${key}" ${on || S.keep[key] ? 'open' : ''}><summary>${ic('chevron-down')}${title}</summary><div class="adv-body">${body}</div></details>`;
 
+  // ---- the player's own jailbroken PS5 (state.ownPs5, 1.56.0, GitHub #200): GarlicTransfer's save helper on their own
+  // PS5 gives the transfer keys and, in an official build with the key file, decrypts and encrypts saves, in place of
+  // GarlicSaves' consoles. Asked first ("Use it first", GarlicSaves steps in when it fails) or only when GarlicSaves is
+  // busy. The form's values are kept across redraws (S.own); Save sends them to /api/worker/settings, Test connection
+  // to /api/worker/test (S.ownTest), and nothing changes in config.json until Save.
+  const GT_README = 'https://github.com/earthonion/GarlicTransfer#readme';
+  const OWN_WHY = {
+    not_found: 'The address wasn’t found. Check the PS5’s address.',
+    refused: 'Nothing is listening there. Start GarlicTransfer’s helper on the PS5, and check the port.',
+    timeout: 'No answer. Check the PS5 is on, not in rest mode, and on the same network as this computer.',
+    unreachable: 'This computer can’t reach that address. Check it is on the same network.',
+    closed: 'It closed the connection before the helper said hello. Check the port.',
+    no_greeting: 'Something answered, but it didn’t greet like GarlicTransfer’s helper. Check the port.',
+    not_helper: 'Something answered, but it isn’t GarlicTransfer’s helper for PS5. Check the port.',
+    bad_frame: 'Something answered, but not like GarlicTransfer’s helper. Check the port.'};
+  const OWN_FORM_ERR = {
+    empty: 'Type your PS5’s IP address. The PS5 shows it in Settings, Network, Connection Status.',
+    url: 'Type the address only, without http:// or a slash.',
+    invalid: 'That isn’t an IP address or a computer name. Type the address only, without a port.',
+    not_lan: 'That address isn’t on a home network. The helper isn’t encrypted, so Save Garage only uses it on your home network.',
+    keyPort: 'The key port must be a whole number from 1 to 65535.',
+    jobPort: 'The job port must be a whole number from 1 to 65535.'};
+  const ownKey = st => { const o = st.ownPs5 || {}, t = S.ownTest || {};
+    return [o.on, o.host, o.keyPort, o.jobPort, o.use, o.crypto, o.alone, o.last?.ok, S.own?.on, S.own?.saving, S.own?.err, S.own?.saved,
+      t.busy, t.err, JSON.stringify(t.res || null)].join('/'); };
+  function ownVals(st) {
+    const o = st.ownPs5 || {};
+    if (!S.own) S.own = {on: !!o.on, host: o.host || '', keyPort: o.keyPort || 9022, jobPort: o.jobPort || 9023, use: o.use || 'first'};
+    return S.own;
+  }
+  function ownTestLines(r) {
+    if (r.ok) return `<p class="own-ok">${ic('check-circle')}<span>Your PS5 answered on both ports. GarlicTransfer’s helper is ready.</span></p>`;
+    const hello = r.hello ? ` <span class="m" data-no-i18n>(${esc([r.hello.type, r.hello.protocol, r.hello.platform].filter(Boolean).join(', '))})</span>` : '';
+    const line = (name, ok, why, extra = '') => `<li><strong>${name}</strong> <span>${ok ? 'Answered.' : esc(OWN_WHY[why] || OWN_WHY.unreachable)}</span>${ok ? '' : extra}</li>`;
+    return `<div class="callout own-fail" role="status"><strong>Your PS5 didn’t answer as GarlicTransfer’s helper</strong>
+      <ul class="own-ports">${line('Job port', r.jobs, r.jobsWhy, hello)}${line('Key port', r.keys, r.keysWhy)}</ul></div>`;
+  }
+  function ownPanel(st) {
+    const o = st.ownPs5 || {}, v = ownVals(st), t = S.ownTest || {}, busy = running() || v.saving;
+    const on = v.on;
+    const err = v.err ? `<p class="own-err" role="alert">${esc(OWN_FORM_ERR[v.err] || ERR[v.err] || ERR.internal || v.err)}</p>` : '';
+    const state = o.on ? `<p class="own-state">${ic('check-circle')}<span>${o.use === 'first' ? 'In use: Save Garage asks your PS5 first, and GarlicSaves steps in when it fails.' : 'In use: your PS5 steps in when GarlicSaves is busy, slow or down.'}</span></p>
+      ${o.crypto ? '' : '<p class="note">This copy of Save Garage uses your PS5 for the transfer keys only, so decrypting and encrypting saves stay with GarlicSaves. With an official Save Garage download and the key file (Other platforms), your PS5 does those too.</p>'}` : '';
+    const form = !on ? '' : `<div class="own-form">
+        <div class="own-fields">
+          <label class="own-f own-host"><span>PS5 address</span><input id="own-host" class="ip" data-own="host" autocomplete="off" spellcheck="false" placeholder="192.168.1.50" value="${esc(v.host)}" ${busy ? 'disabled' : ''}></label>
+          <label class="own-f"><span>Key port</span><input id="own-key-port" type="number" min="1" max="65535" data-own="keyPort" value="${esc(String(v.keyPort))}" ${busy ? 'disabled' : ''}></label>
+          <label class="own-f"><span>Job port</span><input id="own-job-port" type="number" min="1" max="65535" data-own="jobPort" value="${esc(String(v.jobPort))}" ${busy ? 'disabled' : ''}></label>
+        </div>
+        <fieldset class="plat-how own-use"><legend>When to use it</legend>
+          <label class="opt-row"><input type="radio" name="own-use" id="own-use-first" value="first" data-own-use ${v.use === 'first' ? 'checked' : ''} ${busy ? 'disabled' : ''}><span class="opt-text"><span>Use it first</span><small>GarlicSaves steps in only when your PS5 doesn’t answer or fails.</small></span></label>
+          <label class="opt-row"><input type="radio" name="own-use" id="own-use-busy" value="busy" data-own-use ${v.use === 'busy' ? 'checked' : ''} ${busy ? 'disabled' : ''}><span class="opt-text"><span>Only when GarlicSaves is busy</span><small>GarlicSaves goes first, and your PS5 steps in when it is busy, slow or down.</small></span></label>
+        </fieldset>
+        <div class="row"><button class="btn small" type="button" data-act="own-test" ${t.busy || busy ? 'disabled aria-busy="true"' : ''}>${ic(t.busy ? 'spinner' : 'refresh')}${t.busy ? 'Testing…' : 'Test connection'}</button>
+          <button class="btn small primary" type="button" data-act="own-save" ${busy ? 'disabled' : ''}>Save</button></div>
+        ${t.err ? `<p class="own-err" role="alert">${esc(OWN_FORM_ERR[t.err] || ERR[t.err] || ERR.internal || t.err)}</p>` : ''}
+        ${t.res ? ownTestLines(t.res) : ''}
+        ${err}
+        ${v.saved && o.on ? '<p class="own-saved" role="status">Saved. It is used from now on, no restart needed.</p>' : ''}
+      </div>`;
+    return `<div class="opt own-ps5"><label class="toggle small"><input type="checkbox" role="switch" data-act="own-ps5" aria-describedby="own-ps5-help" ${on ? 'checked' : ''} ${busy ? 'disabled' : ''}><span class="track" aria-hidden="true"></span> Use my own jailbroken PS5 (GarlicTransfer helper)</label>
+        <p class="note" id="own-ps5-help">Your own PS5 works out the transfer keys, and can decrypt and encrypt saves, so GarlicSaves’ consoles have less to do. It needs GarlicTransfer’s helper running on that PS5, on the same home network as this computer.</p>
+        ${state}${form}
+        <p class="note">The helper speaks plain TCP, without encryption or a password, so use it on your home network only.</p>
+        <p class="note"><a href="${GT_README}" target="_blank" rel="noopener noreferrer">How to start the helper on your PS5 (GarlicTransfer’s README)</a></p></div>`;
+  }
+  const ownFold = st => advanced('ownPs5', !!st.ownPs5?.on, ownPanel(st), 'Use my own jailbroken PS5');
+
   // ---- signing in to GarlicSaves (state.garlic): the code to enter on GarlicSaves, the wait, the result
   function viewSignin() {
     const st = S.state, g = st.garlic || {}, s = g.signin || {};
@@ -2635,6 +2704,7 @@
           ${g.stored ? `<button class="btn" data-act="signout" ${running() ? 'disabled' : ''}>Sign out</button>` : ''}</div>
         ${g.stored ? '<p class="note">Signing out only forgets the key on this computer.</p>' : ''}
         ${st.backupService?.available ? advanced('signinAdvanced', false, backupToggle(st)) : ''}
+        ${ownFold(st)}
         ${jobBox('signin')}
       </div>`;
     }
@@ -2650,7 +2720,9 @@
       <section class="title-card st3-head">${chip}<h1>Sign in to GarlicSaves</h1>
         <p>Save Garage opens and locks your saves through GarlicSaves, which needs your own account. You do this once on this computer.</p></section>
       <div class="stack st3-body">
-        ${S.signinFor && !busy ? `<div class="callout">${esc(ERR.not_signed_in)}</div>` : ''}
+        ${S.signinFor && !busy && !st.ownPs5?.alone ? `<div class="callout">${esc(ERR.not_signed_in)}</div>` : ''}
+        ${st.ownPs5?.alone && !busy ? `<div class="callout own-alone"><div>Your own PS5 does the work, so you can carry on without signing in to GarlicSaves. Sign in too if you want GarlicSaves to step in when your PS5 can’t.</div>
+          <div class="row"><button class="btn small primary" type="button" data-act="signin-done">Continue${ic('arrow-right', 1)}</button></div></div>` : ''}
         ${err}
         ${busy ? '' : st3Ready(['This computer is connected to the internet.', 'You can open a web page on this computer or on your phone.'])}
         ${busy ? `${waiting}
@@ -2666,6 +2738,7 @@
         ${st3Trap('Keep this page open while you sign in.')}
         <div class="row st3-go"><button class="btn primary" data-act="signin">${ic('sign-in', 1)}Sign in to GarlicSaves</button></div>`}
         ${jobBox('signin')}
+        ${busy ? '' : ownFold(st)}
         <details class="other-save adv st3-fold" data-keep="signinKey" ${S.keep.signinKey ? 'open' : ''}><summary>${ic('chevron-down')}Where your sign-in is kept</summary>
           <div class="adv-body"><p class="note">GarlicSaves gives Save Garage on this computer a key of its own. Save Garage keeps it in its data folder, readable only by you, and sends it only to GarlicSaves. It never appears on this page.</p></div></details>
       </div>`;
@@ -15409,7 +15482,7 @@
     if (k && !k.ready) return k;
     const c = S.keyCheck;
     // the check adds whether GarlicSaves answers at all; the rest the state says, as it changes (a pause ending)
-    return c && c.done && c.why === 'unreachable' && Date.now() - c.at < KEYCHECK_FOR ? c : null;
+    return c && c.done && (c.why === 'unreachable' || c.why === 'worker') && Date.now() - c.at < KEYCHECK_FOR ? c : null;
   }
   function keyCheck(force) {
     const c = S.keyCheck;
@@ -15421,7 +15494,8 @@
   }
   function keyBusyCard(k, during) {
     const wait = k.seconds ? `<p data-key-wait>Save Garage asks GarlicSaves again in ${ago(k.seconds)}.</p>` : '';
-    return `<div class="callout key-busy" role="status"><div><strong>${k.why === 'unreachable' ? 'Can’t reach GarlicSaves' : 'GarlicSaves is busy right now'}</strong>
+    return `<div class="callout key-busy" role="status"><div><strong>${k.why === 'worker' ? 'Your PS5’s helper isn’t answering' : k.why === 'unreachable' ? 'Can’t reach GarlicSaves' : 'GarlicSaves is busy right now'}</strong>
+      ${k.why === 'worker' ? '<p>Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.</p>' : ''}
       ${during ? '' : '<p>Don’t delete your PS5 save yet. Try again in a few minutes.</p>'}${wait}<p>Your edits are safe in Save Garage.</p>
       ${during ? '' : `<div class="row"><button class="btn small" type="button" data-act="key-check" ${S.keyCheck?.busy ? 'disabled' : ''}>${ic('refresh')}Check again</button></div>`}</div></div>`;
   }
@@ -15748,7 +15822,17 @@
     const gline = !gh ? 'No recent activity yet.'
       : gh.state === 'limited' ? `Rate-limiting this sign-in${gh.minutes ? ` for about ${gh.minutes} min` : ''}.`
       : `${GSTATE[gh.state] || gh.state}${gh.seconds != null ? ` — last ${gh.kind === 'keys' ? 'keys' : 'job'} took ${gh.seconds}s` : ''}.`;
+    const own = fo?.own;
     const foBlock = !fo ? `<p class="detail">No personal worker is set on this install, so the decryption service does everything.</p>`
+      : own ? `<div class="panel"><h2 class="h3">Your PS5</h2>
+          <dl class="kv"><dt>Address</dt><dd data-no-i18n>${esc(fo.host || 'set')}</dd>
+            <dt>Asked</dt><dd>${fo.use === 'first' ? 'First, before GarlicSaves' : 'When GarlicSaves is busy'}</dd>
+            <dt>Keys it has served</dt><dd>${nf.format(own.keys || 0)}</dd>
+            <dt>Saves it decrypted</dt><dd>${nf.format(own.decrypt || 0)}</dd>
+            <dt>Saves it encrypted</dt><dd>${nf.format((own.encrypt || 0) + (own.resign || 0))}</dd>
+            ${fo.toGarlic ? `<dt>Jobs GarlicSaves did in its place</dt><dd>${nf.format(Object.values(fo.toGarlic).reduce((a, b) => a + b, 0))}</dd>` : ''}
+            <dt>Decryption service now</dt><dd>${esc(gline)}</dd></dl>
+          ${fo.crypto ? '' : '<p class="detail">Your PS5 gives the transfer keys only, so decrypting and encrypting saves stay with GarlicSaves.</p>'}</div>`
       : `<div class="panel"><h2 class="h3">Your worker</h2>
           <dl class="kv"><dt>Worker</dt><dd data-no-i18n>${esc(fo.host || 'set')}</dd>
             <dt>Keys it has served</dt><dd>${nf.format(fo.localKeys || 0)}</dd>
@@ -16699,7 +16783,7 @@
             ${job.kind === 'upload' && ['waiting_console', 'console_connected'].includes(job.stage) && !noFiles ? `<div class="callout"><strong>${NO_POWER}</strong>
               <div>${NO_POWER_WHY}</div><div class="row">${helpLink('send', 'no-power', 'More help')}</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
-            ${backupNote(job)}
+            ${backupNote(job)}${workerNote(job)}
             ${job.kind === 'upload' && job.keyBusy && !noFiles ? `<div class="callout"><div>GarlicSaves’ key service is slow or busy right now, so the PS5 may give up and show NW-102254-4. Nothing is wrong with your PS5 or Save Garage.</div>
               <div>Keep this page open, wait a few minutes, then pick Save Garage on the PS5 again. Show details lists each try.</div></div>` : ''}
             ${['waiting_receipts', 'waiting_console', 'pair_waiting_console', 'connecting', 'key_retry', 'key_rate_wait', 'need_power', 'choose_account'].includes(job.stage) ? '<div class="row"><button class="link" data-act="cancel">Cancel</button></div>' : ''}
@@ -16707,7 +16791,7 @@
         } else if (job.status === 'error') {
           html = jobProblem({...job.error, slot: job.error?.slot || job.slotFile, log: job.log || []}, job.kind, 'job|' + (job.id ?? '') + '|' + (job.error?.code || ''));
         } else if (job.status === 'done') {
-          html = `<div class="job ok"><div class="stage">${esc(stage)}</div>${backupNote(job)}</div>`;
+          html = `<div class="job ok"><div class="stage">${esc(stage)}</div>${backupNote(job)}${workerNote(job)}</div>`;
         }
       }
       if (box.dataset.html !== html) {           // only real changes: the page translates what it shows, and keeps focus
@@ -16758,12 +16842,13 @@
     const rows = list.map(([key, c]) => {
       const slot = list.length > 1 ? slotOf(key) : null;
       const who = c.service === 'backup' ? 'Save Garage’s backup service is working on it'
+        : c.service === 'worker' ? 'Your PS5 is working on it'
         : c.status === 'sending' ? 'Sending it to GarlicSaves'
         : c.status === 'running' || c.status === 'done' ? 'GarlicSaves is working on it'
         : 'Waiting in GarlicSaves’ queue';
-      const where = c.service === 'backup' ? '' : c.position != null ? `Number ${c.position} in the queue`
+      const where = c.service === 'backup' || c.service === 'worker' ? '' : c.position != null ? `Number ${c.position} in the queue`
         : c.eta != null ? `About ${ago(c.eta)} to go` : '';
-      return `<div class="detail crypto">${slot ? `${slotTag(slot)} ` : ''}<span>${esc(who)}</span>${where ? ` · <span>${esc(where)}</span>` : ''} · <span class="m">${esc(ago(c.elapsed || 0))}</span>${c.service === 'both' ? `<div><strong>Trying the backup service</strong> <span>The first good result is used.</span></div>` : ''}</div>`;
+      return `<div class="detail crypto">${slot ? `${slotTag(slot)} ` : ''}<span>${esc(who)}</span>${where ? ` · <span>${esc(where)}</span>` : ''} · <span class="m">${esc(ago(c.elapsed || 0))}</span>${c.service === 'both' ? `<div><strong>Trying the backup service</strong> <span>The first good result is used.</span></div>` : ''}${c.service === 'bothWorker' ? `<div><strong>Trying your PS5 too</strong> <span>The first good result is used.</span></div>` : ''}</div>`;
     }).join('');
     return `${rows}<div class="row"><button class="link" data-act="cancel">Cancel</button></div>`;
   }
@@ -16779,6 +16864,8 @@
   };
   // a step Save Garage's backup service did because GarlicSaves couldn't (state.job.backup); Show details names it
   const backupNote = job => (job.backup || []).length ? `<div class="callout backup-used"><div>GarlicSaves couldn’t do a step of this job in time, so Save Garage’s backup service at savegarage.dev did it. The save was processed in memory there and not stored.</div></div>` : '';
+  // what the player's own PS5 did in this job (state.job.worker, 1.56.0): the transfer keys, a decrypt, an encrypt or a re-sign
+  const workerNote = job => (job.worker || []).length ? `<p class="own-did">${ic('console')}<span>Your own PS5 did part of this job. Show details says which steps.</span></p>` : '';
   // tabindex: a long log scrolls inside its box, so the keyboard can scroll it too
   // Show details: what a job wrote, behind a summary drawn as a small button (styles.css details.log), so it is found
   // under an error without hunting for it (Discord, 1.51.0)
@@ -17223,6 +17310,32 @@
       const on = b.checked;
       api('/api/backup/settings', {on}).then(v => { if (S.state) S.state.backupService = v; })
         .catch(e => { b.checked = !on; problemToast(e, {title: PB_SETTING}); }).finally(() => { S.mainKey = ''; renderMain(); });
+      return;
+    }
+    // the player's own jailbroken PS5 (ownPanel): switched on here, saved with Save; switched off at once when it was saved
+    if (a === 'own-ps5' || a === 'own-test' || a === 'own-save') {
+      const v = ownVals(S.state || {}), num = x => (/^\s*\d{1,5}\s*$/.test(String(x)) ? Number(x) : x);
+      const code = e => (['worker_host', 'worker_port'].includes(e.code) && e.detail ? e.detail : e.code || 'internal');
+      const redraw = () => { S.mainKey = ''; renderRoute(); renderMain(); };
+      const form = () => ({host: String(v.host || '').trim(), keyPort: num(v.keyPort), jobPort: num(v.jobPort)});
+      if (a === 'own-ps5' && b.checked) { v.on = true; v.err = null; v.saved = false; redraw(); $('#own-host')?.focus(); return; }
+      if (a === 'own-ps5') {
+        if (!S.state?.ownPs5?.on) { v.on = false; S.ownTest = null; redraw(); return; }
+        v.saving = true; redraw();
+        api('/api/worker/settings', {on: false}).then(o => { if (S.state) S.state.ownPs5 = o; v.on = false; v.err = null; v.saved = false; S.ownTest = null; })
+          .catch(e => { v.err = code(e); }).finally(() => { v.saving = false; redraw(); });
+        return;
+      }
+      if (a === 'own-test') {
+        S.ownTest = {busy: true}; redraw();
+        api('/api/worker/test', form()).then(r => { S.ownTest = {res: r}; }).catch(e => { S.ownTest = {err: code(e)}; })
+          .finally(() => { redraw(); $('[data-act="own-test"]')?.focus({preventScroll: true}); });
+        return;
+      }
+      v.saving = true; v.err = null; v.saved = false; redraw();
+      api('/api/worker/settings', {on: true, ...form(), use: v.use === 'busy' ? 'busy' : 'first'})
+        .then(o => { if (S.state) S.state.ownPs5 = o; v.saved = true; S.ownTest = null; }).catch(e => { v.err = code(e); })
+        .finally(() => { v.saving = false; redraw(); $('[data-act="own-save"]')?.focus({preventScroll: true}); });
       return;
     }
     if (a === 'update-auto') {                  // saved in data/config.json as autoUpdate
@@ -18449,6 +18562,7 @@
 
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.dataset?.own && S.own) { S.own[el.dataset.own] = el.value; S.own.err = null; return; }   // the own PS5 form (ownPanel)
     if (el.hasAttribute('data-flamingo-q')) { filterFlamingos(el); return; }
     if (el.hasAttribute('data-cp3-q')) { const host = el.closest('[data-cp3-cat]'); if (host) { cp3View(host.dataset.cp3File, host.dataset.cp3Cat).q = el.value; cp3Filter(host); } return; }
     if (el.dataset.osh === 'code') OSH.text = el.value;         // Import a shared outfit: kept across redraws, read by Read the code
@@ -18540,6 +18654,7 @@
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.hasAttribute('data-own-use') && S.own) { S.own.use = el.value; return; }        // the own PS5 form's choice
     if (el.hasAttribute('data-flamingo-state')) { filterFlamingos(el); return; }
     if (el.hasAttribute('data-fw-public')) {        // Pair step: the rules cover Public networks too (off by default)
       FW.publicToo = el.checked; const box = $('[data-fw-check]');

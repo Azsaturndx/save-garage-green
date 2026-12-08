@@ -151,7 +151,8 @@ the compendium, and unlocked every outfit for both characters. Click any shot to
   [Vehicles](#vehicles) · [Other platforms](#other-platforms-experimental) · [Before you start](#before-you-start) ·
   [How to use it](#how-to-use-it)
 - **Privacy and updates:** [What leaves your computer](#what-leaves-your-computer) ·
-  [Signing in to GarlicSaves](#signing-in-to-garlicsaves) · [Updates](#updates)
+  [Signing in to GarlicSaves](#signing-in-to-garlicsaves) · [Use your own jailbroken PS5](#use-your-own-jailbroken-ps5) ·
+  [Updates](#updates)
 - **Help:** [Good to know](#good-to-know) · [Troubleshooting](#troubleshooting) · [Linux notes](#linux-notes) ·
   [Run from source](#run-from-source)
 - **Project:** [Related](#related) · [Community](#community) · [Support, contributing and citing](#support-contributing-and-citing) ·
@@ -630,6 +631,66 @@ takes `"garlicSaves"` out of `config.json`); it doesn't tell GarlicSaves. To use
 expired), the download, edit or send stops with "GarlicSaves refused your sign-in", the top of the page says "GarlicSaves
 sign-in refused", and a **Sign in again** button gets you a new key.
 
+## Use your own jailbroken PS5
+
+From 1.56.0 ([#200](https://github.com/NotHGM/save-garage/issues/200)), if you have a jailbroken PS5 of your own,
+Save Garage can use it for the work GarlicSaves' worker consoles do: the transfer keys for pairing, downloading and
+sending back, and decrypting and encrypting your saves. That eases GarlicSaves, and your saves don't leave your home
+network for those steps. It works through the save helper of earthonion's
+[GarlicTransfer](https://github.com/earthonion/GarlicTransfer), which runs on that PS5; Save Garage only connects to it
+(`engine/localworker.py`, written from GarlicTransfer's own client).
+
+**What you need.**
+- A jailbroken PS5 running GarlicTransfer's helper. How to start it is in
+  [GarlicTransfer's README](https://github.com/earthonion/GarlicTransfer#readme); Save Garage doesn't do that part.
+  It can be the PS5 you play on or another one.
+- That PS5 on the same home network as this computer. The helper listens on two ports, 9022 for the keys and 9023 for
+  save jobs, and speaks plain TCP without encryption or a password, so it is for your home network only. Save Garage
+  takes a private address (like 192.168.x.x or 10.x.x.x) or a computer name that stands for one, and nothing else.
+- For decrypting and encrypting too: an official Save Garage download and the key file (Other platforms, Download
+  the key file). Your PS5 does the part only a PS5 can do (opening and sealing the save), and Save Garage does the
+  rest on this computer with those keys. Without them, your PS5 gives the transfer keys only, and GarlicSaves still
+  decrypts and encrypts.
+
+**Steps.**
+1. Start GarlicTransfer's helper on the PS5 and note the PS5's IP address (Settings, Network, Connection Status).
+2. In Save Garage, go to the Sign in step and open **Use my own jailbroken PS5**. Switch on **Use my own jailbroken PS5
+   (GarlicTransfer helper)** and type the address. Leave the ports at 9022 and 9023 unless you changed them in the
+   helper.
+3. Pick **Use it first** (your PS5 does the work, and GarlicSaves steps in only when it doesn't answer or fails) or
+   **Only when GarlicSaves is busy** (GarlicSaves goes first, and your PS5 steps in when GarlicSaves is busy, slow or
+   down).
+4. Click **Test connection**. It connects to both ports for a few seconds and says what answered: the job port must
+   greet as GarlicTransfer's helper for PS5, and the key port must take the connection. Nothing is asked of either.
+   If something fails it says what, for example nothing listening there, no answer, or something else on that port.
+5. Click **Save**. It is saved in `config.json` and used from the next step on, without a restart (it can't be changed
+   while a download, an edit or a send runs).
+
+With **Use it first** and the key file in place, you don't need a GarlicSaves sign-in at all: the Sign in step says you
+can carry on without one. Sign in anyway if you want GarlicSaves to step in when your PS5 can't.
+
+**Who does what.** With Use it first: your PS5, then GarlicSaves, then Save Garage's backup service (only while its
+switch is on). With Only when GarlicSaves is busy: GarlicSaves, then your PS5, as before 1.56.0; the backup service
+isn't used. While a save job runs, the page says "Your PS5 is working on it"; afterwards it says when your PS5 did part
+of the job, and Show details lists each step ("Your PS5: decrypt finished", "Key service: your PS5 answered in 0.4 s",
+or why your PS5 couldn't and GarlicSaves did it). Before the delete step of a send-back, Save Garage checks your PS5's
+helper first: when it answers, the send-back goes ahead even while GarlicSaves is busy.
+
+**Limits.**
+- Not tested on a PS5 through the app yet. The helper's protocol is GarlicTransfer's `garlic-local-v1` as of its
+  release 0.4.15; a later helper that changes it is refused at the greeting rather than half used.
+- Home network only: no internet addresses, no URLs, no port forwarding. A VPN that gives the PS5 a private address
+  works only if this computer can reach it directly.
+- The PS5 has to stay on (not in rest mode) and keep the helper running while Save Garage uses it. A send-back still
+  needs the PS5 you play on to use Data Transfer as usual.
+- A job the helper is running can't be called back: Cancel stops Save Garage waiting for it, and what it sends back
+  afterwards is thrown away.
+- Switching it off (the same switch) goes back to GarlicSaves at once; the address is kept for next time.
+
+The setting is kept in `config.json` as
+`"worker": {"mode": "local", "host": "192.168.1.50", "keyPort": 9022, "jobPort": 9023, "use": "first"}`. A setting
+written by hand before 1.56.0, without `"use"`, keeps working as Only when GarlicSaves is busy.
+
 ## Updates
 
 From version 1.30.0, Save Garage keeps itself up to date. When it starts, and every 6 hours while it runs, it asks
@@ -958,7 +1019,7 @@ Everyone's welcome — **[discord.gg/7EMQKtMX48](https://discord.gg/7EMQKtMX48)*
 | Project | By | Licence | What Save Garage uses |
 |---|---|---|---|
 | **[gta6-save-editor](https://github.com/CoreyLyu76/gta6-save-editor)** | [CoreyLyu76](https://github.com/CoreyLyu76) | GPL-3.0 | Save Garage started from it: the local service, the money editor and the GarlicSaves client. |
-| **[GarlicTransfer](https://github.com/earthonion/GarlicTransfer)** | [earthonion](https://github.com/earthonion) | GPL-3.0 | Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does. |
+| **[GarlicTransfer](https://github.com/earthonion/GarlicTransfer)** | [earthonion](https://github.com/earthonion) | GPL-3.0 | Save Garage uses its PS5 Data Transfer code, signs in to GarlicSaves the way it does, and talks to its save helper on your own jailbroken PS5 the way its local worker client does. |
 | **[GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker)** | [EizoVoid](https://github.com/Eizovoid) | GPL-3.0 | Save Garage unlocks the 61 story cheats with its list of where the save keeps each one. |
 | **[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory)** | [Noamb15](https://github.com/Noamb15) | MIT | Save Garage reads and writes the game's save container with code ported from it, for saves from an Xbox, VIctory and Whiplash. |
 
