@@ -6778,5 +6778,6 @@
 "Trying your PS5 too": "PS5로도 시도하는 중",
 "Your own PS5 did part of this job. Show details says which steps.": "이 작업의 일부는 내 PS5가 처리했어요. 어떤 단계인지는 자세히 보기에서 볼 수 있어요.",
 "Your PS5’s helper isn’t answering": "PS5의 헬퍼가 응답하지 않아요",
-"Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.": "GarlicTransfer 헬퍼가 PS5에서 아직 실행 중인지 확인하거나, GarlicSaves에 로그인해서 대신 처리할 수 있게 하세요."
+"Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.": "GarlicTransfer 헬퍼가 PS5에서 아직 실행 중인지 확인하거나, GarlicSaves에 로그인해서 대신 처리할 수 있게 하세요.",
+"On the map: a parked car shows a personal-vehicle blip only while it is your active personal vehicle, and the game does not make a police or emergency vehicle one. So an added police car can arrive, drive and appear in ScooterBrothers but still not show on the map, even registered to a character. It is written as your owned car; this is a limit of the game, not something the save sets. It is not the tracker: the car goes in with no tracker.": "지도에서: 주차된 차는 그것이 현재 활성화된 개인 차량일 때만 개인 차량 표시를 보여주며, 게임은 경찰차나 긴급 차량을 개인 차량으로 만들지 않습니다. 그래서 추가한 경찰차는 도착해서 운전할 수 있고 ScooterBrothers에도 나타나지만, 캐릭터에게 등록되어 있어도 지도에는 표시되지 않습니다. 그것은 당신이 소유한 차로 기록됩니다. 이는 게임의 한계이며 세이브가 설정하는 것이 아닙니다. 이것은 추적기가 아닙니다. 차는 추적기 없이 추가됩니다."
 }

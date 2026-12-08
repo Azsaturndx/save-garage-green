@@ -6781,5 +6781,6 @@
 "Trying your PS5 too": "也在尝试你的 PS5",
 "Your own PS5 did part of this job. Show details says which steps.": "这项任务的一部分由你自己的 PS5 完成。显示详情会列出是哪些步骤。",
 "Your PS5’s helper isn’t answering": "你的 PS5 上的助手没有响应",
-"Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.": "请检查 GarlicTransfer 的助手是否仍在你的 PS5 上运行，或者登录 GarlicSaves 以便它接手。"
+"Check GarlicTransfer’s helper is still running on your PS5, or sign in to GarlicSaves so it can step in.": "请检查 GarlicTransfer 的助手是否仍在你的 PS5 上运行，或者登录 GarlicSaves 以便它接手。",
+"On the map: a parked car shows a personal-vehicle blip only while it is your active personal vehicle, and the game does not make a police or emergency vehicle one. So an added police car can arrive, drive and appear in ScooterBrothers but still not show on the map, even registered to a character. It is written as your owned car; this is a limit of the game, not something the save sets. It is not the tracker: the car goes in with no tracker.": "在地图上：停放的车只有在它是你当前的个人车辆时才会显示个人车辆标记，而游戏不会把警车或紧急车辆变成个人车辆。所以添加的警车可以到达、驾驶并出现在 ScooterBrothers 中，但即便登记在某个角色名下，仍然不会显示在地图上。它会被写入为你拥有的车；这是游戏的限制，而不是存档所设定的。这不是追踪器：这辆车添加时没有追踪器。"
 }
