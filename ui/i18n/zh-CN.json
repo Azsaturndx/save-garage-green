@@ -6794,5 +6794,13 @@
 "Everything else in your 7952987A folder stays as it is.": "你的 7952987A 文件夹中的其他内容保持不变。",
 "A save from a PC port of the Xbox build": "来自 Xbox 版本 PC 移植版的存档",
 "Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "Save Garage 可以打开来自 Xbox 版本 PC 移植版的存档。把它指向该移植版 GTA VI 的数据文件夹，也就是名为 7952987A 的那个，或指向其中的存档文件，然后像编辑 Xbox 存档一样编辑它。",
-"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "在放回编辑后的存档之前，请保留一份 7952987A 文件夹的副本。这是实验性功能，尚未在真实的移植版上试验过。"
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "在放回编辑后的存档之前，请保留一份 7952987A 文件夹的副本。这是实验性功能，尚未在真实的移植版上试验过。",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage 由 HGM 制作和维护，还有提交 pull request 的贡献者一起参与。",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "对一个很小的团队来说，这是很大的工作量，是捐赠让它得以持续并保持免费。",
+"If it helped you, a tip keeps it going.": "如果它帮到了你，一点打赏就能让它继续下去。",
+"Or enter another amount": "或输入其他金额",
+"Amount in pounds": "以英镑为单位的金额",
+"Tip": "打赏",
+"Enter an amount between £{0} and £{1}.": "请输入 £{0} 到 £{1} 之间的金额。",
+"Dismiss": "关闭"
 }

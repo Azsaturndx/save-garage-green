@@ -6791,5 +6791,13 @@
 "Everything else in your 7952987A folder stays as it is.": "يبقى كل شيء آخر في مجلد 7952987A كما هو.",
 "A save from a PC port of the Xbox build": "حفظ من منفذ حاسوبي لإصدار Xbox",
 "Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "يمكن لـ Save Garage فتح حفظ من منفذ حاسوبي لإصدار Xbox. وجّهه إلى مجلد بيانات GTA VI الخاص بالمنفذ، وهو المجلد المسمى 7952987A، أو إلى ملف الحفظ الموجود بداخله، وعدّله مثل حفظ Xbox.",
-"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "احتفظ بنسخة من مجلد 7952987A قبل أن تعيد حفظًا معدّلًا. هذه الميزة تجريبية ولم تُجرَّب بعد على منفذ حقيقي."
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "احتفظ بنسخة من مجلد 7952987A قبل أن تعيد حفظًا معدّلًا. هذه الميزة تجريبية ولم تُجرَّب بعد على منفذ حقيقي.",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "يتم تطوير Save Garage وتشغيله بواسطة HGM، مع المساهمين الذين يفتحون طلبات السحب (pull requests).",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "إنه عمل كبير بالنسبة لفريق صغير جدًا، والتبرعات هي ما تبقيه مستمرًا ومجانيًا.",
+"If it helped you, a tip keeps it going.": "إذا ساعدك، فإن إكرامية بسيطة تساعد على استمراره.",
+"Or enter another amount": "أو أدخل مبلغًا آخر",
+"Amount in pounds": "المبلغ بالجنيه الإسترليني",
+"Tip": "إكرامية",
+"Enter an amount between £{0} and £{1}.": "أدخل مبلغًا بين £{0} و£{1}.",
+"Dismiss": "إغلاق"
 }

@@ -6791,5 +6791,13 @@
 "Everything else in your 7952987A folder stays as it is.": "Cała reszta w folderze 7952987A pozostaje bez zmian.",
 "A save from a PC port of the Xbox build": "Zapis z portu PC wersji Xbox",
 "Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "Save Garage może otworzyć zapis z portu PC wersji Xbox. Wskaż mu folder danych GTA VI danego portu, ten o nazwie 7952987A, albo plik zapisu w jego wnętrzu, i edytuj go jak zapis z Xbox.",
-"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "Zachowaj kopię folderu 7952987A, zanim wstawisz z powrotem edytowany zapis. To funkcja eksperymentalna i nie była jeszcze wypróbowana na prawdziwym porcie."
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "Zachowaj kopię folderu 7952987A, zanim wstawisz z powrotem edytowany zapis. To funkcja eksperymentalna i nie była jeszcze wypróbowana na prawdziwym porcie.",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage jest tworzony i prowadzony przez HGM, razem z osobami, które zgłaszają pull requesty.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "To mnóstwo pracy dla bardzo małego zespołu, a to darowizny sprawiają, że działa dalej i pozostaje darmowy.",
+"If it helped you, a tip keeps it going.": "Jeśli ci pomógł, napiwek pomaga utrzymać go przy życiu.",
+"Or enter another amount": "Albo wpisz inną kwotę",
+"Amount in pounds": "Kwota w funtach",
+"Tip": "Napiwek",
+"Enter an amount between £{0} and £{1}.": "Wpisz kwotę od £{0} do £{1}.",
+"Dismiss": "Zamknij"
 }

@@ -6791,5 +6791,13 @@
 "Everything else in your 7952987A folder stays as it is.": "7952987A 폴더의 나머지는 모두 그대로 유지됩니다.",
 "A save from a PC port of the Xbox build": "Xbox 빌드의 PC 이식판에서 온 세이브",
 "Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "Save Garage는 Xbox 빌드의 PC 이식판에서 온 세이브를 열 수 있습니다. 이식판의 GTA VI 데이터 폴더, 즉 7952987A라는 이름의 폴더나 그 안의 세이브 파일을 지정한 다음, Xbox 세이브처럼 편집하세요.",
-"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "편집한 세이브를 되돌려 놓기 전에 7952987A 폴더의 사본을 보관해 두세요. 이 기능은 실험적이며 아직 실제 이식판에서 시험해 보지 않았습니다."
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "편집한 세이브를 되돌려 놓기 전에 7952987A 폴더의 사본을 보관해 두세요. 이 기능은 실험적이며 아직 실제 이식판에서 시험해 보지 않았습니다.",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage는 HGM이 풀 리퀘스트를 보내 주는 기여자들과 함께 만들고 운영합니다.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "아주 작은 팀에게는 많은 작업이며, 후원 덕분에 무료로 계속 유지됩니다.",
+"If it helped you, a tip keeps it going.": "도움이 되었다면 작은 후원이 운영에 큰 힘이 됩니다.",
+"Or enter another amount": "또는 다른 금액 입력",
+"Amount in pounds": "파운드 단위 금액",
+"Tip": "후원",
+"Enter an amount between £{0} and £{1}.": "£{0}에서 £{1} 사이의 금액을 입력하세요.",
+"Dismiss": "닫기"
 }

@@ -3121,6 +3121,20 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 .support-card { display: grid; gap: var(--sg-space-4); }
 .support-card .support-head { align-items: flex-start; }
 .support-text { display: grid; gap: .3rem; min-width: 0; }
+/* the custom amount: a short box with a leading £, and a hint shown only when what was typed isn't a usable amount */
+.tip-custom { display: grid; gap: var(--sg-space-2); }
+.tip-custom-lbl { font-size: var(--sg-text-label); font-weight: 600; letter-spacing: var(--sg-tracking-label); color: var(--sg-text-2); }
+.tip-custom-row { display: flex; align-items: center; gap: var(--sg-space-2); flex-wrap: wrap; }
+.tip-custom-cur { color: var(--sg-text-2); font-variant-numeric: tabular-nums; }
+.tip-custom-in { width: 7rem; }
+.tip-custom-in[aria-invalid="true"] { border-color: var(--sg-sign-red-text); }
+.tip-custom-err { color: var(--sg-sign-red-text); font-size: var(--sg-text-small); }
+/* the occasional, dismissible line on the Edit home: quiet, nothing lit, and it blocks nothing */
+.support-nudge { display: flex; align-items: center; gap: var(--sg-space-3); flex-wrap: wrap; margin-block-end: var(--sg-space-4); padding: var(--sg-space-3) var(--sg-space-4); border: 1px solid var(--sg-line); border-radius: var(--sg-radius-lg); background: var(--sg-surface-2); }
+.support-nudge .porthole.heart { flex: none; width: 2.25rem; height: 2.25rem; }
+.support-nudge-text { margin: 0; flex: 1 1 16rem; min-width: 0; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.support-nudge-text strong { color: var(--sg-text-1); }
+.support-nudge-x { flex: none; }
 @media (max-width: 600px) {
   #help-pill { inset-inline-end: calc(2rem + var(--sg-space-2)); }   /* Help beside the heart, in the corner by the wordmark */
   #support-pill { width: 2rem; padding: 0; justify-content: center; }   /* the heart alone; its name stays for screen readers */

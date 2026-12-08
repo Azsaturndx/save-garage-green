@@ -6791,5 +6791,13 @@
 "Everything else in your 7952987A folder stays as it is.": "Alles andere in deinem 7952987A-Ordner bleibt, wie es ist.",
 "A save from a PC port of the Xbox build": "Ein Spielstand von einer PC-Portierung der Xbox-Version",
 "Save Garage can open a save from a PC port of the Xbox build. Point it at the port’s data folder for GTA VI, the one named 7952987A, or at the save file inside it, and edit it like an Xbox save.": "Save Garage kann einen Spielstand von einer PC-Portierung der Xbox-Version öffnen. Zeige auf den Datenordner der Portierung für GTA VI, den mit dem Namen 7952987A, oder auf die Speicherdatei darin, und bearbeite sie wie einen Xbox-Spielstand.",
-"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "Bewahre eine Kopie deines 7952987A-Ordners auf, bevor du einen bearbeiteten Spielstand zurückspielst. Das ist experimentell und wurde noch nicht an einer echten Portierung erprobt."
+"Keep a copy of your 7952987A folder before you put an edited save back. This is experimental and has not been tried on a real port yet.": "Bewahre eine Kopie deines 7952987A-Ordners auf, bevor du einen bearbeiteten Spielstand zurückspielst. Das ist experimentell und wurde noch nicht an einer echten Portierung erprobt.",
+"Save Garage is made and run by HGM, with the contributors who open pull requests.": "Save Garage wird von HGM entwickelt und betrieben, zusammen mit den Mitwirkenden, die Pull Requests einreichen.",
+"It is a lot of work for a very small team, and donations are what keep it going and free.": "Das ist viel Arbeit für ein sehr kleines Team, und Spenden sind es, die es am Laufen und kostenlos halten.",
+"If it helped you, a tip keeps it going.": "Wenn es dir geholfen hat, hält ein Trinkgeld es am Laufen.",
+"Or enter another amount": "Oder gib einen anderen Betrag ein",
+"Amount in pounds": "Betrag in Pfund",
+"Tip": "Trinkgeld",
+"Enter an amount between £{0} and £{1}.": "Gib einen Betrag zwischen £{0} und £{1} ein.",
+"Dismiss": "Schließen"
 }

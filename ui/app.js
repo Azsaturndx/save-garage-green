@@ -3109,7 +3109,7 @@
     const pct = overallOf(s);
     const status = {money: (() => { const bank = (s.items || []).find(x => x.kind === 'bank'); return bank ? `<span>Bank</span> <span class="cash fig">$${nf.format(bank.value)}</span>` : ''; })(),
       complete: pct != null ? `<span class="fig">${esc(`${nf2.format(pct)}% complete`)}</span>` : ''};
-    return `<section class="hub" aria-labelledby="hub-h"><h2 class="hub-h" id="hub-h">What do you want to change?</h2>
+    return `${supportNudge()}<section class="hub" aria-labelledby="hub-h"><h2 class="hub-h" id="hub-h">What do you want to change?</h2>
       <ul class="hub-grid" role="list">${TASKS.map(([id, title, line, icon, tab, sub, counts]) => `
         <li><button type="button" class="task${id === 'fix' ? ' is-fix' : ''}" data-act="tab" data-tab="${tab}"${sub ? ` data-sub="${sub}"` : ''} id="task-${id}" aria-describedby="task-${id}-d">
           <span class="task-ic" aria-hidden="true">${ic(icon)}</span>
@@ -15832,7 +15832,7 @@
           + (S.models3d?.error ? `<p class="note m3d-fail">${m3dFailNote('m3d-fail-line')}</p>` : '')]]],
     ['support', 'Supporting Save Garage', 'heart', 0, [
       ['tips', 'How can I support Save Garage?',
-        para('Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on a PS5.',
+        para('Save Garage is made and run by HGM, with the contributors who open pull requests. It is a lot of work for a very small team, and donations are what keep it going and free.',
           'To leave a tip, click Support at the top of the page or the button below. Each choice opens savegarage.dev in your browser.')
         + `<div class="row"><button class="btn small" type="button" data-act="support" aria-haspopup="dialog">${ic('heart')}Support Save Garage</button></div>`
         + para('Tipping is up to you, and every feature stays free. Reporting a problem or telling a friend about Save Garage helps too.')]]]];
@@ -16236,7 +16236,8 @@
   // send-back this page saw succeed, the dialog asks, not while a job runs. It keeps a little in this browser's
   // localStorage, as the language is kept (save-garage-support: {"since": first seen, "asked": the version last seen}).
   const SUPPORT_URL = 'https://savegarage.dev/support';
-  const TIPS = [1, 5, 10];                         // the website’s ?a= amounts, in pounds: "£5" in every language
+  const TIPS = [1, 3, 5, 10, 20];                  // the website’s ?a= amounts, in pounds: "£5" in every language
+  const TIP_MIN = 1, TIP_MAX = 1000;               // the typed custom amount’s bounds, in pounds
   const SUPPORT_KEY = 'save-garage-support';
   const SUPPORT_WAIT = 3800;                       // after a send-back: the "Save delivered" moment (2.6 s), then a breath
   // what it remembers, or null where this browser keeps nothing (then it never asks)
@@ -16265,16 +16266,35 @@
 
   const heartMark = `<span class="porthole heart" aria-hidden="true">${ic('heart')}</span>`;
   const LINK_OUT = 'target="_blank" rel="noopener noreferrer"';   // a new window: the player's browser
-  // the tip choices, each a link to the website: £1, £5 and £10, and another amount (id: the label's)
+  // the tip choices: the set amounts (£1 to £20), each a link to the website, and a box to type another amount (checked
+  // here, then the same website, where Stripe takes the amount). id keeps the label and the box unique when two jars
+  // show at once (the Done card and the dialog).
   const tipChoices = id => `<div class="tip-pick"><p class="tip-label" id="${id}">Leave a tip</p>
-      <div class="tips" role="group" aria-labelledby="${id}">${TIPS.map(a => `<a class="btn small tip" href="${SUPPORT_URL}?a=${a}" ${LINK_OUT} data-act="tip" data-value="${a}"><span data-no-i18n>£${a}</span></a>`).join('')}<a class="btn small tip" href="${SUPPORT_URL}" ${LINK_OUT} data-act="tip" data-value="other">Another amount</a></div>
+      <div class="tips" role="group" aria-labelledby="${id}">${TIPS.map(a => `<a class="btn small tip" href="${SUPPORT_URL}?a=${a}" ${LINK_OUT} data-act="tip" data-value="${a}"><span data-no-i18n>£${a}</span></a>`).join('')}</div>
+      <div class="tip-custom">
+        <label class="tip-custom-lbl" for="${id}-amt">Or enter another amount</label>
+        <div class="tip-custom-row">
+          <span class="tip-custom-cur" aria-hidden="true" data-no-i18n>£</span>
+          <input class="tip-custom-in ip" id="${id}-amt" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount in pounds">
+          <button class="btn small tip" type="button" data-act="tip-custom">Tip</button>
+        </div>
+        <p class="tip-custom-err" role="alert" hidden>Enter an amount between £${TIP_MIN} and £${TIP_MAX}.</p>
+      </div>
       <p class="note">Each choice opens savegarage.dev in your browser.</p></div>`;
-  const SUPPORT_LEAD = 'Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on a PS5.';
+  const SUPPORT_LEAD = 'Save Garage is made and run by HGM, with the contributors who open pull requests. It is a lot of work for a very small team, and donations are what keep it going and free.';
   // the Done screen's card, under the success message: quiet (no primary button, nothing lit), and it blocks nothing
   const supportCard = () => `<section class="panel support-card" aria-labelledby="support-card-h">
       <div class="support-head">${heartMark}<div class="support-text"><h2 class="h3" id="support-card-h">Support Save Garage</h2>
-        <p class="detail">Save Garage is free and made in spare time. If it helped, a tip keeps it going.</p></div></div>
+        <p class="detail">Save Garage is made and run by HGM, with the contributors who open pull requests. If it helped you, a tip keeps it going.</p></div></div>
       ${tipChoices('tip-label-card')}</section>`;
+  // an occasional, dismissible line on the Edit home: shown to a returning player at most once per version, never on a
+  // first run, never while a job runs, and not in a version whose send-back question has already come up. Opening
+  // Support, or Dismiss, settles it for this version. It blocks nothing and interrupts no edit or transfer.
+  const supportNudgeShow = () => { const v = S.state?.version, p = prefs(); return !!(v && p && !firstRun() && !running() && p.nudged !== v && p.asked !== v); };
+  const supportNudge = () => supportNudgeShow() ? `<div class="support-nudge" role="note">${heartMark}
+      <p class="support-nudge-text"><strong>Support Save Garage</strong> <span>Save Garage is made and run by HGM, with the contributors who open pull requests. If it helped you, a tip keeps it going.</span></p>
+      <button class="btn small quiet" type="button" data-act="support" aria-haspopup="dialog">${ic('heart')}Support</button>
+      <button class="btn small quiet support-nudge-x" type="button" data-act="support-nudge-dismiss" aria-label="Dismiss">${ic('x')}</button></div>` : '';
   // the dialog's content: 'panel', the tip choices (from the pill, the footer and Help), or 'ask', the once-per-version
   // question after a send-back, whose Support Save Garage turns it into the panel. data-first: where the keyboard starts
   // ("Not now" when it asks, so a stray Enter only closes it)
@@ -16379,6 +16399,25 @@
     if (!$('#passed').hidden) { supportSoon.t = setTimeout(supportAsk, 400); return; }
     savePrefs({...prefs(), asked: S.state.version});
     openSupport('ask');
+  }
+  // the typed custom amount: a plain number from £1 to £1000 (up to two decimal places). Valid, it opens the website's
+  // custom tip in the player's browser, where Stripe takes the amount; invalid, it shows the hint and stays put. Nothing
+  // about the save or the player ever leaves.
+  function supportTip(btn) {
+    const wrap = btn.closest('.tip-pick'), input = wrap?.querySelector('.tip-custom-in'), err = wrap?.querySelector('.tip-custom-err');
+    const raw = (input?.value || '').trim().replace(/^£\s*/, ''), amt = Number(raw);
+    if (!/^\d+(\.\d{1,2})?$/.test(raw) || !(amt >= TIP_MIN && amt <= TIP_MAX)) {
+      if (err) err.hidden = false;
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+      return;
+    }
+    if (err) err.hidden = true;
+    if (input) input.removeAttribute('aria-invalid');
+    supportSeen();
+    const a = document.createElement('a');
+    a.href = `${SUPPORT_URL}?a=custom`; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.append(a); a.click(); a.remove();
+    if (btn.closest('dialog')) setTimeout(supportClose);
   }
 
   // ---- The update prompt (1.49.0). When Save Garage finds a newer version (the engine checks at start-up and every 6
@@ -17390,6 +17429,8 @@
     if (a === 'support') { openSupport('panel', b); return; }   // the masthead pill, the footer link, Help's button
     if (a === 'support-open') { supportPanel(); return; }       // the question's Support Save Garage: the tip choices
     if (a === 'support-later' || a === 'support-close') { supportClose(); return; }
+    if (a === 'support-nudge-dismiss') { const v = S.state?.version; if (v) savePrefs({...prefs(), nudged: v}); b.closest('.support-nudge')?.remove(); return; }
+    if (a === 'tip-custom') { supportTip(b); return; }
     if (a === 'art-preview') { openLightbox(b.dataset, b); return; }
     if (a === 'cloud-check') { S.localError = null; cloudMount(true); return; }
     if (a === 'wdc-hide') { if (S.wdc) S.wdc.hidden = S.wdc.sig; wdcDraw(); return; }
