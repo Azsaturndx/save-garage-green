@@ -455,9 +455,10 @@ class Fetcher:
     size limit holds even when the server sends no Content-Length. get() returns the body, or hands it to sink() piece
     by piece; -q keeps a ~/.curlrc out of it."""
 
-    def __init__(self, proxy='', curl=None):
+    def __init__(self, proxy='', curl=None, user_agent=None):
         self.proxy = proxy or ''
         self.curl = curl or curl_path()
+        self.user_agent = user_agent or USER_AGENT
 
     def get(self, url, limit, timeout, accept='*/*', sink=None, progress=None, stop=None):
         """stop(): checked as the body arrives; when it says so the download ends with UpdateError('cancelled')."""
@@ -465,7 +466,7 @@ class Fetcher:
         proto = '=https' if url.startswith('https://') else '=http'
         cmd = [self.curl, '-q', '-sS', '-f', '-L', '--max-redirs', '5', '--proto', proto, '--proto-redir', proto,
                '--connect-timeout', '10', '-m', str(int(timeout)), '--speed-limit', '1000', '--speed-time', '60',
-               '--max-filesize', str(limit), '-A', USER_AGENT, '-H', 'Accept: ' + accept]
+               '--max-filesize', str(limit), '-A', self.user_agent, '-H', 'Accept: ' + accept]
         if self.proxy:
             cmd += ['-x', self.proxy]
         cmd.append(url)

@@ -6835,5 +6835,6 @@
 "Keep one of the sets this save holds, and take the rest out.": "احتفظ بإحدى المجموعات الموجودة في هذه الحفظة، وأزل البقية.",
 "After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.": "بعد تحميل الحفظة، تحقق من الأظافر، واحفظ في اللعبة، ثم حمّل مرة أخرى، وزر الصالون مرة للتأكد من أنه ما زال يعمل.",
 "One nail polish owned, which the salon applies.": "طلاء أظافر واحد مملوك، وهو ما يطبّقه الصالون.",
-"Keep one nail polish and take the rest off, or go natural:": "احتفظ بطلاء أظافر واحد وأزل البقية، أو عد إلى الطبيعي:"
+"Keep one nail polish and take the rest off, or go natural:": "احتفظ بطلاء أظافر واحد وأزل البقية، أو عد إلى الطبيعي:",
+"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "تعذّر على Save Garage تنزيل ملف المفاتيح من GitHub. حاول مرة أخرى بعد قليل، أو اختر «تحميل الملف بنفسي» لتعيينه من نسخة نزّلتها. تتضمّن «إظهار التفاصيل» الخطأ الدقيق."
 }
