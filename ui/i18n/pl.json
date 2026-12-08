@@ -6813,5 +6813,8 @@
 "pick a configuration below to put in its spot.": "wybierz poniżej konfigurację, która trafi na to miejsce.",
 "A configuration can only replace a car parked inside a standard garage.": "Konfiguracja może zastąpić tylko samochód zaparkowany w zwykłym garażu.",
 "Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "Anuluj tę zamianę i wybierz samochód w zwykłym garażu albo zamiast tego dodaj tę konfigurację na wolne miejsce.",
-"Or replace it with a game configuration look": "Albo zastąp go konfiguracją z gry"
+"Or replace it with a game configuration look": "Albo zastąp go konfiguracją z gry",
+"The PS5 asked for the save over IPv6, but this computer has no global IPv6 address.": "PS5 poprosiła o zapis przez IPv6, ale ten komputer nie ma globalnego adresu IPv6.",
+"The PS5 connected over IPv4, then asked to receive the save over IPv6, and this computer has only a link-local IPv6 address for it, which the PS5 is not reaching.": "PS5 połączyła się przez IPv4, a potem poprosiła o odbiór zapisu przez IPv6, ale ten komputer ma do tego tylko link-lokalny adres IPv6, którego PS5 nie osiąga.",
+"Send it over IPv4 instead:": "Wyślij go zamiast tego przez IPv4:"
 }

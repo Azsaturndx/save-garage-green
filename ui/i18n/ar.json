@@ -6813,5 +6813,8 @@
 "pick a configuration below to put in its spot.": "اختر إحدى الإعدادات أدناه لوضعها في مكانها.",
 "A configuration can only replace a car parked inside a standard garage.": "لا يمكن لإعداد أن يحل إلا محل سيارة متوقفة داخل مرآب عادي.",
 "Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "ألغِ هذا الاستبدال واختر سيارة في مرآب عادي، أو أضف هذا الإعداد إلى مكان فارغ بدلاً من ذلك.",
-"Or replace it with a game configuration look": "أو استبدلها بأحد إعدادات اللعبة"
+"Or replace it with a game configuration look": "أو استبدلها بأحد إعدادات اللعبة",
+"The PS5 asked for the save over IPv6, but this computer has no global IPv6 address.": "طلبت PS5 حفظ اللعبة عبر IPv6، لكن هذا الكمبيوتر لا يملك عنوان IPv6 عالميًا.",
+"The PS5 connected over IPv4, then asked to receive the save over IPv6, and this computer has only a link-local IPv6 address for it, which the PS5 is not reaching.": "اتصلت PS5 عبر IPv4 ثم طلبت استلام الحفظ عبر IPv6، لكن هذا الكمبيوتر لا يملك لذلك سوى عنوان IPv6 محلي الارتباط لا تصل إليه PS5.",
+"Send it over IPv4 instead:": "أرسلها عبر IPv4 بدلًا من ذلك:"
 }

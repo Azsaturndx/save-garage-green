@@ -6813,5 +6813,8 @@
 "pick a configuration below to put in its spot.": "kies hieronder een configuratie om op die plek te zetten.",
 "A configuration can only replace a car parked inside a standard garage.": "Een configuratie kan alleen een auto vervangen die in een gewone garage staat.",
 "Cancel this replacement and pick a car in a standard garage, or add this configuration to a free spot instead.": "Annuleer deze vervanging en kies een auto in een gewone garage, of voeg deze configuratie in plaats daarvan toe aan een vrije plek.",
-"Or replace it with a game configuration look": "Of vervang hem door een spelconfiguratie"
+"Or replace it with a game configuration look": "Of vervang hem door een spelconfiguratie",
+"The PS5 asked for the save over IPv6, but this computer has no global IPv6 address.": "De PS5 vroeg de save via IPv6 op, maar deze computer heeft geen globaal IPv6-adres.",
+"The PS5 connected over IPv4, then asked to receive the save over IPv6, and this computer has only a link-local IPv6 address for it, which the PS5 is not reaching.": "De PS5 maakte verbinding via IPv4 en vroeg de save daarna via IPv6 op, maar deze computer heeft daarvoor alleen een link-local IPv6-adres dat de PS5 niet bereikt.",
+"Send it over IPv4 instead:": "Verstuur hem in plaats daarvan via IPv4:"
 }

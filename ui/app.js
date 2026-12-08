@@ -16820,6 +16820,16 @@
   }
   function uploadNetworkHelp(hint) {
     const on = !!S.ipv4;
+    if (hint?.code === 'ipv6_no_global') {
+      // ipv6detect: the PS5 asked for its data over IPv6 and this computer has no global IPv6, only a link-local address
+      // the PS5 is not reaching. Steer straight to IPv4 (the fix), with its switch first and prominent, before the ~30 s
+      // timeout. The page keeps waiting: a console that does accept the link-local address still connects and this clears.
+      return `<div class="callout ipv6" role="status"><strong>The PS5 asked for the save over IPv6, but this computer has no global IPv6 address.</strong>
+        <div>The PS5 connected over IPv4, then asked to receive the save over IPv6, and this computer has only a link-local IPv6 address for it, which the PS5 is not reaching. Send it over IPv4 instead:</div>
+        <ol class="how">${ipv4Step(on)}</ol>
+        <div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
+        <div class="row">${helpLink('send', 'nw', 'More help')}${guideLink('ipv6')}</div></div>`;
+    }
     if (hint?.code === 'ipv6_data_unreached') {
       return `<div class="callout ipv6" role="status"><strong>The PS5 connected, but the IPv6 data connection has not reached TCP port 1005.</strong>
         <div>Use the same home network on both devices. Check for guest Wi-Fi or client isolation.</div>
