@@ -270,13 +270,56 @@ class OnDemand(unittest.TestCase):
         self.assertEqual(app.STATE['session'], str(sess))
         self.assertEqual(self.fake.calls, [AUTO, 'sdimg_SAVEDATASARC0014'])     # a restore decrypts nothing
 
-    def test_a_download_with_one_save_decrypted_is_not_waiting_to_be_decrypted(self):
+    def test_the_open_download_is_not_offered_for_decryption_its_saves_go_on_demand(self):
         with patch.object(app, 'job_retry_decrypt'):
             sess = make_download_session(self.root, time.strftime('%Y%m%d-%H%M%S'),
                                          accounts=[(44, '22222222', 'Player', 'PPSA01547', FULL)], chosen_entry=44)
         self.assertEqual(app._pending_decrypt()['slotImgs'][0].name in FULL, True)     # nothing decrypted: offered
         write_decrypted_slot(sess / 'dec' / AUTO, AUTO, make_jsav())
-        self.assertIsNone(app._pending_decrypt())                   # one save opens: the rest on demand
+        with app.LOCK:                                              # it is the open session: its other saves decrypt on demand
+            app.STATE['session'] = str(sess)
+        self.assertIsNone(app._pending_decrypt())
+
+    def test_a_partly_decrypted_download_stays_offered_until_every_save_is_done(self):
+        # GitHub #213: GarlicSaves stopped part way, so only some of the download's saves decrypted. The download must
+        # not count as done once a few decrypted: the Decrypt action is offered until every expected story save has a
+        # decrypted copy, so the still-encrypted ones can be finished (and the encrypted originals are never dropped).
+        with patch.object(app, 'job_retry_decrypt'):
+            sess = make_download_session(self.root, time.strftime('%Y%m%d-%H%M%S'),
+                                         accounts=[(44, '22222222', 'Player', 'PPSA01547', FULL)], chosen_entry=44)
+        self.assertEqual(app.pending_decrypt_public()['decryptedCount'], 0)            # nothing decrypted yet: offered
+        write_decrypted_slot(sess / 'dec' / AUTO, AUTO, make_jsav())                   # 1 of 16: still partial
+        write_decrypted_slot(sess / 'dec' / 'sdimg_SAVEDATASARC0014', 'sdimg_SAVEDATASARC0014', make_jsav())   # 2 of 16
+        pending = app.pending_decrypt_public()
+        self.assertIsNotNone(pending)                                                  # still offered, not "already decrypted"
+        self.assertEqual((pending['slotCount'], pending['decryptedCount']), (len(FULL), 2))
+        for n in FULL:                                                                 # finish the rest: every save decrypted
+            write_decrypted_slot(sess / 'dec' / n, n, make_jsav())
+        self.assertIsNone(app._pending_decrypt())                                      # only now is there nothing to decrypt
+        for n in FULL:                                                                 # the encrypted originals are still on disk
+            self.assertTrue((sess / 'lib' / 'Saves' / '22222222' / 'PPSA01547' / n).is_file())
+
+    def test_retrying_a_partly_decrypted_download_lists_every_save_and_decrypts_the_rest(self):
+        # The end to end #213 path: a download decrypts the save the page opens and the likely next, leaving the rest
+        # still encrypted. After a restart the download is still offered (not "already decrypted"), and the Decrypt
+        # action (retry) lists all 16 saves again and takes on the still-encrypted ones without touching the originals.
+        sess = self.download()
+        app.decrypts_idle(10)
+        allow = {s['file'] for s in app.STATE['slots'] if not s.get('decrypt')}
+        self.assertTrue(0 < len(allow) < len(FULL))                                    # a genuine partial decrypt
+        encrypted = sorted(f.name for f in (sess / 'lib' / 'Saves' / '22222222' / 'PPSA01547').glob('sdimg_*')
+                           if app.SLOT_RE.fullmatch(f.name) and f.name not in allow)
+        with app.LOCK:                                                                 # a restart: the live session is gone
+            app.STATE.update(session=None, slots=[], skipped=[])
+        pending = app.pending_decrypt_public()                                         # the Download page offers it again
+        self.assertIsNotNone(pending)
+        self.assertEqual((pending['slotCount'], pending['decryptedCount']), (len(FULL), len(allow)))
+        app.job_retry_decrypt()                                                        # the Decrypt action, no PS5
+        app.decrypts_idle(10)
+        self.assertEqual(sorted(self.slots()), sorted(FULL))                           # every save is listed again
+        self.assertEqual(app.STATE['session'], str(sess))
+        for n in encrypted:                                                            # the still-encrypted originals untouched
+            self.assertTrue((sess / 'lib' / 'Saves' / '22222222' / 'PPSA01547' / n).is_file())
 
     def test_the_cloud_and_wardrobe_checks_use_the_decrypted_saves(self):
         self.download()

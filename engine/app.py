@@ -2562,9 +2562,12 @@ def _session_download_entry(sess):
 
 
 def _pending_decrypt():
-    """Latest restorable download for the selected PS5 that has no story save decrypted yet (e.g. after a GarlicSaves
-    outage), using the account the download was made for. Runs on demand outside LOCK, never in public_state(). Since
-    1.56.0 a download with one save decrypted opens as it is: its other saves are decrypted when they are opened."""
+    """Latest restorable download for the selected PS5 that still has story saves to decrypt (e.g. after a GarlicSaves
+    outage), using the account the download was made for. Runs on demand outside LOCK, never in public_state(). The
+    download that is open already (the active session) is never offered here: its still-encrypted saves are decrypted
+    on demand as the player opens them (1.56.0). A download that is not open but only partly decrypted is still offered,
+    so the Decrypt action finishes the saves that are still encrypted rather than reporting it already decrypted
+    (GitHub #213): the test is whether every expected story save has a decrypted copy, not whether any one does."""
     with LOCK:
         console = dict(STATE['console']) if STATE.get('console') else None
         active = STATE.get('session')
@@ -2600,10 +2603,14 @@ def _pending_decrypt():
         slot_imgs = [f for f in imgs if SLOT_RE.fullmatch(f.name)]
         if not slot_imgs:
             continue
-        already_ok = sum(1 for f in slot_imgs if (sess / 'dec' / f.name).is_dir() and not damaged(f.name, sess / 'dec' / f.name))
-        if any((sess / 'dec' / f.name).is_dir() and not damaged(f.name, sess / 'dec' / f.name)
-               and not empty_copy(f.name, sess / 'dec' / f.name) for f in slot_imgs):
-            return None                         # a save of it is decrypted: it opens (1.56.0: the others are decrypted on demand)
+        def has_copy(f):                        # a good decrypted copy of this story save is already on disk (an empty
+            return (sess / 'dec' / f.name).is_dir() and not damaged(f.name, sess / 'dec' / f.name)   # slot's good copy counts)
+        already_ok = sum(1 for f in slot_imgs if has_copy(f))
+        if all(has_copy(f) for f in slot_imgs):
+            return None                         # every expected story save has a decrypted copy: nothing left to decrypt
+        # A partial decrypt (GarlicSaves stopped part way through, GitHub #213): the download is still offered so the
+        # Decrypt action finishes the saves that are still encrypted, instead of the whole download counting as done
+        # once the first few decrypted. The decrypted copies are reused at no cost and the originals are never touched.
         return {'session': sess, 'date': sess.name, 'entryId': entry_id, 'owner': owner, 'userName': uname,
                 'title': title, 'imgs': imgs, 'slotImgs': slot_imgs, 'decryptedCount': already_ok}
     return None
