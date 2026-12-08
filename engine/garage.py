@@ -1073,7 +1073,14 @@ SPECIAL_VEHICLES = (0x2ea68690, 0x65bca221, 0x6827cf72,   # rhino (Rhino Tank), 
                     # a Military sedan (garage_unseen, native garagestock build): added with a donor record into a garage spot
                     # (6 Dec 2026, PS5 Pro) it was called with the phone's vehicle app, delivered and working, and kept its
                     # custom plate (PAT  IOT) across a game save. Nothing else is tested: not driving it out of a garage.
-                    0xd80f4a44)                          # patriot3 ('92 Patriot)
+                    0xd80f4a44,                          # patriot3 ('92 Patriot)
+                    # Papa Audacity's stunt/rocket bike from the story mission "The Unknown Stuntman" (pulsebike, Bikes class,
+                    # garage_unseen). It has its own native garagestock build (spec pulsebike_base_spec 0xc37c2860, item
+                    # 0x2f6febe0), so it adds with a record like the Rhino and registers cleanly in a garage spot. Unlike the
+                    # oversized ground specials above it is a normal drivable bike, so the UI also lists it in the Bikes group
+                    # of the car picker (not only the Special section). Spawning it is on CRASH_WARN_MODELS: some players
+                    # report a crash, so the card carries the keep-a-backup warning. Not PS5-confirmed yet.
+                    0x0535315e)                          # pulsebike (Pulsebike / Rocket Bike)
 # Aircraft (LAZER b39b0ae6, Buzzard 2f03547b, Cargobob fcfcb68b, Police Maverick 1517d4d9) were tried too and DO NOT work from a
 # car garage: the jet spawns inside the garage with no airspace and clips/glitches, and they never list in ScooterBrothers.
 # They need an aircraft storage spot (airstrip/hangar/helipad) we don't place into yet, so they stay out until that exists.
