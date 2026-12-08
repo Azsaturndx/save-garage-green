@@ -6836,5 +6836,9 @@
 "After loading the save, check the nails, save in the game, load again, and visit the salon once to check it still works.": "セーブを読み込んだら爪を確認し、ゲーム内でセーブして、もう一度読み込み、サロンに一度行って問題なく使えるか確かめてください。",
 "One nail polish owned, which the salon applies.": "所持しているネイルは1つで、サロンがそれを適用します。",
 "Keep one nail polish and take the rest off, or go natural:": "ネイルを1つ残してほかを取り除く、またはナチュラルに:",
-"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage はキーファイルを GitHub からダウンロードできませんでした。しばらくしてからもう一度試すか、「ファイルを自分で読み込む」を選んで、ダウンロード済みのコピーから設定してください。詳細を表示に正確なエラーがあります。"
+"Save Garage couldn’t download the key file from GitHub. Try again in a moment, or choose “Load the file myself” to set it from a copy you downloaded. Show details has the exact error.": "Save Garage はキーファイルを GitHub からダウンロードできませんでした。しばらくしてからもう一度試すか、「ファイルを自分で読み込む」を選んで、ダウンロード済みのコピーから設定してください。詳細を表示に正確なエラーがあります。",
+"Tested on Xbox": "Xboxで検証済み",
+"Tested on PS5 and Xbox": "PS5とXboxで検証済み",
+"Known to crash": "クラッシュすることが確認済み",
+"May crash, see the warning": "クラッシュするおそれあり、警告を参照"
 }
