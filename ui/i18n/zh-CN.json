@@ -6844,5 +6844,15 @@
 "Tested on PS5 and Xbox": "已在 PS5 和 Xbox 上测试",
 "Known to crash": "已知会崩溃",
 "May crash, see the warning": "可能崩溃，见警告",
-"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "一些玩家报告，这在游戏中生成或被召唤时可能会导致游戏崩溃。加载前请保留一份存档备份。"
+"Some players report this can crash the game when it is spawned or called in game. Keep a backup of your save before you load it.": "一些玩家报告，这在游戏中生成或被召唤时可能会导致游戏崩溃。加载前请保留一份存档备份。",
+"Violent: aggressive crimes, heavy collateral damage (experimental)": "Violent: aggressive crimes, heavy collateral damage (experimental)",
+"Psycho: extreme violence, still short of a breaking point (experimental)": "Psycho: extreme violence, still short of a breaking point (experimental)",
+"Psycho (Breaking Point): nearing or almost irredeemable (experimental)": "Psycho (Breaking Point): nearing or almost irredeemable (experimental)",
+"Irredeemable: the permanent profile the game locks at the top level (experimental)": "Irredeemable: the permanent profile the game locks at the top level (experimental)",
+"Level 0: no breaking point": "Level 0: no breaking point",
+"Level 1: first breaking point (Nearing Irredeemable)": "Level 1: first breaking point (Nearing Irredeemable)",
+"Level 2: second breaking point (Almost Irredeemable)": "Level 2: second breaking point (Almost Irredeemable)",
+"Level 3: Irredeemable (the game makes this permanent)": "Level 3: Irredeemable (the game makes this permanent)",
+"Custom score and level (see below)": "Custom score and level (see below)",
+"Breaking-point level": "Breaking-point level"
 }

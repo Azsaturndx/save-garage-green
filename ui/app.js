@@ -15067,42 +15067,92 @@
       `How close Jason and Lucia are. A higher score is closer.${R.value != null ? ` Now ${R.value}.` : ''}`)}</div></section>`;
   }
 
-  // the criminal profile (player.py): a pick of the profiles a PS5 has shown for a score (P.profiles: Professional at +4,
-  // Hardened at -25), not a raw number; the level next to it is only shown. Tagged per character (P.risk.profile): on the
-  // owner's PS5 (5 Dec 2026) Jason set to Professional showed Professional, Lucia still showed Irredeemable
+  // the criminal profile (player.py): the pick now covers all six profile states (P.profiles) by choosing a score and
+  // a breaking-point level together, with a free score field and a level menu under it for hand-set testing. Professional
+  // and Hardened are PS5-confirmed; Violent, Psycho, Psycho (Breaking Point) and Irredeemable are experimental presets
+  // for PS5/Xbox testing. Tagged per character (P.risk.profile): on the owner's PS5 (5 Dec 2026) Jason set to
+  // Professional showed Professional, Lucia still showed Irredeemable.
   const PROFILE_PS5 = {jason: 'Tested on a PS5 for Jason: set to Professional, he showed as Professional.',
     lucia: 'On a PS5, Lucia set to Professional still showed as Irredeemable: like the relationship, her profile may stay where the story holds it.'};
-  const PROFILE_WHAT = {professional: 'Professional: crimes done cleanly, without casualties', hardened: 'Hardened: force used, enemies killed when needed'};
+  const PROFILE_WHAT = {
+    professional: 'Professional: crimes done cleanly, without casualties',
+    hardened: 'Hardened: force used, enemies killed when needed',
+    violent: 'Violent: aggressive crimes, heavy collateral damage (experimental)',
+    psycho: 'Psycho: extreme violence, still short of a breaking point (experimental)',
+    psycho_breaking: 'Psycho (Breaking Point): nearing or almost irredeemable (experimental)',
+    irredeemable: 'Irredeemable: the permanent profile the game locks at the top level (experimental)'};
+  const PROFILE_LEVEL_WHAT = [
+    'Level 0: no breaking point',
+    'Level 1: first breaking point (Nearing Irredeemable)',
+    'Level 2: second breaking point (Almost Irredeemable)',
+    'Level 3: Irredeemable (the game makes this permanent)'];
   function profileField(P, c, dc) {
-    const was = nf2.format(c.profile), tier = (P.profiles || []).find(x => x.key === c.profileTier), pick = dc.profile;
-    const sign = v => (v > 0 ? '+' : '') + nf.format(v);
+    const was = nf2.format(c.profile), sign = v => (v > 0 ? '+' : '') + nf.format(v);
+    const tier = (P.profiles || []).find(x => x.key === c.profileTier);
+    // what the draft asks for, falling back to the save, so the pick and the fields stay in step
+    const edited = dc.profile != null || dc.profileLevel != null;
+    const scoreNow = dc.profile ?? c.profile;
+    const levelNow = dc.profileForce ? (P.profileForceLevel ?? 0) : (dc.profileLevel ?? c.profileLevel ?? 0);
+    const preset = edited ? (P.profiles || []).find(x => Math.fround(x.value) === Math.fround(scoreNow) && (x.level ?? 0) === levelNow) : null;
     const help = `Now ${was}.` + (tier ? ` The game shows this as ${tier.name}.` : '')
-      + ' The game’s criminal profiles, from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable. A higher score is better.'
-      + ` On a PS5 a score of +4 showed as Professional and -24.2 to -27 as Hardened. Where the other three begin isn’t known yet, so only these two are offered.`
+      + ' The game rates crimes from best to worst: Professional, Hardened, Violent, Psycho and Irredeemable. A higher score is better.'
+      + ' On a PS5 a score of +4 showed as Professional and -24.2 to -27 as Hardened. The other presets (Violent, Psycho, Psycho at a breaking point and Irredeemable) are experimental and meant for testing on a PS5 or Xbox.'
+      + ' The breaking-point level sits beside the score: 0 is normal, 1 and 2 are the two breaking-point warnings, and 3 is Irredeemable, which the game makes permanent.'
       + (PROFILE_PS5[c.key] ? ' ' + PROFILE_PS5[c.key] : '')
       + (c.profileLevel != null ? ` Its level is ${nf.format(c.profileLevel)}.` : '')
-      + (c.profileHeld ? ' The level counts the breaking points the game warns of: at 3 the game says the profile is now irredeemable and that this is permanent, so a new score alone doesn’t change the profile shown.'
-        + ` Save Garage can override that: it sets the level back to ${nf.format(P.profileForceLevel ?? 0)}, as in every save that never broke, and the score to the profile picked here, or Professional (+4) if none is picked.`
+      + (c.profileHeld ? ' At level 3 the game calls the profile irredeemable and permanent, so a new score alone will not change what is shown.'
+        + ` The override below resets the level to ${nf.format(P.profileForceLevel ?? 0)}, as in every save that never broke, and sets the score to the profile you pick, or Professional (+4) if none.`
         + ' Experimental and not tested on a PS5: the game may still keep the profile irredeemable, or count the breaking points again.' : '');
     const force = !c.profileHeld ? '' : dc.profileForce
       ? pp3Waiting(`The level will be set to ${nf.format(P.profileForceLevel ?? 0)}.`, `data-act="world-undo" data-what="profileForce" data-who="${c.key}"`)
       : pp3Problem('The game has made this profile permanent, so a new score alone doesn’t change it.', 'Override the hold resets it. Experimental and not tested on a PS5.')
         + `<button class="btn small" data-act="world-fill" data-what="profileForce" data-who="${c.key}">Override the hold</button>`;
-    const opts = [`<option value="" ${pick == null ? 'selected' : ''}>${esc(T('Keep it as it is'))}</option>`]
-      .concat((P.profiles || []).map(x => `<option value="${x.value}" ${pick === x.value ? 'selected' : ''}>${esc(T(PROFILE_WHAT[x.key] || x.name) + ' (' + sign(x.value) + ')')}</option>`));
+    // the pick: keep as is, a custom row when the draft matches no preset, then the six presets (option value is the key)
+    const opts = [`<option value="" ${!edited ? 'selected' : ''}>${esc(T('Keep it as it is'))}</option>`]
+      .concat(edited && !preset ? [`<option value="__custom__" selected>${esc(T('Custom score and level (see below)'))}</option>`] : [])
+      .concat((P.profiles || []).map(x => `<option value="${esc(x.key)}" ${preset?.key === x.key ? 'selected' : ''}>${esc(T(PROFILE_WHAT[x.key] || x.name) + ' (' + sign(x.value) + ')')}</option>`));
+    const wasTxt = edited ? `was ${esc(was)}` : '';
+    // the breaking-point level on its own (shown only when the save's level could be read)
+    const levelCtl = c.profileLevel == null ? '' : `<div class="cell ${dc.profileLevel != null ? 'changed' : ''}"><label class="ga-sel"><span>${esc(T('Breaking-point level'))}</span>`
+      + `<select data-world-profile-level data-who="${c.key}">`
+      + PROFILE_LEVEL_WHAT.map((lbl, i) => `<option value="${i}" ${levelNow === i ? 'selected' : ''}>${esc(T(lbl))}</option>`).join('')
+      + `</select></label><span class="was">${dc.profileLevel != null ? 'was ' + esc(nf.format(c.profileLevel)) : ''}</span></div>`;
+    // a free score field for values between the presets (its own range note and was-label, like the other number cells)
+    const scoreCtl = worldCell({what: 'profile', who: c.key, label: 'Custom score', min: P.profileMin, max: P.profileMax, step: 0.5,
+      value: scoreNow, init: c.profile, was: was, changed: dc.profile != null});
     const line = 'How the game rates your crimes, from Professional (best) to Irredeemable (worst).' + (tier ? ` The game shows this as ${tier.name}.` : '');
-    return worldField('Criminal profile', P.risk?.profile?.[c.key] || 'experimental', help, `<div class="cell ${pick != null ? 'changed' : ''}"><label class="ga-sel"><span>Profile</span>
-      <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${pick != null ? 'was ' + esc(was) : ''}</span></div>${force ? `<div class="world-acts">${force} ${riskTag(P.risk?.profileForce || 'experimental')}</div>` : ''}`, line);
+    return worldField('Criminal profile', P.risk?.profile?.[c.key] || 'experimental', help, `<div class="cell ${edited ? 'changed' : ''}"><label class="ga-sel"><span>Profile</span>
+      <select data-world-profile data-who="${c.key}">${opts.join('')}</select></label><span class="was">${wasTxt}</span></div>${levelCtl}${scoreCtl}${force ? `<div class="world-acts">${force} ${riskTag(P.risk?.profileForce || 'experimental')}</div>` : ''}`, line);
   }
+  // picking a preset sets both the score and the breaking-point level; "Keep it as it is" clears the whole profile draft
   function onProfilePick(el) {
     const s = slotOf(S.slot);
     if (!s || !S.world[s.file]?.player) return;
-    const d = draftOf(s.file).world, who = el.dataset.who, c = S.world[s.file].player.characters.find(x => x.key === who);
-    const ch = d[who] || {}, v = el.value === '' ? null : Number(el.value);
-    if (v == null || !Number.isFinite(v) || Math.fround(v) === Math.fround(c.profile)) delete ch.profile; else ch.profile = v;
+    const P = S.world[s.file].player, who = el.dataset.who, c = P.characters.find(x => x.key === who);
+    const d = draftOf(s.file).world, ch = d[who] || {}, pick = el.value;
+    if (pick !== '__custom__') {                 // "Custom" is only a label for a hand-set score/level; leave it alone
+      delete ch.profile; delete ch.profileLevel; delete ch.profileForce;
+      const x = (P.profiles || []).find(p => p.key === pick);
+      if (x) {
+        if (Math.fround(x.value) !== Math.fround(c.profile)) ch.profile = x.value;
+        if (c.profileLevel != null && (x.level ?? 0) !== c.profileLevel) ch.profileLevel = x.level ?? 0;
+      }
+    }
     if (Object.keys(ch).length) d[who] = ch; else delete d[who];
     S.mainKey = ''; renderMain(); renderPending(); renderCounts();
     $(`[data-world-profile][data-who="${who}"]`)?.focus();
+  }
+  // the breaking-point level set on its own (0-3); a hand-set level and the override write the same field, so they clear each other
+  function onProfileLevel(el) {
+    const s = slotOf(S.slot);
+    if (!s || !S.world[s.file]?.player) return;
+    const P = S.world[s.file].player, who = el.dataset.who, c = P.characters.find(x => x.key === who);
+    const d = draftOf(s.file).world, ch = d[who] || {}, v = Number(el.value);
+    if (!Number.isInteger(v) || v < P.profileLevelMin || v > P.profileLevelMax || v === c.profileLevel) delete ch.profileLevel;
+    else { ch.profileLevel = v; delete ch.profileForce; }
+    if (Object.keys(ch).length) d[who] = ch; else delete d[who];
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+    $(`[data-world-profile-level][data-who="${who}"]`)?.focus();
   }
 
   function onWorld(el) {
@@ -17317,6 +17367,7 @@
         return !e ? [] : [e.meter && {label: `Special meter (${name})`, value: c?.meter ?? '', newValue: P?.meterFull ?? 100},
           e.skills != null && {label: `Skills (${name})`, value: c?.skills ? Math.min(...c.skills) : '', newValue: e.skills},
           e.profile != null && {label: `Criminal profile (${name})`, value: c?.profile ?? '', newValue: e.profile},
+          e.profileLevel != null && {label: `Criminal profile level (${name})`, value: c?.profileLevel ?? '', newValue: e.profileLevel},
           e.profileForce && {label: `Criminal profile level (${name})`, value: c?.profileLevel ?? '', newValue: P?.profileForceLevel ?? 0},
           e.profileForce && e.profile == null && {label: `Criminal profile (${name})`, value: c?.profile ?? '', newValue: 4},
           e.vest && {label: `Vest (${name})`, value: c?.vest?.armour ?? '', newValue: P?.vestArmour ?? 150},
@@ -18535,6 +18586,7 @@
         else if (what === 'skills') { const to = Number(b.dataset.to); if (to > Math.min(...c.skills)) ch.skills = to; else delete ch.skills; }
         else {
           ch[what] = what === 'meter' ? 'full' : true;
+          if (what === 'profileForce') delete ch.profileLevel;   // the override resets the level to 0; a hand-set level would fight it
           if (what === 'wearVest') delete ch.vest; else if (what === 'vest') delete ch.wearVest;   // wear includes the armour the plain vest edit adds, so the two are one choice
           if (what === 'removeVest') { delete ch.vest; delete ch.wearVest; }                     // removing the vest and adding or wearing it contradict
           else if (what === 'vest' || what === 'wearVest') delete ch.removeVest;
@@ -18969,6 +19021,7 @@
     if (el.id === 'ga-standout-garage') { S.ga.standoutGarage = el.value; S.ga.standoutSpot = ''; gaRender(); return; }
     if (el.id === 'ga-standout-spot') { S.ga.standoutSpot = el.value; return; }
     if (el.dataset.worldProfile !== undefined) { onProfilePick(el); return; }   // World: the criminal profile pick
+    if (el.dataset.worldProfileLevel !== undefined) { onProfileLevel(el); return; }   // World: the breaking-point level pick
     if (el.dataset.tpView !== undefined) { tpSwitch(el.value); return; }
     if (el.dataset.mp3Cat !== undefined) { mpSetOn(el.dataset.mp3Cat, el.checked); return; }   // Teleport: a layer of places on or off   // Teleport: the game map (2D or 3D) or the detailed 3D map
     if (el.dataset.tpLevel !== undefined) {         // Teleport: street level, lowest level or upper floor, for the marker as it is and the next one
