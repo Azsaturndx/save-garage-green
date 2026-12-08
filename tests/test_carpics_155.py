@@ -143,8 +143,12 @@ class Pictures(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_manifest_read_beside_the_garment_pictures(self):
         i = APP.index("out.carpics = null;")
-        self.assertIn("new URL('carpics/manifest.json', base)", APP[i:i + 400])
-        self.assertIn("credentials: 'omit'", APP[i:i + 400])
+        # (1.56.0: through side(), m3dFetchJson with one more try, as the garment pictures' list; nothing about the
+        # player goes with it)
+        self.assertIn("side('carpics/manifest.json', null)", APP[i:i + 400])
+        self.assertIn("m3dFetchJson(new URL(path, base).href", APP[APP.index('const side = async (path, quiet)'):][:200])
+        get = APP[APP.index('  async function m3dGetJson('):]
+        self.assertIn("credentials: 'omit'", get[:2000])
         self.assertIn('G3D_MOD_SYNC ||= g3', APP)                               # a parked car's closest configuration
 
     def test_every_car_picture_goes_through_gaPic(self):

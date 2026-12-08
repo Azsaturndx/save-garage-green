@@ -108,8 +108,9 @@ A code or a file comes from someone else, so it never goes into a save directly:
    that slot, the same path as building it by hand: the same check (the other character's pieces, pieces the
    character doesn't own and can't be given, costume pieces outside their game outfit, garments or StateNames or
    names the game hasn't written, pieces a PS5 showed hiding an outfit, two pieces at one body slot), the same
-   per-outfit "allow" switches, Undo, and Save outfit. Pieces the wardrobe can take that the character lacks are added
-   when the outfit is saved, as the editor does.
+   per-outfit "allow" switches, Undo, and Save edits to this save (the editor's button since 1.52.0, which saves the
+   outfit together with the other edits). Pieces the wardrobe can take that the character lacks are added when the
+   outfit is saved, as the editor does.
 
 5. The code's flag and name are the sharer's own slot's (1.54.0): a flag only that slot has, a name only that save
    uses. The check refuses them in another save (`unverified_flag`, `bad_label`), so the import puts them right for

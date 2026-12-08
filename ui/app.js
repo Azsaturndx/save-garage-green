@@ -4089,28 +4089,136 @@
   async function m3dLoad(force = false) {
     if (S.models3d && !force) return;
     S.models3d = {loading: true};
+    let r;
     try {
-      const r = await api('/api/models3d');
-      S.models3d = r && r.assets ? r : {failed: 'request_failed'};
-      if (S.models3d.assets?.base) S.models3d.manifest = await m3dManifest(S.models3d.assets.base);
+      r = await api('/api/models3d');
     } catch (e) {
       // no engine behind the page (savegarage.dev's demo): the assets on the page's own site, if it has them
-      const base = new URL('/assets3d/', location.href).href, manifest = await m3dManifest(base);
+      const base = new URL('/assets3d/', location.href).href, manifest = await m3dManifest(base).catch(() => null);
       S.models3d = manifest ? {assets: {base}, manifest, sameSite: true}
         : {failed: e.code || 'request_failed'};
+    }
+    if (r !== undefined) {
+      S.models3d = r && r.assets ? r : {failed: 'request_failed'};
+      const base = S.models3d.assets?.base;
+      if (base) {
+        try { S.models3d.manifest = await m3dManifest(base); } catch (e) {
+          // 1.56.0: what failed is kept, and the Outfit editor, Story hairstyles and Help say it, with Try again
+          S.models3d.manifest = null;
+          S.models3d.error = m3dErrInfo(e, base);
+          console.info('3D: the Save Garage assets list did not load', S.models3d.error);
+        }
+      }
     }
     M3X = null;
     if (S.manualView === 'help' || (['wardrobe', 'garage'].includes(S.tab) && viewFor(S.state) === 'edit')) { S.mainKey = ''; renderMain(); }
   }
-  // the Save Garage assets' manifest.json, kept to entries whose files are under the assets address; null if unreadable.
+  // ---- fetching the Save Garage assets (1.56.0). skattygb, 1.55.0: in the Windows app the Wardrobe's pictures and 3D
+  // list didn't load ("The 3D view isn't available here") while a browser on the same PC showed them. The page asks
+  // savegarage.dev itself in both; the app's window (WebView2) only differs in its own empty cache, the process that
+  // connects (msedgewebview2.exe, which a firewall, antivirus web shield or a proxy may treat apart from a browser) and
+  // the DNS it uses (the system's, where a browser may use its own secure DNS). And manifest.json is big (about 3 MB
+  // over the wire, 23 MB of JSON), so the 15 s limit for the whole download cut it off on a slow line, while a browser
+  // that had it in its cache only checked it was the same. Now each request has a limit while nothing arrives (stall)
+  // and a far larger one in all (cap), is tried again (M3D_WAITS), and a failure says what it was (m3dErrInfo).
+  const M3D_WAITS = [1500, 4000];               // the pauses before the second and third tries
+  const m3dErr = (kind, extra = {}) => Object.assign(new Error(`3D assets: ${kind}`), {kind, ...extra});
+  // one request for a JSON file of the assets, its body read as it arrives: m3dErr kind 'http' (status), 'stalled'
+  // (nothing for `stall` ms), 'slow' (`cap` ms in all), 'network' (no answer: TypeError), 'json' (not JSON)
+  async function m3dGetJson(url, {stall = 20000, cap = 180000, fetchFn = fetch} = {}) {
+    const ctl = new AbortController();
+    let why = '', idle = null;
+    const kick = () => { clearTimeout(idle); idle = setTimeout(() => { why = 'stalled'; ctl.abort(); }, stall); };
+    const all = setTimeout(() => { why = 'slow'; ctl.abort(); }, cap);
+    kick();
+    try {
+      let r;
+      try {
+        r = await fetchFn(url, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: ctl.signal});
+      } catch (e) { throw m3dErr(why || 'network', {name: e?.name || ''}); }
+      if (!r.ok) throw m3dErr('http', {status: r.status});
+      let text = '';
+      try {
+        const rd = r.body?.getReader?.();
+        if (rd) {
+          const dec = new TextDecoder(), parts = [];
+          for (;;) {
+            const {done, value} = await rd.read();
+            if (done) break;
+            kick();
+            parts.push(dec.decode(value, {stream: true}));
+          }
+          parts.push(dec.decode());
+          text = parts.join('');
+        } else text = await r.text();
+      } catch (e) { throw m3dErr(why || 'network', {name: e?.name || '', status: r.status}); }
+      try { return JSON.parse(text); } catch { throw m3dErr('json', {status: r.status}); }
+    } finally { clearTimeout(idle); clearTimeout(all); }
+  }
+  // a request tried up to 1 + M3D_WAITS.length times (not again for an answer that won't change: 404, 403, 401). A
+  // last 'network' failure is told apart with a plain request (no-cors, HEAD) to the same file: when that one gets an
+  // answer, the site was reached and something on the way (antivirus web protection that reads secure connections, a
+  // proxy, a network filter's block page) changed the answer so the page may not read it ('cors')
+  async function m3dFetchJson(url, {waits = M3D_WAITS, sleep = ms => new Promise(f => setTimeout(f, ms)), fetchFn = fetch, ...o} = {}) {
+    let last = null;
+    for (let i = 0; i <= waits.length; i++) {
+      if (i) await sleep(waits[i - 1]);
+      try { return await m3dGetJson(url, {fetchFn, ...o}); } catch (e) {
+        last = Object.assign(e, {tries: i + 1});
+        if (e.kind === 'http' && [401, 403, 404, 410].includes(e.status)) break;
+      }
+    }
+    if (last.kind === 'network') {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+      try {
+        await fetchFn(url, {method: 'HEAD', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: ctl.signal});
+        last.kind = 'cors';
+      } catch { /* not reached at all */ } finally { clearTimeout(t); }
+    }
+    throw last;
+  }
+  // what the page keeps of a failure, for the notes and Help: {kind, status, tries, where (the address), offline}
+  function m3dErrInfo(e, base) {
+    let where = '';
+    try { const u = new URL('manifest.json', base); where = u.host + u.pathname; } catch { /* no address */ }
+    const kind = ['http', 'stalled', 'slow', 'network', 'cors', 'json', 'format'].includes(e?.kind) ? e.kind : 'other';
+    return {kind, status: Number.isInteger(e?.status) ? e.status : 0, tries: Number(e?.tries) || 1, where,
+      offline: typeof navigator !== 'undefined' && navigator.onLine === false};
+  }
+  // why the 3D models aren't there, in a sentence or two (by kind), and the address that failed
+  const M3D_WHY_LOAD = {
+    network: 'Save Garage couldn’t connect to savegarage.dev, where the 3D models and pictures are. A firewall, antivirus web protection, a proxy or a DNS filter on this PC or network may be blocking it.',
+    cors: 'savegarage.dev answered, but something between this PC and the site changed the answer, so the page can’t read it. This is usually antivirus web protection that checks secure connections, a proxy or a network filter.',
+    stalled: 'The download of the 3D models list from savegarage.dev stopped part way. The connection may be slow or unsteady.',
+    slow: 'The 3D models list from savegarage.dev took too long to download. The connection may be very slow.',
+    http: 'savegarage.dev answered with an error, so the 3D models list didn’t load.',
+    json: 'What came back from savegarage.dev isn’t the 3D models list. A network filter or a sign-in page (on public Wi-Fi, say) may have answered in its place.',
+    format: 'What came back from savegarage.dev isn’t the 3D models list. A network filter or a sign-in page (on public Wi-Fi, say) may have answered in its place.',
+    other: 'The 3D models list from savegarage.dev didn’t load.',
+    offline: 'This PC seems to be offline, so the 3D models list from savegarage.dev didn’t load.'};
+  // the note where a 3D view or picture would be: what failed, a hint for the Windows app, and Try again
+  function m3dFailNote(cls = 'w3e-fine') {
+    const E = S.models3d?.error;
+    if (!E) return '';
+    const why = M3D_WHY_LOAD[E.offline ? 'offline' : E.kind] || M3D_WHY_LOAD.other;
+    const app = /^windows\//.test(S.state?.shell || '') && ['network', 'cors', 'stalled'].includes(E.kind)
+      ? `<span class="${cls}">${esc(T('If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.'))}</span>` : '';
+    const detail = [E.where || 'savegarage.dev', E.status ? `HTTP ${E.status}` : E.kind, `${E.tries}×`].join(' · ');
+    return `<span class="${cls}">${esc(T(why))}</span>${app}<span class="${cls}" data-no-i18n>${esc(detail)}</span>`
+      + `<button type="button" class="btn small" data-act="m3d-retry">${ic('refresh')}<span>Try again</span></button>`;
+  }
+  // the Save Garage assets' manifest.json, kept to entries whose files are under the assets address.
   // Two layouts: save-garage-web3d/1 (tools' export: characters with their bodies, skeleton shapes and layer masks,
   // garments per character and item, a web tier and an optional hd tier), and the earlier flat one (bases, garments
   // and vehicles keyed by hash), still read for vehicles
+  // Since 1.56.0 a list that doesn't come throws m3dFetchJson's error (m3dLoad keeps it), and so does one that isn't
+  // a manifest ('format'); the pictures' lists are tried twice and left out quietly
   async function m3dManifest(base) {
+    const j = await m3dFetchJson(new URL('manifest.json', base).href);
+    if (!j || typeof j !== 'object' || Array.isArray(j)) throw m3dErr('format', {tries: 1});
+    const side = async (path, quiet) => { try { return await m3dFetchJson(new URL(path, base).href, {waits: [1500]}); } catch (e) { console.info(`3D: ${path} did not load (${e.kind})`); return quiet; } };
     try {
-      const r = await fetch(new URL('manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(15000)});
-      if (!r.ok) return null;
-      const j = await r.json(), out = {bases: {}, garments: {}, vehicles: {}, garage: {}, chars: {}, items: {lucia: {}, jason: {}}};
+      const out = {bases: {}, garments: {}, vehicles: {}, garage: {}, chars: {}, items: {lucia: {}, jason: {}}};
       // the web3d export's format (1.51.0): cars made of a body and parts, per configuration (garage3d.js readGarage)
       if (String(j?.format || '').startsWith('save-garage-web3d/')) {
         try { const g3 = await g3dModule(); out.garage = g3.readGarage(j, base); G3D_MOD_SYNC ||= g3; } catch { /* no cars then */ }   // (G3D_MOD_SYNC: a parked car's picture is its closest configuration's)
@@ -4177,25 +4285,18 @@
           if (t && hex(x.outfit_id, 8)) out.looks[w][x.outfit_id] ||= {src: t, hair: hair ? {web: hair, hd: hair} : null};
         }
         // the catalogue's garment pictures (tools/thumbs3d), when the assets have them
+        // (none: the cards show an icon)
         out.thumbs = {lucia: new Set(), jason: new Set()};
-        try {
-          const t = await fetch(new URL('thumbs/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(15000)});
-          const tj = t.ok ? await t.json() : null;
-          if (tj?.format === 'save-garage-thumbs/1') for (const w of ['lucia', 'jason']) out.thumbs[w] = new Set((tj.items?.[w] || []).filter(id => hex(id, 8)));
-        } catch { /* no pictures: the cards show an icon */ }
+        const tj = await side('thumbs/manifest.json', null);
+        if (tj?.format === 'save-garage-thumbs/1') for (const w of ['lucia', 'jason']) out.thumbs[w] = new Set((tj.items?.[w] || []).filter(id => hex(id, 8)));
         // the hairstyles' pictures (tools/thumbs3d --hair: each hair kit on the character's head), for Story hairstyles
+        // (none: the cards show the scissors)
         out.hairThumbs = {lucia: new Set(), jason: new Set()};
-        try {
-          const t = await fetch(new URL('thumbs/hair/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(15000)});
-          const tj = t.ok ? await t.json() : null;
-          if (tj?.format === 'save-garage-hair-thumbs/1') for (const w of ['lucia', 'jason']) out.hairThumbs[w] = new Set((tj.items?.[w] || []).filter(id => hex(id, 8)));
-        } catch { /* no pictures: the cards show the scissors */ }
+        const hj = await side('thumbs/hair/manifest.json', null);
+        if (hj?.format === 'save-garage-hair-thumbs/1') for (const w of ['lucia', 'jason']) out.hairThumbs[w] = new Set((hj.items?.[w] || []).filter(id => hex(id, 8)));
         // the Garage's car pictures (1.55.0, tools/carpics), when the assets have them
         out.carpics = null;
-        try {
-          const t = await fetch(new URL('carpics/manifest.json', base).href, {credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-cache', signal: AbortSignal.timeout(15000)});
-          out.carpics = gaCarpics(t.ok ? await t.json() : null, base);
-        } catch { /* no pictures: the cars keep the pictures the page has */ }
+        try { out.carpics = gaCarpics(await side('carpics/manifest.json', null), base); } catch { /* no pictures: the cars keep the pictures the page has */ }
         out.web3d = true;
         out.hd = Object.values(out.chars).some(c => c.base.hd) || Object.values(out.items).some(m => Object.values(m).some(g => g.src.hd));
       }
@@ -4216,7 +4317,7 @@
         out.vehicles[k] = {src: f, paint: (Array.isArray(x.paint) ? x.paint : []).filter(p => typeof p === 'string' && p).slice(0, 20).map(p => p.slice(0, 60)), configs};
       }
       return out;
-    } catch { return null; }
+    } catch (e) { throw m3dErr('format', {tries: 1, name: e?.name || ''}); }
   }
   // the 3D quality (ui/quality3d.js, 1.54.0, issue #172): 'simple', 'web' (Normal) or 'hd' (High) for every 3D view.
   // The player's pick (kept in this browser), else Simple on a phone, a slow connection or a device with little memory
@@ -4792,13 +4893,13 @@
   }
 
   // ---- The wardrobe editor (Outfit editor): one flow for anyone. Choose who, choose an outfit slot, tap clothes to try
-  // them on, Save outfit. The character in 3D is the hero (camera chips, drag to turn), "What you're wearing" sits under
+  // them on, Save edits to this save. The character in 3D is the hero (camera chips, drag to turn), "What you're wearing" sits under
   // it (tap a picture to take it off, the eye hides it from view only), and the clothes picker is beside it (a bottom
   // sheet on a phone): a few categories with icons, their subcategories once one is picked, a search, picture tiles with
   // their colours as round swatches. Tapping a worn tile takes it off again. Everything technical (the name, the flag,
   // how a piece is worn, codes, JSON, Duplicate to) is under Advanced options, closed by default. Every change goes
   // through the Outfit editor's own path (oeSet: Undo and the engine's refusals as before); the engine's check runs by
-  // itself after each change, and its findings show on the pieces and above Save outfit. With no 3D models (or no
+  // itself after each change, and its findings show on the pieces and above Save edits to this save. With no 3D models (or no
   // WebGL) the same layout shows the outfit's picture and the item catalogue's clothes.
   const W3E = {cat: 'all', sub: 'all', q: '', limit: 36, sheet: false, adv: false, open: new Set(), order: null, top: null, typed: false, layer: null, code: ''};   // typed: a search was just typed (w3ePicker may go to Everything)
   // the picker remembers its category and search for the session (the page loads again after an update, say), and its
@@ -6285,7 +6386,7 @@
     return `<div class="${wrapCls}">${head}
         <p class="note">Gives Lucia a hairstyle from the story, which the barber doesn’t sell. It is swapped in each of her looks in this save; her inventory and saved outfits stay as they are.</p>
         <p class="sh-now"><img class="sh-av" src="art/lucia-avatar-256.webp" alt="" width="24" height="24"><span>Her hairstyle now:</span> <b>${esc(shName(c.style, R))}</b></p>
-        ${S.models3d?.manifest ? '' : '<p class="note">Set a Save Garage 3D assets address under Help to see each hairstyle in 3D.</p>'}
+        ${S.models3d?.error ? `<p class="note m3d-fail">${m3dFailNote('m3d-fail-line')}</p>` : ''}
         <ul class="sh-grid" aria-label="Story hairstyle">${opts.join('')}</ul>
         <fieldset class="sh-colour" aria-describedby="sh-colour-help"${cur ? '' : ' disabled'}><legend>Hair colour</legend><span class="sh-colour-opts">${colours}</span><p class="note sh-colour-help" id="sh-colour-help">${colourHelp}</p></fieldset>
         ${other ? `<p class="note">${esc(other === 1 ? 'One of her looks wears her hair a special way for a part of the story: it gets the new style worn the same way, and keeps its colour. Not tested on a PS5 yet.' : `${nf.format(other)} of her looks wear her hair a special way for a part of the story: they get the new style worn the same way, and keep their colour. Not tested on a PS5 yet.`)}</p>` : ''}
@@ -7264,7 +7365,7 @@
     return ws.length ? ws[0].filter(g => !h.has(g)) : null;
   }
   // the engine's check, run by itself a moment after each change (no separate "Check the changes" step): its findings
-  // show on the pieces and above Save outfit
+  // show on the pieces and above Save edits to this save
   let oeAutoT = 0;
   function oeAutoCheck(file) {
     clearTimeout(oeAutoT);
@@ -7393,7 +7494,7 @@
     // line that the 3D view isn't available (no models, no WebGL)
     const m3Coming = !S.models3d || S.models3d.loading;
     const flatStage = (title, art) => `<section class="w3e-view is-flat" aria-label="${esc(title)}">${art ? `<img class="w3e-flat-img" src="${esc(art.src)}" alt="${esc(title)}" loading="lazy" decoding="async">`
-      : m3Coming ? '<div class="w3e-skel" aria-hidden="true"><span></span></div>' : `<div class="w3e-flat-empty">${ic('hanger')}<span>${esc(T('The 3D view isn’t available here. The list shows what is worn.'))}</span></div>`}</section>`;
+      : m3Coming ? '<div class="w3e-skel" aria-hidden="true"><span></span></div>' : `<div class="w3e-flat-empty">${ic('hanger')}<span>${esc(T('The 3D view isn’t available here. The list shows what is worn.'))}</span>${m3dFailNote()}</div>`}</section>`;
     const n = Object.keys(dr.slots).length, undo = (OE.hist[s.file] || []).length;
     let o;
     if (sel === 'current') {
@@ -7664,7 +7765,7 @@
   // Import a shared outfit in the Outfit editor. A code or file is someone else's input: it is read strictly (by the
   // engine, POST /api/outfit-editor/import, after the page's own reading), shown first (the pieces with their names and
   // what the editor's check says, in 3D where the models are), and put into the slot the player picks through the
-  // editor's own path (oeSet): its check, its refusals and its allow switches, and Save outfit, as for an outfit built
+  // editor's own path (oeSet): its check, its refusals and its allow switches, and Save edits to this save, as for an outfit built
   // by hand. Pieces the save doesn't own that the wardrobe can take are added when it saves, as the editor does.
   // 1.54.0 (Discord, 7 Dec 2026: Pxrp's codes in #pxrps-creations "don't work"): every one of them holds costume pieces
   // the importing character can't be given, which only go in with the outfit's "Allow pieces the game hasn't given"
@@ -15186,7 +15287,8 @@
     ['privacy', 'Privacy', 'lock', 0, [
       ['models3d', '3D: where do the models come from?',
         () => para('The 3D views (View in 3D, the Outfit editor and Saved outfits, the Garage’s 3D editor) use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev/assets3d/. The page asks savegarage.dev for a model when you open one, with nothing about you or your save, and your browser may keep it in its cache. Nothing is asked of any other site.')
-          + para('An item without a model is marked “No 3D model yet”. Without the models (no internet, or a browser without WebGL) an outfit shows as a list.')]]],
+          + para('An item without a model is marked “No 3D model yet”. Without the models (no internet, or a browser without WebGL) an outfit shows as a list.')
+          + (S.models3d?.error ? `<p class="note m3d-fail">${m3dFailNote('m3d-fail-line')}</p>` : '')]]],
     ['support', 'Supporting Save Garage', 'heart', 0, [
       ['tips', 'How can I support Save Garage?',
         para('Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on a PS5.',
@@ -16692,6 +16794,7 @@
       return;
     }
     if (a === 'm3d') { openM3d(b.dataset, b); return; }
+    if (a === 'm3d-retry') { b.disabled = true; m3dLoad(true); return; }   // the 3D models list again (1.56.0), after a failure the note named
     if (a.startsWith('w3d-')) { w3dAct(a, b); return; }
     if (a === 'gg3-try') { gg3Try(b); return; }
     if (a === 'gg3-who') { S.wd.who = b.dataset.who === 'jason' ? 'jason' : 'lucia'; wdRender(true); return; }   // the search stays

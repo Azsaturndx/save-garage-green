@@ -6491,5 +6491,14 @@
 "Add-on not seen in this save": "このセーブに見当たらないアドオン",
 "This car comes with an add-on that this save shows no sign of: none of its edition cars and not its garage. Save Garage can’t see what your account owns, so either the add-on isn’t on this account or the game hasn’t given it out in this save yet. Save Garage adds the car anyway only with Experimental on. That isn’t tested: the game may not show a car from an add-on the account doesn’t have.": "この車はアドオンの車ですが、このセーブにはそのアドオンの形跡がありません(そのエディションの車もガレージもありません)。Save Garage はアカウントが何を持っているかを見られないため、このアカウントにアドオンがないか、このセーブではまだゲームが渡していないかのどちらかです。Save Garage は「実験的」がオンのときに限ってこの車を追加します。テストはされていません。アカウントが持っていないアドオンの車は、ゲームに表示されないかもしれません。",
 "Save Garage used a proxy set on this computer (see Show details). If you don’t use a proxy, remove that setting and start Save Garage again.": "Save Garage はこのコンピューターに設定されたプロキシを使いました（「詳細を表示」を参照）。プロキシを使っていない場合は、その設定を削除して Save Garage を起動し直してください。",
-"If websites open but this keeps happening, copy the details below and add them to your report.": "Web サイトは開けるのにこれが続く場合は、下の詳細をコピーして報告に添えてください。"
+"If websites open but this keeps happening, copy the details below and add them to your report.": "Web サイトは開けるのにこれが続く場合は、下の詳細をコピーして報告に添えてください。",
+"Save Garage couldn’t connect to savegarage.dev, where the 3D models and pictures are. A firewall, antivirus web protection, a proxy or a DNS filter on this PC or network may be blocking it.": "Save Garage は、3D モデルと画像がある savegarage.dev に接続できませんでした。この PC やネットワークのファイアウォール、ウイルス対策ソフトの Web 保護、プロキシ、DNS フィルターがブロックしている可能性があります。",
+"savegarage.dev answered, but something between this PC and the site changed the answer, so the page can’t read it. This is usually antivirus web protection that checks secure connections, a proxy or a network filter.": "savegarage.dev は応答しましたが、この PC とサイトの間で何かが応答を書き換えたため、ページが読み取れません。多くの場合、安全な接続を検査するウイルス対策ソフトの Web 保護、プロキシ、ネットワークフィルターが原因です。",
+"The download of the 3D models list from savegarage.dev stopped part way. The connection may be slow or unsteady.": "savegarage.dev からの 3D モデル一覧のダウンロードが途中で止まりました。接続が遅いか不安定な可能性があります。",
+"The 3D models list from savegarage.dev took too long to download. The connection may be very slow.": "savegarage.dev からの 3D モデル一覧のダウンロードに時間がかかりすぎました。接続がとても遅い可能性があります。",
+"savegarage.dev answered with an error, so the 3D models list didn’t load.": "savegarage.dev がエラーを返したため、3D モデル一覧を読み込めませんでした。",
+"What came back from savegarage.dev isn’t the 3D models list. A network filter or a sign-in page (on public Wi-Fi, say) may have answered in its place.": "savegarage.dev から返ってきたのは 3D モデル一覧ではありません。ネットワークフィルターやログインページ（公共 Wi-Fi など）が代わりに応答した可能性があります。",
+"The 3D models list from savegarage.dev didn’t load.": "savegarage.dev の 3D モデル一覧を読み込めませんでした。",
+"This PC seems to be offline, so the 3D models list from savegarage.dev didn’t load.": "この PC はオフラインのようです。そのため savegarage.dev の 3D モデル一覧を読み込めませんでした。",
+"If savegarage.dev opens in your browser, allow Save Garage and msedgewebview2.exe (the Windows app’s web view) in your firewall or antivirus.": "ブラウザーで savegarage.dev が開ける場合は、ファイアウォールやウイルス対策ソフトで Save Garage と msedgewebview2.exe（Windows アプリの Web ビュー）を許可してください。"
 }
