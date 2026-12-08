@@ -381,6 +381,8 @@
     save_unknown_fix: 'Save Garage doesn’t know this story fix. Reload the page and try again.',
     // 1.55.0: heist prep (heistprep.py) and phone contacts (phonecontacts.py)
     save_towers_not_now: 'Cell towers can only be added while The Cartel Heist is under way, after Hidden Charges and before the finale. This save is left as it is.',
+    // 1.56.0: Monty's intel, the heist prep Story fix (heistprep.py, GitHub #13)
+    save_intel_not_now: 'Monty’s intel can only be added while The Cartel Heist is under way, after The Missing Link and before the finale. This save is left as it is.',
     save_unknown_contact: 'Save Garage doesn’t know this contact. Reload the page and try again.',
     save_contact_not_offered: 'This contact can’t be put on the phones in this save. Reload the page and try again.',
     no_change: 'Nothing changed. Edit a value first.',
@@ -3089,8 +3091,8 @@
   const hwCount = c => (c?.hideoutWatches?.locations || []).length + Object.values(c?.hideoutWatches?.watches || {}).reduce((n, v) => n + v.length, 0);
   // Completion picks as changes: one per part, the cheats up to two (unlocking them, using them before the ending), and
   // each missed event re-offered
-  // the cell towers pick (heistprep.py, 1.55.0): one change
-  const hpCount = c => c?.heistPrep?.towers ? 1 : 0;
+  // the cell towers pick (heistprep.py, 1.55.0) and Monty's intel (1.56.0, the Story fix): one change each
+  const hpCount = c => (c?.heistPrep?.towers ? 1 : 0) + (c?.heistPrep?.intel ? 1 : 0);
   const compCount = (c, file) => partCount(c) + meCount(c) + sfCount(c) + hwCount(c) + hpCount(c) + (c?.awards ? 1 : 0) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
   // what the checklist preview works with: the cheats, the missed events and the story fixes change no 100% line, so they're left out of it
   const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats' && k !== 'missedEvents' && k !== 'storyFixes' && k !== 'hideoutWatches' && k !== 'heistPrep' && k !== 'awards'));
@@ -12881,7 +12883,7 @@
 
   // ---- heist prep (engine/heistprep.py, 1.55.0): the bank and airport heist boards as the save records them (read
   // only), and the cell towers rigged in Hidden Charges (issue #123), experimental. GET /api/completion carries
-  // 'heistPrep'; the pick goes in draftOf(file).completion.heistPrep as {towers: 2 | 3}, only with the Completion tab's
+  // 'heistPrep'; the pick goes in draftOf(file).completion.heistPrep as {towers: 2 | 3} (and intel: true, below), only with the Completion tab's
   // Experimental switch on, and changes no 100% line. The board's own step names aren't in the game text we have, so
   // steps are named by their place on the board.
   const HP_NAME = {bank: 'The bank heist (The Cartel Heist)', airport: 'The airport heist'};
@@ -12891,6 +12893,28 @@
                   no_towers: ['Hidden Charges isn’t done yet in this save.', 'Play it first: it needs at least one tower.'],
                   all_towers: ['All three cell towers are rigged already.', ''],
                   out_of_step: ['This save’s tower records don’t agree with each other, so they’re left alone.', '']};
+  // Monty's intel (1.56.0, GitHub #13): a Story fix for a save where Monty died in The Missing Link before he gave
+  // anything up. The game then leaves out the bank unlock fa0ce8b8 that it writes right after The Missing Link's own
+  // d27a069b; the fix adds it there ('intel': 'canAdd'). The pick goes in draftOf(file).completion.heistPrep.intel.
+  const HP_INTEL_WHY = {heist_done: ['The Cartel Heist is already done in this save.', 'His intel only matters before its finale.'],
+                        not_active: ['The bank heist isn’t under way in this save.', 'Monty’s intel can only be added after The Missing Link and before the finale.'],
+                        no_missing_link: ['The Missing Link isn’t done yet in this save.', 'Play it first: if Monty answers all of Raul’s questions, the game records his intel itself.'],
+                        out_of_step: ['This save’s record of Monty’s intel isn’t laid out the way the game writes it, so it’s left alone.', '']};
+  const HP_INTEL_HELP = 'Story fix for The Missing Link. If Monty died before he answered Raul’s questions, the save has no record of his intel, and The Cartel Heist plays without it: the crew has to guess which lockboxes to open. Adds his intel the way the game records it, right after The Missing Link. Only before the finale. Whether it also gives the vault its extra time isn’t known yet. Experimental: not tested on a PS5, so keep a backup of your save.';
+  function heistIntel(s, C, exp) {
+    const I = C.intel;
+    if (!I) return '';
+    const picked = !!draftOf(s.file).completion.heistPrep?.intel;
+    let ctl;
+    if (I.have || I.why === 'has_intel') ctl = `<span class="note">${esc('This save already has Monty’s intel.')}</span>`;
+    else if (!I.canAdd) { const [what, fix] = HP_INTEL_WHY[I.why] || HP_INTEL_WHY.not_active; ctl = cp3Problem(esc(what), fix ? esc(fix) : ''); }
+    else if (!exp) ctl = cp3Problem(esc('This is an experiment, and experiments are off.'), esc('Turn on Experimental at the top of this tab.')) + compExpBtn();
+    else ctl = `<label class="toggle"><input type="checkbox" role="switch" data-act="hp-intel" ${picked ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${esc('Add Monty’s intel')}</label>`
+      + `<details class="cp3-details"><summary>Show details</summary><p class="note">${esc('What it changes: one heist unlock, fa0ce8b8, under the bank heist, right after The Missing Link’s own (d27a069b). Nothing else in the save changes.')}</p></details>`
+      + (picked ? `<span class="note">${esc('Monty’s intel will be added. Save edits to apply it.')}</span><span class="note">${esc('After loading the save: start The Cartel Heist. Keep a copy of the save without the fix.')}</span>` : '');
+    return `<div class="field hp-intel" data-state="${esc(I.canAdd ? 'can_add' : I.why || '')}"><div class="name"><span>${esc('Monty’s intel (vault time)')}</span>${riskTag('experimental')}<span class="help">${esc(HP_INTEL_HELP)}</span></div>
+        <div class="inputs">${ctl}</div></div>`;
+  }
   function heistPrep(s) {
     const C = S.comp[s.file].heistPrep;
     if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
@@ -12910,7 +12934,8 @@
         <p><span>What this save records on the bank and airport heist boards: each plan step, whether it is required, and whether the finale is ready. This part only reads the save.</span></p></div>
         <div class="fields">${(C.heists || []).map(heist).join('')}</div>
         <div class="field"><div class="name"><span>Cell towers in Hidden Charges</span>${riskTag('experimental')}<span class="help">${esc(`The more cell towers you rig in Hidden Charges, the longer the police are busy during The Cartel Heist. This save has ${T3.count} of ${T3.of}. Adds the missing towers the way the game records a rigged one. Only before the finale. Experimental: not tested on a PS5, so keep a backup of your save.`)}</span></div>
-        <div class="inputs">${ctl}</div></div></div>`;
+        <div class="inputs">${ctl}</div></div>
+        ${heistIntel(s, C, exp)}</div>`;
   }
 
   // ---- gang hideout watches (engine/hideoutwatches.py, issue #116): a hideout that keeps saying its key items aren't all
@@ -13048,7 +13073,7 @@
     const rep = d.collectibles?.repair || [], hwKeys = (C.collectibles?.repairs?.hideoutWatches?.stuck || []).length;
     const hwPick = !!(d.hideoutWatches?.locations?.length || Object.values(d.hideoutWatches?.watches || {}).some(x => x?.length)) || rep.includes('hideout_watches');
     const ceOk = !!(C.collectibles?.repairs?.wymanShells?.swept || []).length, cePick = d.collectibles?.cards === 'sets_but_one' || rep.includes('wyman_shells');
-    const hp = C.heistPrep, hpOk = !!hp?.towers?.canRaise;
+    const hp = C.heistPrep, hpOk = !!hp?.towers?.canRaise, hpIntel = !!hp?.intel?.canAdd;
     return `<section class="cp3-exp" aria-labelledby="cp3-exp-h">
         <div class="cp3-exp-head"><h3 id="cp3-exp-h">Experiments</h3>${expMark()}</div>
         <p class="cp3-risk">${sign('caution')}<span>Not fully tested on a PS5 yet. They may do nothing in the game, or need a fix later. Keep a copy of your save.</span></p>
@@ -13060,7 +13085,7 @@
         ${cp3Fold('compFixes', S.keep.compFixes ?? sfOk, 'Story fixes', !sf || sf.problem ? '' : sfOk ? 'A fix is offered for this save' : 'No fix needed for this save', storyFixes(s), sfPick)}
         ${cp3Fold('compWatches', S.keep.compWatches ?? (hw?.offered || hwKeys), 'Gang hideout watches', !hw || hw.problem ? '' : hw.offered || hwKeys ? 'A repair is offered for this save' : 'No repair needed for this save', `${hideoutWatches(s)}`, hwPick)}
         ${C.collectibles ? cp3Fold('compCollExp', S.keep.compCollExp ?? cePick, 'Card sets and Wyman’s shells', ceOk ? 'An undo is offered for this save' : '', collectibleExperiments(s), cePick) : ''}
-        ${cp3Fold('compHeists', S.keep.compHeists ?? hpOk, 'Heist prep', !hp || hp.problem ? '' : hpOk ? 'Cell towers can be added in this save' : 'Read only for this save', heistPrep(s), !!d.heistPrep?.towers)}
+        ${cp3Fold('compHeists', S.keep.compHeists ?? (hpOk || hpIntel), 'Heist prep', !hp || hp.problem ? '' : hpOk && hpIntel ? 'Cell towers and Monty’s intel can be added in this save' : hpOk ? 'Cell towers can be added in this save' : hpIntel ? 'Monty’s intel can be added in this save' : 'Read only for this save', heistPrep(s), !!(d.heistPrep?.towers || d.heistPrep?.intel))}
         </div></section>`;
   }
 
@@ -15312,7 +15337,7 @@
     ['Record optional tasks as done', [W_EDIT, W_COMP], 'optional tasks side missions', {tab: 'completion', find: 'Record optional tasks as done'}],
     ['Story fixes', [W_EDIT, W_COMP], 'story stuck raul mission fix', {tab: 'completion', find: 'Story fixes'}],
     ['Gang hideout watches', [W_EDIT, W_COMP], 'hideout watches gang not counted', {tab: 'completion', find: 'Gang hideout watches'}],
-    ['Heist prep', [W_EDIT, W_COMP], 'heist board cell towers hidden charges cartel bank airport finale timer', {tab: 'completion', find: 'Heist prep'}],
+    ['Heist prep', [W_EDIT, W_COMP], 'heist board cell towers hidden charges cartel bank airport finale timer monty missing link interrogation intel lockboxes vault story fix', {tab: 'completion', find: 'Heist prep'}],
     ['Clear gang operations already found', [W_EDIT, W_COMP], 'gang operations clear', {tab: 'completion', find: 'Clear gang operations already found'}],
     ['Cheat unlocks', [W_EDIT, W_COMP], 'cheats super jump codes', {tab: 'completion', find: 'Cheat unlocks'}],
     ['Experimental', [W_EDIT, W_COMP], 'experimental switch experiments include untested bret decks book swaps magazine styles cocaine flamingos optional tasks gang operations', {tab: 'completion', find: 'Experimental'}],
@@ -16365,6 +16390,7 @@
       cp.awards && {label: 'Profile awards: all ' + (S.trophies[s.file]?.awards?.of ?? 54), value: S.trophies[s.file]?.awards?.done ?? '', newValue: 'completed'},
       ...Object.keys(cp.storyFixes || {}).filter(k => cp.storyFixes[k]).map(k => ({label: 'Story fix: ' + (S.comp[s.file]?.storyFixes?.fixes?.find(f => f.key === k)?.name || k), value: '', newValue: 'applied'})),
       ...(cp.heistPrep?.towers ? [{label: 'Cell towers rigged (The Cartel Heist)', value: S.comp[s.file]?.heistPrep?.towers?.count ?? '', newValue: cp.heistPrep.towers}] : []),
+      ...(cp.heistPrep?.intel ? [{label: 'Story fix: Monty’s intel (The Cartel Heist)', value: '', newValue: 'added'}] : []),
       ...(cp.hideoutWatches?.locations || []).map(o => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: 'watch removed'})),
       ...Object.entries(cp.hideoutWatches?.watches || {}).filter(([, v]) => v.length).map(([o, v]) => ({label: 'Hideout watch repair: ' + (S.comp[s.file]?.hideoutWatches?.locations?.find(x => x.owner === o)?.label || o), value: '', newValue: v.length + ' watches removed'})),
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
@@ -17065,9 +17091,11 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
-    if (a === 'hp-towers') {                    // cell towers rigged in Hidden Charges, or take the pick back (heistprep.py)
-      const d = draftOf(S.slot).completion, n = Number(b.dataset.n);
-      if (n === 2 || n === 3) d.heistPrep = {towers: n}; else delete d.heistPrep;
+    if (a === 'hp-towers' || a === 'hp-intel') {   // cell towers rigged in Hidden Charges, Monty's intel (the Story fix),
+      const d = draftOf(S.slot).completion, hp = {...(d.heistPrep || {})}, n = Number(b.dataset.n);   // or take a pick back (heistprep.py)
+      if (a === 'hp-intel') { if (b.checked) hp.intel = true; else delete hp.intel; }
+      else if (n === 2 || n === 3) hp.towers = n; else delete hp.towers;
+      if (Object.keys(hp).length) d.heistPrep = hp; else delete d.heistPrep;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
