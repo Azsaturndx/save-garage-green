@@ -3534,7 +3534,7 @@
 "Experimental: it doesn’t fully work yet.": "실험적 기능으로, 아직 완전히 작동하지 않습니다.",
 "Experimental, and it doesn’t fully work yet.": "실험적 기능이며 아직 완전히 작동하지 않습니다.",
 "Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead.": "소유자의 PS5 테스트에서 거리의 마커는 잘 작동했지만, 지붕이나 위층의 마커는 대신 다리나 고가도로 아래에서 불러와질 수 있습니다.",
-"Keep a backup.": "백업을 남겨 두세요.",
+"Keep a backup.": "백업을 보관하세요.",
 "Probably a road deck": "아마도 도로 상판",
 "The highest walkable surface in this {0} m square, plus {1} m.": "이 {0} m 칸에서 가장 높은 걸을 수 있는 면에 {1} m를 더한 높이입니다.",
 "A motorway or a main road runs through here, so this is probably that road on a bridge or an overpass, not a roof.": "이곳에는 고속도로나 주요 도로가 지나가므로, 지붕이 아니라 다리나 고가도로 위의 그 도로일 가능성이 큽니다.",
@@ -6799,5 +6799,12 @@
 "Amount in pounds": "파운드 단위 금액",
 "Tip": "후원",
 "Enter an amount between £{0} and £{1}.": "£{0}에서 £{1} 사이의 금액을 입력하세요.",
-"Dismiss": "닫기"
+"Dismiss": "닫기",
+"Remove all clothing": "모든 옷 벗기기",
+"Sets this outfit to the game’s bare look (its Nudist costume), which undresses the character.": "이 복장을 게임의 맨몸 모습(Nudist 의상)으로 설정하여 캐릭터의 옷을 벗깁니다.",
+"The body stays covered and the game may put underwear back after a load or cutscene.": "몸은 가려진 상태로 유지되며, 로딩이나 컷신 후 게임이 속옷을 다시 입힐 수 있습니다.",
+"To dress again, pick clothes or press Undo.": "다시 입히려면 옷을 고르거나 실행 취소를 누르세요.",
+"All clothing removed.": "모든 옷을 벗겼습니다.",
+"This outfit is now the game’s bare look.": "이 복장은 이제 게임의 맨몸 모습입니다.",
+"Pick clothes to dress again, or Undo.": "다시 입히려면 옷을 고르거나 실행 취소를 누르세요."
 }

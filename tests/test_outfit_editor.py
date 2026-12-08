@@ -494,5 +494,60 @@ class Untested(unittest.TestCase):
         self.assertEqual(code(lambda: X.apply(self.b, self.edit([], 'yes'))), 'bad_request')
 
 
+class BareOutfit(unittest.TestCase):
+    """"Remove all clothing" (1.56.0, outfiteditor.BARE): the page's one-click preset sets an outfit slot to the game's
+    own Nudist look for the character (the closest valid bare state the game stores; no true "nothing equipped" exists).
+    It writes a valid record with no unverified findings, and the character can be dressed again afterwards. Synthetic
+    saves only."""
+    def setUp(self):
+        self.b = T.save(lucia=T.own_outfit(), lucia_owned=T.OWN)
+
+    def bare_edit(self, who, slot):
+        p = X.BARE[who]
+        return {who: {'slots': {'%08x' % slot: {'kits': p['kits'], 'label': p['label'], 'flag': 0}}}}
+
+    def test_the_preset_is_the_games_flag0_nudist_look(self):
+        self.assertEqual(X.BARE['jason'], {'kits': [['5de8bb60', '44e21c90']], 'label': 'e4cdbfa1'})
+        self.assertEqual(X.BARE['lucia'], {'kits': [['c0c41438', '44e21c90'], ['cea5ad51', '44e21c90']], 'label': 'e4cdbfa1'})
+        # it comes from a bundled Nudist outfit (a whole game outfit) with flag 0, so no piece is unowned and the label is known
+        for who in X.WHO:
+            o = next(o for o in D.OUTFITS if o['who'] == who and o['name'] == 'Nudist' and not o['flag'])
+            self.assertEqual(X.BARE[who], {'kits': [[g, s] for g, s in o['kits']], 'label': o['label']})
+
+    def test_read_exposes_the_preset_per_character(self):
+        c = chars(self.b)
+        self.assertEqual(c['lucia']['barePreset'], X.BARE['lucia'])
+        self.assertEqual(c['jason']['barePreset'], X.BARE['jason'])
+
+    def test_remove_all_writes_the_base_slot_values(self):
+        for who in X.WHO:
+            with self.subTest(who):
+                out, log = X.apply(self.b, self.bare_edit(who, EMPTY_J))
+                s = slot_of(out, who, EMPTY_J)
+                self.assertEqual([[k['id'], k['state']] for k in s['kits']], X.BARE[who]['kits'])
+                self.assertEqual((s['empty'], s['label'], s['labelName']), (False, X.BARE[who]['label'], 'Nudist'))
+                self.assertEqual(log[-1]['unverified'], [])                    # a clean, valid record: nothing to acknowledge
+                self.assertEqual(X.check(self.b, self.bare_edit(who, EMPTY_J))[who]['%08x' % EMPTY_J], [])
+                self.assertEqual(X.apply(out, self.bare_edit(who, EMPTY_J)), (out, []))   # the same edit again: nothing
+
+    def test_it_is_reversible_by_redressing(self):
+        bare, _ = X.apply(self.b, self.bare_edit('lucia', EMPTY_J))
+        self.assertEqual([k['id'] for k in slot_of(bare, 'lucia', EMPTY_J)['kits']], ['c0c41438', 'cea5ad51'])
+        # pick clothing again: the slot holds the new garments, the bare pieces gone, and the preset need not be the wearer
+        dressed, _ = X.apply(bare, {'lucia': {'slots': {'%08x' % EMPTY_J: {'kits': [[g, '44e21c90'] for g in T.OWN], 'label': 'cbe62f7c', 'flag': 0}}}})
+        self.assertEqual([k['id'] for k in slot_of(dressed, 'lucia', EMPTY_J)['kits']], T.OWN)
+
+    def test_through_savedit(self):
+        out, log = savedit.apply(self.b, {'outfitEditor': self.bare_edit('jason', EMPTY_J)})
+        self.assertEqual([k['id'] for k in slot_of(out, 'jason', EMPTY_J)['kits']], ['5de8bb60'])
+        self.assertTrue(any(e.get('what') == 'outfits' for e in log))
+
+    def test_the_page_has_the_button_and_handler(self):
+        js = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'app.js').read_text('utf-8')
+        self.assertIn('data-act="oe-bare"', js)
+        self.assertIn("a === 'oe-bare'", js)
+        self.assertIn('c.barePreset', js)
+
+
 if __name__ == '__main__':
     unittest.main()

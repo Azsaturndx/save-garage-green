@@ -6799,5 +6799,12 @@
 "Amount in pounds": "Bedrag in pond",
 "Tip": "Fooi",
 "Enter an amount between £{0} and £{1}.": "Voer een bedrag tussen £{0} en £{1} in.",
-"Dismiss": "Sluiten"
+"Dismiss": "Sluiten",
+"Remove all clothing": "Alle kleding verwijderen",
+"Sets this outfit to the game’s bare look (its Nudist costume), which undresses the character.": "Zet deze outfit op de blote look van het spel (het Nudist-kostuum), waardoor het personage wordt uitgekleed.",
+"The body stays covered and the game may put underwear back after a load or cutscene.": "Het lichaam blijft bedekt en het spel kan na het laden of een tussenfilmpje weer ondergoed aantrekken.",
+"To dress again, pick clothes or press Undo.": "Kies kleding of druk op Ongedaan maken om weer aan te kleden.",
+"All clothing removed.": "Alle kleding verwijderd.",
+"This outfit is now the game’s bare look.": "Deze outfit is nu de blote look van het spel.",
+"Pick clothes to dress again, or Undo.": "Kies kleding om weer aan te kleden, of Ongedaan maken."
 }

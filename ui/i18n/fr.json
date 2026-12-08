@@ -6799,5 +6799,12 @@
 "Amount in pounds": "Montant en livres",
 "Tip": "Pourboire",
 "Enter an amount between £{0} and £{1}.": "Saisissez un montant entre £{0} et £{1}.",
-"Dismiss": "Fermer"
+"Dismiss": "Fermer",
+"Remove all clothing": "Retirer tous les vêtements",
+"Sets this outfit to the game’s bare look (its Nudist costume), which undresses the character.": "Règle cette tenue sur le look dénudé du jeu (son costume Nudist), qui déshabille le personnage.",
+"The body stays covered and the game may put underwear back after a load or cutscene.": "Le corps reste couvert et le jeu peut remettre des sous-vêtements après un chargement ou une cinématique.",
+"To dress again, pick clothes or press Undo.": "Pour rhabiller, choisissez des vêtements ou appuyez sur Annuler.",
+"All clothing removed.": "Tous les vêtements ont été retirés.",
+"This outfit is now the game’s bare look.": "Cette tenue est maintenant le look dénudé du jeu.",
+"Pick clothes to dress again, or Undo.": "Choisissez des vêtements pour rhabiller, ou appuyez sur Annuler."
 }
