@@ -3534,7 +3534,7 @@
 "Experimental: it doesn’t fully work yet.": "Experimentell: Es funktioniert noch nicht ganz.",
 "Experimental, and it doesn’t fully work yet.": "Experimentell, und es funktioniert noch nicht ganz.",
 "Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead.": "Im Test des Entwicklers auf einer PS5 startete der Spieler an Markierungen auf der Straße, aber eine Markierung auf einem Dach oder Obergeschoss kann ihn stattdessen unter einer Brücke oder Überführung starten lassen.",
-"Keep a backup.": "Behalte eine Sicherung.",
+"Keep a backup.": "Bewahre ein Backup auf.",
 "Probably a road deck": "Wahrscheinlich eine Fahrbahn",
 "The highest walkable surface in this {0} m square, plus {1} m.": "Die höchste begehbare Fläche in diesem {0}-m-Quadrat plus {1} m.",
 "A motorway or a main road runs through here, so this is probably that road on a bridge or an overpass, not a roof.": "Hier verläuft eine Autobahn oder Hauptstraße, das ist also wahrscheinlich diese Straße auf einer Brücke oder Überführung, kein Dach.",
@@ -6799,5 +6799,12 @@
 "Enter an amount between £{0} and £{1}.": "Gib einen Betrag zwischen £{0} und £{1} ein.",
 "Dismiss": "Schließen",
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only briefly while on the ground. Not tested on a PS5 yet.": "Bewaffnet: die Version des Spiels mit angebrachten Waffen (Kanonen- und Raketenbehälter am Buzzard). Auf einer Xbox hat ein Spieler bestätigt, dass die bewaffnete Valkyrie und der bewaffnete Buzzard ihre Waffen abgefeuert haben, ausgewählt im Waffenrad, aber nur kurz, solange sie am Boden standen. Noch nicht auf einer PS5 getestet.",
-"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "Auf einer Xbox hat ein Spieler bestätigt, dass es funktioniert: eine so gerufene P-{0} LAZER kam an, und ihre Waffen funktionierten, wenn man sie im Waffenrad auswählte, aber nur kurz, solange sie am Boden stand. Ein früherer Xbox-Bericht meldete einen Absturz während der Lieferung, behalte also eine Kopie deines Spielstands, bevor du es versuchst."
+"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "Auf einer Xbox hat ein Spieler bestätigt, dass es funktioniert: eine so gerufene P-{0} LAZER kam an, und ihre Waffen funktionierten, wenn man sie im Waffenrad auswählte, aber nur kurz, solange sie am Boden stand. Ein früherer Xbox-Bericht meldete einen Absturz während der Lieferung, behalte also eine Kopie deines Spielstands, bevor du es versuchst.",
+"Remove all clothing": "Alle Kleidung entfernen",
+"Sets this outfit to the game’s bare look (its Nudist costume), which undresses the character.": "Setzt dieses Outfit auf den nackten Look des Spiels (das Nudist-Kostüm), der die Figur entkleidet.",
+"The body stays covered and the game may put underwear back after a load or cutscene.": "Der Körper bleibt bedeckt, und das Spiel zieht nach dem Laden oder einer Zwischensequenz eventuell wieder Unterwäsche an.",
+"To dress again, pick clothes or press Undo.": "Um wieder anzuziehen, wähle Kleidung aus oder drücke Rückgängig.",
+"All clothing removed.": "Alle Kleidung entfernt.",
+"This outfit is now the game’s bare look.": "Dieses Outfit ist jetzt der nackte Look des Spiels.",
+"Pick clothes to dress again, or Undo.": "Wähle Kleidung aus, um wieder anzuziehen, oder Rückgängig."
 }

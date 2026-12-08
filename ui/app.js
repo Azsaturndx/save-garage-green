@@ -7956,7 +7956,9 @@
             ${others.length ? `<label class="ga-sel"><span>Duplicate to</span><select data-oe="dup"><option value="">${esc(T('Choose an empty outfit'))}</option>${others.map(sl => `<option value="${sl.slot}">${esc(`Outfit ${c.slots.indexOf(sl) + 1}`)}</option>`).join('')}</select></label>` : ''}
             ${saves.length ? `<label class="ga-sel"><span>Copy to another save</span><select data-oe="copy"><option value="">${esc(T('Choose a save'))}</option>${saves.map(z => `<option value="${esc(z.file)}">${esc(z.subtitle || z.inner || z.file)}</option>`).join('')}</select></label>` : ''}</div>
             <div class="w3e-adv-row"><button class="btn small quiet" data-act="oe-clear" ${t ? '' : 'disabled'}>${ic('trash')}<span>Empty this outfit</span></button>
-              <button class="btn small quiet" data-act="oe-restore" ${edited ? '' : 'disabled'}>${ic('restore')}<span>Put back the original</span></button></div></div>
+              <button class="btn small quiet" data-act="oe-bare" ${c.barePreset ? '' : 'disabled'}>${ic('shirt', 1)}<span>Remove all clothing</span></button>
+              <button class="btn small quiet" data-act="oe-restore" ${edited ? '' : 'disabled'}>${ic('restore')}<span>Put back the original</span></button></div>
+            ${c.barePreset ? `<p class="w3e-fine">${riskTag('experimental')} Sets this outfit to the game’s bare look (its Nudist costume), which undresses the character. The body stays covered and the game may put underwear back after a load or cutscene. Keep a backup. To dress again, pick clothes or press Undo.</p>` : ''}</div>
           <div class="w3e-adv-sec"><h5>Share</h5><p class="w3e-fine">Share this outfit as a code to paste in a chat, or as a file. Codes and files from others go in with Import a shared outfit, above the outfits.</p>
             <div class="w3e-adv-row"><button class="btn small quiet" data-act="osh-copy" data-key="oe:${who}:${esc(sel)}" ${t?.kits?.length && t.label !== '00000000' ? '' : 'disabled'}>${ic('copy')}<span>Copy code</span></button>
               <button class="btn small quiet" data-act="osh-file" data-key="oe:${who}:${esc(sel)}" ${t?.kits?.length && t.label !== '00000000' ? '' : 'disabled'}>${ic('download')}<span>Download file</span></button>
@@ -8114,6 +8116,13 @@
       return;
     }
     else if (a === 'oe-add-hash') { const v = $('[data-oe="hash"]')?.value.trim(); W3E.code = ''; if (v) await oeAddHash(s, who, sel, v); return; }
+    else if (a === 'oe-bare') {                               // Remove all clothing: the game's bare (Nudist) look (barePreset)
+      const bare = c.barePreset; if (!bare) return;
+      oeSet(s.file, who, sel, {kits: bare.kits.map(k => [...k]), label: bare.label, flag: 0});
+      W3.hidden.clear(); wdRender(true);
+      toast(T('All clothing removed. This outfit is now the game’s bare look. Pick clothes to dress again, or Undo.'), 'info', {act: 'oe-undo', label: T('Undo')});
+      return;
+    }
     else if (a === 'oe-clear') oeSet(s.file, who, sel, null);
     else if (a === 'oe-restore') { oeSnap(s.file); delete oeDraft(s.file, who).slots[sel]; delete OE.check[s.file]; oeAutoCheck(s.file); }
     wdRender(true);

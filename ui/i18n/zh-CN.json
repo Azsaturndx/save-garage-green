@@ -3537,7 +3537,7 @@
 "Experimental: it doesn’t fully work yet.": "实验性：尚未完全可用。",
 "Experimental, and it doesn’t fully work yet.": "实验性功能，尚未完全可用。",
 "Street markers loaded on a PS5 in the owner’s test, but a rooftop or upper-floor marker can load the player under a bridge or an overpass instead.": "在所有者的 PS5 测试中，街道上的标记可以正常使用，但屋顶或楼上的标记可能会让玩家出现在桥下或高架路下。",
-"Keep a backup.": "请保留备份。",
+"Keep a backup.": "请保留一份备份。",
 "Probably a road deck": "可能是路面",
 "The highest walkable surface in this {0} m square, plus {1} m.": "这个 {0} 米方格内最高的可行走表面，再加 {1} 米。",
 "A motorway or a main road runs through here, so this is probably that road on a bridge or an overpass, not a roof.": "这里有高速公路或主干道经过，所以这很可能是桥或高架上的那条路，而不是屋顶。",
@@ -6802,5 +6802,12 @@
 "Enter an amount between £{0} and £{1}.": "请输入 £{0} 到 £{1} 之间的金额。",
 "Dismiss": "关闭",
 "Armed: the game’s version with its weapons fitted (gun and rocket pods on the Buzzard). On an Xbox a player confirmed the Armed Valkyrie and Armed Buzzard fired their weapons, picked on the weapon wheel, but only briefly while on the ground. Not tested on a PS5 yet.": "武装：游戏中装好武器的版本（Buzzard 上的机炮吊舱和火箭吊舱）。在 Xbox 上，有玩家确认武装的 Valkyrie 和武装的 Buzzard 可以发射武器，在武器轮盘中选择，但只有在地面上时才短暂有效。尚未在 PS5 上测试。",
-"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "在 Xbox 上，有玩家确认这可行：这样召唤的 P-{0} LAZER 已送达，在武器轮盘中选择后其武器可以使用，但只有在地面上时才短暂有效。早先的一份 Xbox 报告曾在送达过程中导致游戏崩溃，所以尝试前请保留一份存档副本。"
+"On an Xbox a player confirmed this works: a P-{0} LAZER called this way arrived, and its weapons worked when picked on the weapon wheel, but only briefly while on the ground. An earlier Xbox report had one crash while being delivered, so keep a copy of your save before you try it.": "在 Xbox 上，有玩家确认这可行：这样召唤的 P-{0} LAZER 已送达，在武器轮盘中选择后其武器可以使用，但只有在地面上时才短暂有效。早先的一份 Xbox 报告曾在送达过程中导致游戏崩溃，所以尝试前请保留一份存档副本。",
+"Remove all clothing": "脱下全部衣物",
+"Sets this outfit to the game’s bare look (its Nudist costume), which undresses the character.": "将这套服装设为游戏中的裸体外观（Nudist 服装），让角色脱去衣物。",
+"The body stays covered and the game may put underwear back after a load or cutscene.": "身体仍会被遮住，游戏在读取存档或过场动画后可能会重新穿回内衣。",
+"To dress again, pick clothes or press Undo.": "要重新穿衣，请选择衣物或按「撤销」。",
+"All clothing removed.": "已脱下全部衣物。",
+"This outfit is now the game’s bare look.": "这套服装现在是游戏中的裸体外观。",
+"Pick clothes to dress again, or Undo.": "选择衣物以重新穿衣，或按「撤销」。"
 }
