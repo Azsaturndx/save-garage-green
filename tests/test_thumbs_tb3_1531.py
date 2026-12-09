@@ -94,8 +94,9 @@ class Wiring(unittest.TestCase):
 
     def test_css_block_at_the_end(self):
         i = CSS.index('/* ==== tb3 (1.53.1)')
-        self.assertTrue(CSS.rstrip().endswith('/* ==== end tb3 ==== */'))
-        block = CSS[i:]
+        end = CSS.index('/* ==== end tb3 ==== */', i)   # later features (e.g. Merge Cars) may append CSS after this block
+        self.assertGreater(end, i)                       # the tb3 block is intact and closed by its end marker
+        block = CSS[i:end + len('/* ==== end tb3 ==== */')]
         self.assertIn('--tb3-sweep: radial-gradient(', block)
         for sel in ('.w3e-tpic', '.w3e-wpic', '.wd3-catpic', '.wd3-mos-img', '.gg3-pic'):
             self.assertIn(sel, block)
