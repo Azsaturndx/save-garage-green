@@ -6855,5 +6855,10 @@
 "Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.": "Save Garage가 다운로드 폴더를 열지 못했습니다. Xbox 세이브를 다시 다운로드한 다음 다시 시도하세요.",
 "Force any part": "아무 부품이나 강제 적용",
 "Write a part even when the game lists no slot or option for it on this model": "이 모델에 대해 게임이 해당 슬롯이나 옵션을 제공하지 않아도 부품을 기록합니다",
-"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "켜기 전까지는 꺼져 있습니다. 켜면 이 모델에 해당 슬롯이나 옵션이 없어도 선택한 부품을 이 차에 기록합니다. 게임이 충돌하거나 차가 되돌아가거나 부품이 표시되지 않을 수 있습니다. 오프라인 전용입니다. 세이브 파일의 백업을 보관하세요."
+"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "켜기 전까지는 꺼져 있습니다. 켜면 이 모델에 해당 슬롯이나 옵션이 없어도 선택한 부품을 이 차에 기록합니다. 게임이 충돌하거나 차가 되돌아가거나 부품이 표시되지 않을 수 있습니다. 오프라인 전용입니다. 세이브 파일의 백업을 보관하세요.",
+"Cars": "Cars",
+"Lights, siren and extras (police, tow, work cars)": "Lights, siren and extras (police, tow, work cars)",
+"Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.": "Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.",
+"Pick a car to take parts from (type in the search box above to find one):": "Pick a car to take parts from (type in the search box above to find one):",
+"Search cars and parts: tow hook, light bar, wheels, Buffalo…": "Search cars and parts: tow hook, light bar, wheels, Buffalo…"
 }

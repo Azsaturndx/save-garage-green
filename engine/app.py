@@ -2015,6 +2015,50 @@ def ready_slots():
     return [s for s in STATE['slots'] if not s.get('decrypt')]
 
 
+MM_BASE = {}
+
+
+def mm_base_words(slot):
+    """MY MODS: every car's part words in the downloads made before My Mods first wrote a part swap on this console
+    (all saves of those sessions, joined): what a car had before any merge. {car key: [words]}; {} when none is left."""
+    import glob as _gl
+    import json as _js
+    import garage as _g
+    try:
+        sess = Path(slot['dir']).parents[2]
+    except (IndexError, KeyError, TypeError):
+        return {}
+    dirs = sorted(d for d in sess.iterdir() if d.is_dir())
+    pre = []
+    for d in dirs:
+        pre.append(d)
+        hit = False
+        for f in _gl.glob(str(d / 'mod' / '*.edits.json')):
+            try:
+                ga = _js.load(open(f, encoding='utf-8')).get('garage') or {}
+                if ga.get('mmSwaps') or any(isinstance(x, dict) and ('put' in x or 'drop' in x) for x in ga.get('partSwaps') or ()):
+                    hit = True
+            except Exception:
+                pass
+        if hit:
+            break
+    key = tuple(str(d) for d in pre)
+    if key in MM_BASE:
+        return MM_BASE[key]
+    out = {}
+    for d in pre:
+        for f in _gl.glob(str(d / 'dec' / '*' / 'SARC*')):
+            try:
+                for v in _g.read(Path(f).read_bytes())['vehicles']:
+                    w = (v.get('mods') or {}).get('words')
+                    if v.get('key') and w:
+                        out.setdefault(v['key'], set()).update(w)
+            except Exception:
+                continue
+    MM_BASE[key] = res = {k: sorted(v) for k, v in out.items()}
+    return res
+
+
 def slot_bytes(slot):
     return (Path(slot['dir']) / slot['inner']).read_bytes()
 
@@ -6459,6 +6503,16 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, cloud_check())
             except Fail as e:
                 return self._send(404, {'error': e.code})
+        if path == '/api/mymods/origwords':            # MY MODS: every car's part words in the save as downloaded (Start fresh)
+            slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
+            if not slot:
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                import garage as _g
+                r = _g.read(slot_bytes(slot))
+                return self._send(200, {'words': {v['key']: (v.get('mods') or {}).get('words') for v in r['vehicles'] if v.get('key')}, 'base': mm_base_words(slot)})
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/garage':                      # the Garage section: vehicles, spots, properties, the model catalogue
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:

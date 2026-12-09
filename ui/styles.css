@@ -5014,3 +5014,145 @@ button.gg3-sw.gg3-hit, li.gg3-sw.gg3-hit .gg3-chip { outline: 2px dotted var(--s
   :is(.w3e-img, .w3e-limg, .w3e-mimg, .gg3-img, .wd3-mos-img), img.wd3-catpic { filter: none; }
 }
 /* ==== end tb3 ==== */
+
+/* MY MODS: the Mod shop's 3D view stays in sight while the parts list scrolls (--pm-top: the section's sticky bar,
+   measured in app.js pmPin); square corners on everything added here */
+.ge-grid > .ge-main { position: sticky; top: var(--pm-top2, var(--pm-top, 6rem)); z-index: 3; }
+.ge-grid > .ge-main .ge-view .gp-stage { max-height: calc(100vh - var(--pm-top2, var(--pm-top, 6rem)) - 11rem); }
+@media (max-width: 960px) {
+  .ge-grid > .ge-main { position: static; }
+  .ge-grid > .ge-main .ge-view { position: sticky; top: var(--pm-top2, var(--pm-top, 6rem)); z-index: 3; background: var(--sg-surface-0, #0d0c22); }
+  .ge-grid > .ge-main .ge-view .gp-stage { aspect-ratio: auto; height: 42vh; max-height: 42vh; }
+}
+.pm-search { position: sticky; top: var(--pm-top2, var(--pm-top, 6rem)); z-index: 2; display: grid; gap: .4rem; padding: .5rem 0; background: var(--sg-surface-1); border-bottom: 1px solid var(--sg-line-1); }
+.pm-search input { width: 100%; border-radius: 0; }
+.pm-hits { display: grid; gap: .35rem; max-height: 22rem; overflow: auto; }
+.pm-hits:empty { display: none; }
+.pm-hit-h { margin: .3rem 0 0; font-size: .8rem; color: var(--sg-text-2); text-transform: uppercase; letter-spacing: .04em; }
+.pm-hit { display: flex; flex-wrap: wrap; gap: .3rem; }
+.pm-hit .btn, .pm-chip { border-radius: 0; }
+.pm-chip { padding: .2rem .5rem; border: 1px solid var(--sg-line-1); background: var(--sg-surface-2, transparent); color: inherit; cursor: pointer; font: inherit; font-size: .85rem; }
+.pm-chip:hover, .pm-chip:focus-visible { background: var(--sg-surface-3, rgb(255 255 255 / .08)); }
+.ge-slot.pm-miss, .ga3-pgroup.pm-miss, .ge-sec.pm-miss { display: none; }
+.ge-slot.pm-flash { outline: 1px solid var(--sg-text-2); }
+.pm-tiles { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+.pm-tile { position: relative; width: 72px; height: 72px; padding: 0; border: 1px solid var(--sg-line-1); border-radius: 0; background: rgb(255 255 255 / .04); cursor: pointer; overflow: hidden; }
+.pm-tile img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pm-tile img:not([src]) { visibility: hidden; }
+.pm-tile span { position: absolute; left: 2px; bottom: 1px; font-size: .7rem; color: var(--sg-text-2); }
+.pm-tile:hover, .pm-tile:focus-visible { background: rgb(255 255 255 / .1); }
+.pm-tile.is-on { outline: 2px solid var(--sg-text-1); outline-offset: -2px; background: rgb(255 255 255 / .12); }
+.pm-tile.pm-no3d::after { content: 'no 3D'; position: absolute; inset: 0; display: grid; place-items: center; font-size: .7rem; color: var(--sg-text-2); }
+.pm-kit-row { display: flex; align-items: center; gap: .5rem; }
+.pm-kit-row .pm-tile { flex: none; }
+.pm-badge { display: inline-block; padding: .05rem .4rem; border: 1px solid var(--sg-line-1); border-radius: 0; background: #2b2a48; color: #e8e6ff; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; vertical-align: middle; }
+.pm-mine { font-style: italic; }
+.pm-search-l { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--sg-text-2); }
+.pm-cars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .35rem; max-height: 26rem; overflow: auto; }
+.pm-cars.is-one { grid-template-columns: minmax(7.5rem, 10rem); max-height: none; overflow: visible; }
+.pm-cars li.pm-miss { display: none; }
+.pm-car { display: grid; gap: .2rem; width: 100%; padding: .25rem; border: 1px solid var(--sg-line-1); border-radius: 0; background: rgb(255 255 255 / .03); color: inherit; font: inherit; font-size: .78rem; text-align: center; cursor: pointer; }
+.pm-car .ge-card-pic { width: 100%; height: 4.2rem; object-fit: contain; border-radius: 0; }
+.pm-car img:not([src]) { visibility: hidden; }
+.pm-car .ge-card-pic.is-fallback { display: grid; place-items: center; }
+.pm-car:hover, .pm-car:focus-visible { background: rgb(255 255 255 / .1); }
+.pm-car.is-on { outline: 2px solid var(--sg-text-1); outline-offset: -2px; }
+.pm-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.pm-presets { display: grid; gap: .35rem; }
+.pm-preset-list { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+.pm-preset-list .pm-car b { font-size: .85rem; }
+.pm-preset-list .pm-car .ge-fine { font-size: .72rem; line-height: 1.25; }
+
+/* MY MODS: a car whose parts can't be saved */
+.pm-warn{margin:8px 0;padding:10px 12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,80,80,.14);font-weight:600;border-radius:0}
+
+/* MY MODS: car switcher in the 3D view header */
+.mm-carsw { display: flex; align-items: center; gap: .35rem; width: 100%; }
+.mm-carsw select { flex: 1; min-width: 0; border-radius: 0; font-weight: 650; }
+.mm-carsw .btn { border-radius: 0; }
+.mm-carsw-n { font-size: .8rem; opacity: .7; white-space: nowrap; }
+.mm-left { display: inline-flex; transform: scaleX(-1); }
+.mm-oncar { width: 100%; margin: .25rem 0 0; font-size: .85rem; line-height: 1.35; }
+
+/* MY MODS: Your cars stays at the top while the Mod shop scrolls */
+.ge > .ge-pick { position: sticky; top: var(--pm-top, 6rem); z-index: 4; margin: 0 0 var(--sg-space-3); padding: .35rem 0 .15rem; background: var(--sg-surface-1, #14122e); border-bottom: 1px solid var(--sg-line-1); }
+.ge > .ge-pick .ge-sec-h { margin: 0; font-size: .95rem; }
+.ge > .ge-pick .ge-cars { padding-bottom: .35rem; }
+.mm-try-row { display: flex; gap: .4rem; }
+.mm-try-row input { flex: 1; min-width: 0; border-radius: 0; }
+.mm-try-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .25rem; }
+.mm-oncar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.mm-oncar .btn { border-radius: 0; }
+.mm-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; width: 100%; }
+.mm-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .2rem .15rem .45rem; border: 1px solid var(--sg-line-1, #3a3760); font-size: .82rem; }
+.mm-chip.is-new { background: rgba(255, 255, 255, .08); font-weight: 650; }
+.mm-chip button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 .25rem; font-size: .8rem; opacity: .8; }
+.mm-chip button:hover { opacity: 1; }
+
+.mm-chip.is-off { opacity: .55; }
+
+/* MY MODS: WORKBENCH. The Mod shop's right column as one panel with tabs: it stays on screen beside the 3D view and
+   only the open tab scrolls (no more scrolling the whole page) */
+.ge-shop.mm-shop { position: sticky; top: var(--pm-top2, var(--pm-top, 6rem)); max-height: calc(100vh - var(--pm-top2, var(--pm-top, 6rem)) - 12px);
+  display: flex; flex-direction: column; gap: .5rem; overflow: hidden; border-radius: 0; padding: .6rem .75rem; }
+.mm-shop > * { flex: 0 0 auto; }
+.mm-shop .ge-shop-head .ga-sub { display: flex; align-items: center; gap: .4rem; font-size: 1rem; }
+.mm-shop .pm-search { position: static; padding: 0; border: 0; background: none; }
+.mm-shop .pm-search-l { display: none; }
+.mm-shop .pm-search input { border-radius: 0; }
+.mm-shop .pm-hits { max-height: 28vh; overflow: auto; }
+.mm-shop .pm-hits:empty { display: none; }
+.mm-warn { margin: 0; padding: .4rem .6rem; font-size: .8rem; }
+.mm-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--sg-line-1); }
+.mm-tab { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; padding: .5rem .45rem; margin-bottom: -1px;
+  background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: inherit; font: inherit; font-size: .82rem; opacity: .65; cursor: pointer; white-space: nowrap; }
+.mm-tab:hover { opacity: 1; background: rgb(255 255 255 / .04); }
+.mm-tab.is-on { opacity: 1; font-weight: 650; border-bottom-color: currentColor; background: rgb(255 255 255 / .06); }
+.mm-tab b { font-size: .7rem; padding: 0 .35rem; background: rgb(255 255 255 / .16); }
+.mm-pane { flex: 1 1 auto; min-height: 14rem; overflow: auto; overscroll-behavior: contain; display: grid; gap: .7rem; align-content: start; padding: .2rem .3rem .6rem 0; }
+.mm-pane .pm-cars { max-height: none; overflow: visible; }
+.mm-pane .ge-sec { margin: 0; }
+.mm-empty { display: flex; align-items: center; gap: .4rem; }
+.mm-cats { display: flex; flex-wrap: wrap; gap: .3rem; position: sticky; top: 0; z-index: 1; padding: .1rem 0 .4rem; background: var(--sg-surface-1); }
+.mm-cat { padding: .25rem .55rem; border: 1px solid var(--sg-line-1); border-radius: 0; background: none; color: inherit; font: inherit; font-size: .78rem; cursor: pointer; }
+.mm-cat span { opacity: .6; margin-inline-start: .15rem; }
+.mm-cat.is-on { background: rgb(255 255 255 / .14); font-weight: 650; }
+.mm-qgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); gap: .35rem; }
+.mm-qtile { position: relative; display: grid; gap: .2rem; width: 100%; height: 100%; padding: .25rem; border: 1px solid var(--sg-line-1); border-radius: 0;
+  background: rgb(255 255 255 / .03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mm-qtile:hover { background: rgb(255 255 255 / .08); }
+.mm-qtile img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0; display: block; }
+.mm-qtile b { font-size: .78rem; font-weight: 600; line-height: 1.2; }
+.mm-qtile.is-on { background: rgb(255 255 255 / .16); border-color: var(--sg-line-2, #6d6a99); }
+.mm-qtile i { position: absolute; top: .3rem; right: .3rem; font-style: normal; font-weight: 700; font-size: .8rem; padding: 0 .3rem; background: rgb(0 0 0 / .7); }
+.mm-card { display: grid; gap: .4rem; padding: .5rem .6rem; border: 1px solid var(--sg-line-1); }
+.mm-card h5 { margin: 0; }
+.mm-pane .mm-try { border: 1px solid var(--sg-line-1); padding: .4rem .6rem; }
+@media (max-width: 960px) { .ge-shop.mm-shop { position: static; max-height: none; overflow: visible; } .mm-pane { overflow: visible; } }
+
+/* MY MODS: preset editor, click-a-part box, parts-only switch */
+.mm-edit { display: grid; gap: .35rem; }
+.mm-pe { border: 1px solid var(--sg-line-1); }
+.mm-pe > summary { display: flex; align-items: baseline; gap: .5rem; padding: .4rem .6rem; cursor: pointer; }
+.mm-pe[open] > summary { background: rgb(255 255 255 / .06); }
+.mm-pe > p { margin: .3rem .6rem; }
+.mm-pe-list { list-style: none; margin: 0; padding: 0 .4rem; display: grid; }
+.mm-pe-list li { display: flex; align-items: center; gap: .45rem; padding: .2rem 0; border-bottom: 1px solid var(--sg-line-1); font-size: .85rem; }
+.mm-pe-list li span { flex: 1; text-transform: capitalize; }
+.mm-pe-list li code { font-size: .68rem; opacity: .45; }
+.mm-pe-list li.is-off span { opacity: .45; text-decoration: line-through; }
+.mm-eye, .mm-x { min-width: 1.9rem; padding: .15rem .35rem; border: 1px solid var(--sg-line-1); border-radius: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
+.mm-eye:hover, .mm-x:hover { background: rgb(255 255 255 / .1); }
+.mm-pe-foot { display: flex; flex-wrap: wrap; gap: .4rem; padding: .45rem .6rem; }
+.mm-chip-l { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.mm-pick { position: absolute; z-index: 6; width: 240px; padding: .55rem .65rem; background: rgb(12 11 30 / .96); border: 1px solid var(--sg-line-2, #6d6a99); box-shadow: 0 8px 24px rgb(0 0 0 / .5); font-size: .82rem; }
+.mm-pick p { margin: 0 0 .4rem; }
+.mm-pick b { text-transform: capitalize; }
+.mm-pick-btns { display: flex; flex-wrap: wrap; gap: .3rem; }
+.ge-cams .mm-solo { width: auto; padding: 0 .55rem; font-size: .75rem; white-space: nowrap; }
+.ge-cams .mm-solo[aria-pressed="true"] { background: rgb(255 255 255 / .22); font-weight: 650; }
+.mm-pick-hint { margin: .3rem 0 0; }
+
+/* MY MODS: a part from another car can be clicked */
+[data-ge3d-host] canvas { cursor: crosshair; }
+
