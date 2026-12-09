@@ -6855,5 +6855,10 @@
 "Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.": "Save Garage kon de downloadmap niet openen. Download je Xbox-savegames opnieuw en probeer het dan nog eens.",
 "Force any part": "Elk onderdeel forceren",
 "Write a part even when the game lists no slot or option for it on this model": "Schrijf een onderdeel ook als de game er voor dit model geen slot of optie voor heeft",
-"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "Uit tenzij je het aanzet. Als dit aanstaat, schrijft Save Garage het onderdeel dat je kiest in deze auto, ook als dit model er geen slot of optie voor heeft. De game kan crashen, de auto terugzetten of het onderdeel gewoon niet tonen. Alleen offline. Bewaar een back-up van je savegame."
+"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "Uit tenzij je het aanzet. Als dit aanstaat, schrijft Save Garage het onderdeel dat je kiest in deze auto, ook als dit model er geen slot of optie voor heeft. De game kan crashen, de auto terugzetten of het onderdeel gewoon niet tonen. Alleen offline. Bewaar een back-up van je savegame.",
+"Cars": "Cars",
+"Lights, siren and extras (police, tow, work cars)": "Lights, siren and extras (police, tow, work cars)",
+"Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.": "Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.",
+"Pick a car to take parts from (type in the search box above to find one):": "Pick a car to take parts from (type in the search box above to find one):",
+"Search cars and parts: tow hook, light bar, wheels, Buffalo…": "Search cars and parts: tow hook, light bar, wheels, Buffalo…"
 }

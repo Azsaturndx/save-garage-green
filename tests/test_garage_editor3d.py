@@ -124,7 +124,7 @@ class ThePage(unittest.TestCase):
         # a parked car's mods carry the force flag (MODS FORCE) when the user turned it on for that car
         self.assertIn('({key, set: {...set}, ...(g.modsForce?.[key] ? {force: true} : {})})', app)
         self.assertIn("{mods: {...a.mods}}", app)
-        self.assertIn("if (Object.keys(g.mods || {}).length || Object.keys(g.swaps || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;", app)
+        self.assertIn("if (Object.keys(g.mods || {}).length || Object.keys(g.swaps || {}).length || Object.keys(g.mm || {}).length || Object.values(g.add).some(a => a.mods && Object.keys(a.mods).length)) return true;", app)
         self.assertIn('not tested on a PS5', app)
         # its buttons (Load, turn, zoom, paint) are handled before the ga- actions, which would swallow nothing of theirs
         # but must not be the only place they are looked for

@@ -6855,5 +6855,10 @@
 "Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.": "Save Garage はダウンロードフォルダーを開けませんでした。Xbox のセーブをもう一度ダウンロードしてから、やり直してください。",
 "Force any part": "どんなパーツも強制する",
 "Write a part even when the game lists no slot or option for it on this model": "このモデルにスロットやオプションがゲーム上に無いパーツでも書き込む",
-"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "オンにするまではオフです。オンにすると、このモデルにスロットやオプションが無いパーツでも、選んだパーツをこの車に書き込みます。ゲームがクラッシュしたり、車が元に戻ったり、パーツが表示されないことがあります。オフライン専用です。セーブデータのバックアップを取ってください。"
+"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "オンにするまではオフです。オンにすると、このモデルにスロットやオプションが無いパーツでも、選んだパーツをこの車に書き込みます。ゲームがクラッシュしたり、車が元に戻ったり、パーツが表示されないことがあります。オフライン専用です。セーブデータのバックアップを取ってください。",
+"Cars": "Cars",
+"Lights, siren and extras (police, tow, work cars)": "Lights, siren and extras (police, tow, work cars)",
+"Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.": "Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.",
+"Pick a car to take parts from (type in the search box above to find one):": "Pick a car to take parts from (type in the search box above to find one):",
+"Search cars and parts: tow hook, light bar, wheels, Buffalo…": "Search cars and parts: tow hook, light bar, wheels, Buffalo…"
 }

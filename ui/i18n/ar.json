@@ -6855,5 +6855,10 @@
 "Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.": "تعذّر على Save Garage فتح مجلد التنزيل. نزّل سجلات Xbox من جديد ثم حاول مرة أخرى.",
 "Force any part": "فرض أي قطعة",
 "Write a part even when the game lists no slot or option for it on this model": "اكتب قطعة حتى عندما لا تُدرج اللعبة لها فتحة أو خيارًا في هذا الطراز",
-"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "مُطفأ حتى تُشغّله. وعند تشغيله، يكتب Save Garage القطعة التي تختارها في هذه السيارة حتى عندما لا يملك هذا الطراز فتحة أو خيارًا لها. قد تتعطّل اللعبة أو تُعيد السيارة إلى حالتها أو لا تُظهر القطعة ببساطة. دون اتصال فقط. احتفظ بنسخة احتياطية من ملف الحفظ."
+"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "مُطفأ حتى تُشغّله. وعند تشغيله، يكتب Save Garage القطعة التي تختارها في هذه السيارة حتى عندما لا يملك هذا الطراز فتحة أو خيارًا لها. قد تتعطّل اللعبة أو تُعيد السيارة إلى حالتها أو لا تُظهر القطعة ببساطة. دون اتصال فقط. احتفظ بنسخة احتياطية من ملف الحفظ.",
+"Cars": "Cars",
+"Lights, siren and extras (police, tow, work cars)": "Lights, siren and extras (police, tow, work cars)",
+"Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.": "Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.",
+"Pick a car to take parts from (type in the search box above to find one):": "Pick a car to take parts from (type in the search box above to find one):",
+"Search cars and parts: tow hook, light bar, wheels, Buffalo…": "Search cars and parts: tow hook, light bar, wheels, Buffalo…"
 }

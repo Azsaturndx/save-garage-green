@@ -258,3 +258,75 @@ export function swatches(v, n, max = 24) {
 export function defaultTier() {
   return 'web';
 }
+
+// ---- MY MODS: PART MERGE. Parts of ANY car shown on the car in the Mod shop. A donor's piece is modelled in the
+// donor's own space, so the Showroom fits it (viewer3d.js fitForeign): wheels go onto this car's own wheel spots
+// (by corner, wheel_lf ...), other parts keep their size and move to the same place relative to the body (a roof bar
+// stays on the roof), liveries stretch to the body. merges: [{from: donor model, slot, part} | {from, kit: config}]
+// the marker and the tracker parts: never written (garage.py TRACKERS refuses them)
+const NEVER = new Set(['41c9fac3', '3a402c7e', 'bcd8a25f', '499debec', '6cfddd3e', '24532939', '2650b00f']);
+// MY MODS: names for the slots Save Garage leaves unnamed, from rendering each slot's parts (12-07)
+export const MM_SLOT_NAMES = {"626a2997": "cargo cage", "be7e6e4d": "boat motors", "ae14c0c5": "side gun mounts", "9a9019bc": "weapon mount", "c057654a": "side mounts", "9233ba5e": "roof rails", "075ae741": "wood side trim", "086fab61": "frame and rams", "86795afc": "hood scoop", "707a6c65": "roof beacons", "d628c6ad": "cargo shelves", "f6d94904": "ambulance box", "f301bb67": "bed rails", "428c78d4": "front push bar", "41842dc9": "seats", "2012e970": "chassis frame", "6c83dbdb": "loader crane", "f28477ce": "exhaust", "f1ea1f74": "light strip", "18729f39": "roof rack", "59635323": "helicopter rotor", "983ba8fd": "saddlebags", "75705483": "roll cage", "6e5e9918": "roof rack frame", "06def7cd": "windscreen", "3b15e7e2": "light bar", "6aa21b5a": "deck", "2c78798f": "front fairing", "e8ea14fc": "stake sides", "4e618bce": "racks", "a90bda68": "whip antennas", "795a553b": "digger claw", "7bd41e6f": "backrest", "70e9b2a7": "digger bucket", "5405652c": "roof box", "11e06ead": "gear lever", "3dafd9ee": "hidden lights", "5b2d3e8a": "bike lights", "a8c0c98e": "sleeper cab", "efb569f5": "handlebars", "3f347673": "cab roof", "487b1907": "tank fairing", "ac70878e": "warning lights", "00c20479": "digger boom", "54376a3c": "fenders", "f8b27977": "headlight fairing", "11480fe5": "seat frame", "b99a4692": "machine body", "4d2e23ea": "ladder", "3932473b": "small lights", "c8027e7e": "emergency lights", "7029e21b": "tube bar", "8d0cf489": "window louvres", "752c1a7b": "antenna", "74ad8e42": "mud flaps", "d57f5359": "hydraulic lines", "b32aea33": "mirrors", "232d2b5f": "ladder rack", "e91087d1": "nose pod", "5dcf79c3": "digger stick", "ac89920d": "antennas", "08c08bc7": "spotlight", "6da00764": "winch", "a239ac32": "badges", "c56221ac": "roof strip", "55d7632d": "antenna", "8a28644c": "spotlight arm", "050257b2": "tow hitch", "05b54c9b": "small part"};
+export const slotLabel = (v, sl) => v?.slotNames?.[sl] ? v.slotNames[sl].replace(/_/g, ' ') : MM_SLOT_NAMES[sl] ? `${MM_SLOT_NAMES[sl]} (My Mods name)` : `other parts ${sl}`;
+// the donor's parts with something to show, by slot: [{slot, name, parts: [part]}], wheels first
+export function donorSlots(d) {
+  const by = {};
+  for (const [p, m] of Object.entries(d?.mods || {})) if (hasModel(d, p)) (by[m.slot] ||= []).push(p);
+  const order = s => /rims/.test(d.slotNames?.[s] || '') ? 0 : /siren|lights/.test(d.slotNames?.[s] || '') ? 1 : 2;
+  return Object.entries(by).map(([slot, parts]) => ({slot, name: slotLabel(d, slot), parts}))
+    .sort((a, b) => order(a.slot) - order(b.slot) || a.name.localeCompare(b.name));
+}
+// the donor's police and emergency kits: per emergency configuration its own pieces (light bar, lamps, push bar)
+// and its part words no civilian configuration of the model has (what goes into the save)
+export function donorKits(d) {
+  const civil = new Set();
+  for (const c of Object.values(d?.configs || {})) if (!c.emergency) for (const p of c.parts) civil.add(p);
+  const wheel = k => ['wheel', 'brake'].includes(d.tiers.web.pieces[k]?.role);
+  return Object.entries(d?.configs || {}).filter(([, c]) => c.emergency).map(([n, c]) => ({cfg: n, pieces: [...sirenPieces(d, n)].filter(k => !wheel(k)),
+    // wheels are picked on their own (the Wheels row): a kit leaves its rims and tyres out
+    words: [...new Set([...c.parts, ...(c.implied || [])])].filter(p => !civil.has(p) && !NEVER.has(p) && !/rims|tyres/.test(d.slotNames?.[d.mods?.[p]?.slot] || ''))}));
+}
+// assemble() with the merges on top: the donors' pieces (marked fit) added, this car's own pieces of each slot a merge
+// fills taken out (its wheels kept hidden as 'ref': the Showroom reads the wheel spots from them)
+export function mergeAssembly(asm, v, n, mods, merges, garage, tier = 'web') {
+  if (!asm || !merges?.length) return asm;
+  const hd = tier === 'hd', now = fitted(v, n, mods), out = {...asm, files: [...asm.files], foreign: 0};
+  const srcOfPiece = (d, k) => { const p = (hd && d.tiers.hd?.pieces[k]) || d.tiers.web.pieces[k]; return p ? (hd && p.hd ? p.hd : p.src) : null; };
+  const urls = (d, part) => new Set([...piecesOf(d, part).map(k => srcOfPiece(d, k)?.url), d.decals?.[part]?.src?.url, d.decals?.[part]?.hd?.url].filter(Boolean));
+  for (const m of merges) {
+    const d = garage?.[m.from];
+    if (!d) continue;
+    const group = `${m.from}:${m.kit ?? m.slot}`, fit = kind => ({kind, key: m.from, group, body: d.tiers.web.body});
+    let add = [];
+    if (m.kit != null) {
+      const kit = donorKits(d).find(k => k.cfg === String(m.kit));
+      // each kit piece placed on its own (a light bar on the roof, lamps in the grille), not the kit as one block
+      const offP = new Set([...(m.offW || []), ...(m.goneW || [])].flatMap(w => piecesOf(d, w)));
+      if (kit) add = kit.pieces.filter(k => !offP.has(k)).map(k => ({src: srcOfPiece(d, k), siren: true, role: 'part', fit: {...fit('part'), group: `${group}:${k}`}, mm: {from: m.from, kit: String(m.kit), w: d.tiers.web.pieces[k]?.part || ''}}));
+    } else if (m.part) {
+      add = piecesOf(d, m.part).map(k => { const p = d.tiers.web.pieces[k]; return {src: srcOfPiece(d, k), siren: false, role: p?.role === 'wheel' || p?.role === 'brake' ? 'wheel' : 'part', fit: fit(p?.role === 'wheel' ? 'wheel' : 'part'), mm: {from: m.from, slot: m.slot, w: m.part}}; });
+      const dc = d.decals?.[m.part];
+      if (dc) add.push({src: hd && dc.hd ? dc.hd : dc.src, siren: false, role: 'decal', fit: fit('scale'), mm: {from: m.from, slot: m.slot, w: m.part}});
+      // this car's own part in that slot out; for wheels every own wheel file stays as a hidden reference
+      // only the replaced part goes: a rim swap keeps the car's tyres. A rim with no known own part (the wheel files
+      // aren't tied to a part) hides the car's own wheel files instead
+      const cur = now[m.slot], isRim = /^rims/.test(v.slotNames?.[m.slot] || d.slotNames?.[m.slot] || '');
+      const gone = cur ? urls(v, cur) : new Set();
+      const blind = isRim && !out.files.some(f => f.role === 'wheel' && !f.fit && gone.has(f.src.url));
+      out.files = out.files.map(f => f.role === 'wheel' && !f.fit && (gone.has(f.src.url) || blind) ? {...f, ref: true}
+        : gone.has(f.src.url) ? null : f).filter(Boolean);
+    }
+    add = add.filter(f => f.src);
+    out.files.push(...add);
+    out.foreign += add.length;
+  }
+  out.bytes = out.files.reduce((a, f) => a + (f.src.size || 0), 0);
+  out.changed = true;
+  return out;
+}
+// MY MODS: the files a part's (or a kit's) thumbnail is drawn from: its pieces, else its stickers
+export function partFiles(v, part) {
+  const out = piecesOf(v, part).map(k => v.tiers.web.pieces[k]?.src).filter(Boolean);
+  return out.length ? out : [v.decals?.[part]?.src].filter(Boolean);
+}
+export const kitFiles = (v, cfg) => (donorKits(v).find(k => k.cfg === String(cfg))?.pieces || []).map(k => v.tiers.web.pieces[k]?.src).filter(Boolean);

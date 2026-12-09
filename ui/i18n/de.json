@@ -6855,5 +6855,10 @@
 "Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.": "Save Garage konnte den Download-Ordner nicht öffnen. Lade deine Xbox-Spielstände erneut herunter und versuche es dann noch einmal.",
 "Force any part": "Jedes Teil erzwingen",
 "Write a part even when the game lists no slot or option for it on this model": "Ein Teil schreiben, auch wenn das Spiel für dieses Modell keinen Steckplatz oder keine Option dafür führt",
-"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "Aus, bis du es einschaltest. Wenn es an ist, schreibt Save Garage das von dir gewählte Teil in dieses Auto, auch wenn dieses Modell keinen Steckplatz oder keine Option dafür hat. Das Spiel kann abstürzen, das Auto zurücksetzen oder das Teil einfach nicht anzeigen. Nur offline. Mach ein Backup deines Spielstands."
+"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "Aus, bis du es einschaltest. Wenn es an ist, schreibt Save Garage das von dir gewählte Teil in dieses Auto, auch wenn dieses Modell keinen Steckplatz oder keine Option dafür hat. Das Spiel kann abstürzen, das Auto zurücksetzen oder das Teil einfach nicht anzeigen. Nur offline. Mach ein Backup deines Spielstands.",
+"Cars": "Cars",
+"Lights, siren and extras (police, tow, work cars)": "Lights, siren and extras (police, tow, work cars)",
+"Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.": "Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.",
+"Pick a car to take parts from (type in the search box above to find one):": "Pick a car to take parts from (type in the search box above to find one):",
+"Search cars and parts: tow hook, light bar, wheels, Buffalo…": "Search cars and parts: tow hook, light bar, wheels, Buffalo…"
 }

@@ -2033,7 +2033,7 @@ def _car_mods(v, recs, cars=None):
     for r in v['vehicles']:
         car = cars.get(r['guid']) or {'key': None, 'index': None, 'why': 'layout'}
         m = by_item.get(r['item'])
-        why = None if car['why'] in (None, 'no_plate') else car['why']
+        why = None if car['why'] in (None, 'no_plate', 'street_record') else car['why']   # MY MODS: street_record forced editable
         st = {'key': car['key'], 'index': car['index'], 'model': m['hash'] if m else None, 'why': why, 'words': None,
               'slots': {}}
         out[r['guid']] = st
@@ -2095,6 +2095,79 @@ def _mod_changes(st, want):
     return words, remove, add, changes
 
 
+# MY MODS: PART SWAP. Parts of any car put on a parked car: each "put" word goes in the place of the first "drop" word
+# (else at the end), every "drop" word comes out, and a put word that is a shop part of one of this model's editor
+# slots takes that slot's old word (and the row the game keeps for it) out too, so a slot never holds two. Never a
+# tracker word or the marker. Rows go only with a word they stand for; no row is written for a foreign part (the game
+# writes a configuration's parts the same way, as words alone). EXPERIMENTAL, NOT TESTED ON A PS5.
+SWAP_MAX = 400
+SWAP_ROW_SLOTS = ('engine', 'brakediscs')       # MY MODS: performance rows a swap may replace
+
+
+def _swap_spec(raw):
+    if not isinstance(raw, dict) or set(raw) - {'put', 'drop', 'rows'}:
+        raise fl.FeatureError('bad_request')
+    put = raw.get('put') or []
+    drop = raw.get('drop') or []
+    rows = raw.get('rows') or []                         # MY MODS: performance rows [{'item': hex, 'slot': 'engine'|'brakediscs'}]
+    if not isinstance(rows, list) or len(rows) > 4 or any(not isinstance(x, dict) or set(x) != {'item', 'slot'} or
+                                                          x['slot'] not in SWAP_ROW_SLOTS for x in rows):
+        raise fl.FeatureError('bad_request')
+    rows = [{'item': _hexid(x['item'], 'mod_unknown_part'), 'slot': x['slot']} for x in rows]
+    if any(not x['item'] or x['item'] in TRACKER_ITEMS for x in rows) or len({x['slot'] for x in rows}) != len(rows):
+        raise fl.FeatureError('mod_unknown_part')
+    if not isinstance(put, list) or not isinstance(drop, list) or not (put or drop or rows) or len(put) + len(drop) > SWAP_MAX:
+        raise fl.FeatureError('bad_request')
+    put = [_hexid(w, 'mod_unknown_part') for w in put]
+    drop = [_hexid(w, 'mod_unknown_part') for w in drop]
+    if any(not w for w in put + drop):
+        raise fl.FeatureError('mod_unknown_part')
+    if set(put) & (set(TRACKER_WORDS) | set(TRACKER_ITEMS) | set(OMITTED_PARTS)):
+        raise fl.FeatureError('mod_tracker')
+    return {'put': list(dict.fromkeys(put)), 'drop': list(dict.fromkeys(w for w in drop if w not in put)), 'rows': rows}
+
+
+def _swap_changes(st, sw):
+    """(new words, rows to take out) for a PART SWAP on a car of state st (_car_mods)."""
+    words = list(st['words'])
+    slot_of = {}
+    for slot, ss in st['slots'].items():
+        for w in ss['words']:
+            slot_of[w] = slot
+    import mm_gmods154 as g154                         # MY MODS: 1.54's slot data, so stacked parts stay as on 1.54
+    opts = {slot: set(d['options']) for slot, d in g154.slots(st['model']).items()}
+    drop = set(sw['drop'])
+    put, taken = [], set()
+    for w in sw['put']:                                  # a shop part of one of the model's slots: that slot's old word out
+        slots = [slot for slot, o in opts.items() if w in o or g154.LOOSE_SLOT.get(w) == slot]
+        if any(sl in taken for sl in slots):             # one part per slot: the first put for a slot wins
+            continue
+        taken |= set(slots)
+        put.append(w)
+        for slot in slots:
+            drop |= {x for x in st['slots'].get(slot, {}).get('words', ()) if x != w}
+    sw = {**sw, 'put': put}
+    drop -= set(TRACKER_WORDS)
+    remove, gone_slots = [], set()
+    for w in drop:
+        sl = slot_of.get(w)
+        if sl and sl in opts and sl not in gone_slots:  # MY MODS: only slots 1.54 knew (1.55's new shop slots keep their rows)
+            ss = st['slots'][sl]
+            if any(k['list'] != 1 for k in ss['rows']):
+                raise fl.FeatureError('mod_slot_locked')
+            remove += ss['rows']
+            gone_slots.add(sl)
+    at = next((i for i, w in enumerate(words) if w in drop), None)
+    kept = [w for w in words if w not in drop]
+    if at is not None:
+        at = sum(1 for w in words[:at] if w not in drop)
+    new = [w for w in sw['put'] if w not in kept]
+    kept[at if at is not None else len(kept):at if at is not None else len(kept)] = new
+    if set(kept) & set(TRACKER_WORDS) - set(st['words']):
+        raise fl.FeatureError('verify_failed')
+    return kept, remove
+
+
 def _plan_mods(req, v, state):
     """The parked cars whose mods to change: [{guid, row, state, words, remove, add, changes}]. Each is named by record
     id: stale_item (no car has it), record_shared (two rows have it), read_only (a car whose mods the editor can't
@@ -2110,6 +2183,25 @@ def _plan_mods(req, v, state):
         st = state[r['guid']]
         if st['why'] is not None:
             raise fl.FeatureError('read_only')
+        if 'mmswap' in e:                               # MY MODS: PART SWAP (Merge Cars)
+            words, remove = _swap_changes(st, e['mmswap'])
+            add = []
+            name = MODELS.get(st['model'], {}).get('name')
+            for x in e['mmswap'].get('rows') or []:        # MY MODS: a performance row (engine, brake discs) put in place
+                if not name:
+                    raise fl.FeatureError('read_only')
+                sh = J('slotid_vmod_%s_base_%s' % (name, x['slot']))
+                old = [k for k in v['kids'].get(r['guid'], ()) if k['slot'] == sh]
+                if any(k['list'] != 1 or v['kids'].get(k['guid']) for k in old):
+                    raise fl.FeatureError('mod_slot_locked')
+                if [k['item'] for k in old] == [x['item']]:
+                    continue
+                remove += [k for k in old if k not in remove]
+                add.append((x['item'], sh))
+            if words != list(st['words']) or remove or add:
+                plan.append({'guid': r['guid'], 'row': r, 'state': st, 'words': words, 'remove': remove, 'add': add,
+                             'changes': [], 'want': {}, 'swap': set(), 'mmswap': e['mmswap']})
+            continue
         force = bool(e.get('force'))
         want = _check_mods(st['model'], e['set'], force)
         swap = _check_partswap(st['model'], e['swap']) if e.get('swap') else {}
@@ -2252,6 +2344,14 @@ def _apply_mods(b, req):
         r = p['row']
         cont = v0['by_guid'][v0['by_guid'][r['parent_guid']]['parent_guid']]
         mh = p['state']['model']
+        if 'mmswap' in p:                                # MY MODS: PART SWAP (Merge Cars)
+            log.append({'what': 'garage', 'step': 'mods', 'model': fl.hexid(mh), 'key': p['state']['key'],
+                        'label': 'Parts from other cars (experimental): %s (%s, spot %d)' % (
+                            model_label(mh), property_label(v0['by_guid'][cont['parent_guid']]['item']), SPOT_INDEX[r['slot']] + 1),
+                        'from': '%d parts out' % len(set(p['state']['words']) - set(p['words'])),
+                        'to': '%d parts in' % len(set(p['words']) - set(p['state']['words'])),
+                        'rows': {'added': 0, 'removed': len(p['remove'])}, 'experimental': True, 'tested': False})
+            continue
         swapped = [sl for sl, _, _ in p['changes'] if sl in p['swap']]
         log.append({'what': 'garage', 'step': 'mods', 'model': fl.hexid(mh), 'key': p['state']['key'],
                     'label': '%s (experimental): %s (%s, spot %d)' % (
@@ -3239,7 +3339,7 @@ def _choice(choice):
     if set(choice) & UPGRADE_KEYS_TOP:
         raise fl.FeatureError('not_supported_yet')
     if set(choice) - {'add', 'properties', 'plates', 'upgrades', 'remove', 'replace', 'untag', 'untrack', 'tracker', 'experimental',
-                      'autosave', 'mods', 'partSwaps', 'sirens', 'owners', 'shared', 'moves', 'specs'}:
+                      'autosave', 'mods', 'partSwaps', 'mmSwaps', 'sirens', 'owners', 'shared', 'moves', 'specs'}:
         raise fl.FeatureError('bad_request')
     # untrack: the record ids of parked cars whose tracker to take out (REMOVE TRACKER, _plan_untrack)
     untrack_raw = choice.get('untrack')
@@ -3336,7 +3436,10 @@ def _choice(choice):
     sw_raw = [] if sw_raw is None else sw_raw
     if not isinstance(sw_raw, list):
         raise fl.FeatureError('bad_request')
+    mm_legacy = [x for x in sw_raw if isinstance(x, dict) and ('put' in x or 'drop' in x)]   # MY MODS: older My Mods edits
     for x in sw_raw:
+        if any(x is y for y in mm_legacy):
+            continue
         if not isinstance(x, dict) or set(x) != {'key', 'set'}:
             raise fl.FeatureError('bad_request')
         key = _hexid(x['key'], 'bad_request')
@@ -3354,6 +3457,22 @@ def _choice(choice):
         e['swap'] = pairs
     if mods and not exp:
         raise fl.FeatureError('experimental_only')
+    # MY MODS: PART SWAP (Merge Cars), "mmSwaps": [{'key', 'put': [part hex], 'drop': [part hex]}]; saved edits of
+    # older My Mods builds carry the same entries in "partSwaps" (told apart from 1.55's own by put/drop)
+    sw_raw = choice.get('mmSwaps')
+    sw_raw = [] if sw_raw is None else sw_raw
+    if not isinstance(sw_raw, list):
+        raise fl.FeatureError('bad_request')
+    sw_raw = sw_raw + mm_legacy
+    swaps = []
+    for x in sw_raw:
+        if not isinstance(x, dict) or 'key' not in x or set(x) - {'key', 'put', 'drop', 'rows'}:
+            raise fl.FeatureError('bad_request')
+        key = _hexid(x['key'], 'bad_request')
+        if not key or any(e['key'] == key for e in swaps):
+            raise fl.FeatureError('bad_request')
+        swaps.append({'key': key, 'mmswap': _swap_spec({k: x[k] for k in ('put', 'drop', 'rows') if k in x})})
+    # MY MODS: forced, part swaps no longer need Experimental
     # sirens: the roof light bar of parked police cars (LIGHTS AND SIREN in the module notes), EXPERIMENTAL only
     sirens_raw = choice.get('sirens')
     sirens_raw = [] if sirens_raw is None else sirens_raw
@@ -3689,7 +3808,7 @@ def _choice(choice):
         raise fl.FeatureError('experimental_only')
     return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits,
             'upgrades': upgrades, 'remove': remove, 'replace': replace, 'untag': untag, 'untrack': untrack, 'tracker': tracker,
-            'mods': mods, 'sirens': sirens, 'owners': owners, 'moves': moves, 'specs': specs}
+            'mods': mods, 'mmSwaps': swaps, 'sirens': sirens, 'owners': owners, 'moves': moves, 'specs': specs}
 
 
 def _variant_of(a, mh, police, exp):
@@ -5367,6 +5486,9 @@ def _apply(b, req):
     if req['mods']:                                     # the mods of parked cars (MODS; EXPERIMENTAL), in place
         b, mlog = _apply_mods(b, req)
         log += mlog
+    if req.get('mmSwaps'):                              # MY MODS: Merge Cars, parts of other cars on parked cars
+        b, wlog = _apply_mods(b, {'mods': req['mmSwaps']})
+        log += wlog
     if req['sirens']:                                   # the roof light bar of parked police cars (EXPERIMENTAL)
         b, slog = _apply_sirens(b, req)
         log += slog
@@ -5745,6 +5867,7 @@ def read(b):
                                  # and whether it is called with ScooterBrothers rather than driven out (oversized)
                                  'game': (mh, preset) in standout.GAME, 'note': standout.note(mh, preset),
                                  'oversized': (mh, preset) in gvar.OVERSIZED,
+                                 'mmParts': ''.join('%08x' % (w & 0xffffffff) for w in (recipe.get('parts') or ()) if isinstance(w, int)),
                                  # 1.55.0: an aircraft standout, added only called with ScooterBrothers (called); a
                                  # mission version's look (mission: the version's model hash for the 3D view, and
                                  # dropped: how many of its parts only another model has, left out)

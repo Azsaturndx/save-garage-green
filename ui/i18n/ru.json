@@ -6855,5 +6855,10 @@
 "Save Garage couldn’t open the download folder. Download your Xbox saves again, then try again.": "Save Garage не удалось открыть папку загрузки. Скачайте сохранения Xbox заново и повторите попытку.",
 "Force any part": "Поставить любую деталь принудительно",
 "Write a part even when the game lists no slot or option for it on this model": "Записать деталь, даже если в игре для этой модели нет такого слота или варианта",
-"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "Выключено, пока вы не включите. Когда включено, Save Garage записывает выбранную деталь в эту машину, даже если у этой модели нет такого слота или варианта. Игра может вылететь, откатить машину или просто не показать деталь. Только офлайн. Сохраните резервную копию сейва."
+"Off unless you turn it on. With it on, Save Garage writes the part you pick into this car even when this model has no slot or option for it. The game can crash, revert the car, or just not show the part. Offline only. Keep a backup of your save.": "Выключено, пока вы не включите. Когда включено, Save Garage записывает выбранную деталь в эту машину, даже если у этой модели нет такого слота или варианта. Игра может вылететь, откатить машину или просто не показать деталь. Только офлайн. Сохраните резервную копию сейва.",
+"Cars": "Cars",
+"Lights, siren and extras (police, tow, work cars)": "Lights, siren and extras (police, tow, work cars)",
+"Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.": "Nothing found. Try another word, like tow hook, light bar, wheels, bull bar or a car’s name.",
+"Pick a car to take parts from (type in the search box above to find one):": "Pick a car to take parts from (type in the search box above to find one):",
+"Search cars and parts: tow hook, light bar, wheels, Buffalo…": "Search cars and parts: tow hook, light bar, wheels, Buffalo…"
 }
