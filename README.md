@@ -11,7 +11,7 @@
   <a href="#other-platforms-experimental"><img alt="Platforms: PS5, and Xbox, VIctory and Whiplash (experimental)" src="https://img.shields.io/badge/platforms-PS5%20%7C%20Xbox%20%C2%B7%20VIctory%20%C2%B7%20Whiplash%20%28experimental%29-7d2569?style=flat-square&labelColor=302b50"></a>
   <a href="https://savegarage.dev"><img alt="Website: savegarage.dev" src="https://img.shields.io/badge/website-savegarage.dev-fa2889?style=flat-square&labelColor=302b50"></a>
   <a href="https://savegarage.dev/support"><img alt="Support: leave a tip" src="https://img.shields.io/badge/support-leave%20a%20tip-fd5d62?style=flat-square&labelColor=302b50"></a>
-  <a href="https://discord.gg/7EMQKtMX48"><img alt="Discord: join the community" src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=flat-square&labelColor=302b50&logo=discord&logoColor=white"></a>
+  <a href="https://discord.gg/savegarage"><img alt="Discord: join the community" src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=flat-square&labelColor=302b50&logo=discord&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/7EMQKtMX48"><b>Join the official Save Garage Discord</b></a> &nbsp;—&nbsp; ask for help, share
+  <a href="https://discord.gg/savegarage"><b>Join the official Save Garage Discord</b></a> &nbsp;—&nbsp; ask for help, share
   saves and findings, and hear about new releases first.
 </p>
 
@@ -569,7 +569,7 @@ you can switch it off). Nothing else about you or your saves is uploaded. The fu
 **Nothing is for sale and nothing is locked.** Every feature is in the free download, and tips unlock nothing. Anyone
 selling Save Garage, a "pro" or "premium" version, or a save "with features", is not NotHGM. If something claims to be
 Save Garage and asks for a login or a command, don't run it, and if you already did, run a malware scan and change the
-passwords you used. Report fakes on the [Discord](https://discord.gg/7EMQKtMX48) or by
+passwords you used. Report fakes on the [Discord](https://discord.gg/savegarage) or by
 [opening an issue](https://github.com/NotHGM/save-garage/issues).
 
 ## What leaves your computer
@@ -1030,7 +1030,7 @@ signs `SHA256SUMS.txt` with the release key and checks the signature the way the
 ## Community
 
 Save Garage has an official Discord: a place to ask for help, share saves and findings, and hear about new releases.
-Everyone's welcome — **[discord.gg/7EMQKtMX48](https://discord.gg/7EMQKtMX48)**.
+Everyone's welcome — **[discord.gg/savegarage](https://discord.gg/savegarage)**.
 
 ## Support, contributing and citing
 
